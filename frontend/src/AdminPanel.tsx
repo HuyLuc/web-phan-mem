@@ -102,9 +102,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
   return (
     <section className="account-wrap" style={{ maxWidth: 960 }}>
-      <div className="account-card">
+      <div className="account-duo-card">
         <a className="back-link" href="/tai-khoan">← Quay lại trang cá nhân</a>
-        <h1>Bảng điều khiển Quản trị</h1>
+        <h1>Bảng quản trị cửa hàng 🦉</h1>
         
         <div className="admin-tabs-nav">
           <button className={`admin-tab-btn ${tab === 'catalog' ? 'active' : ''}`} onClick={() => setTab('catalog')}>
@@ -122,7 +122,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
         {tab === 'catalog' && (
           <>
-            <h2>Quản lý sản phẩm</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 900, color: 'var(--color-charcoal)', margin: '20px 0 12px' }}>
+              Quản lý sản phẩm
+            </h2>
             <label>
               Chọn sản phẩm cần chỉnh sửa:
               <select value={current} onChange={e => setCurrent(e.target.value)}>
@@ -140,16 +142,18 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               <label>Đường dẫn tĩnh (slug)<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} defaultValue={product?.slug} required /></label>
               <label>Mô tả ngắn<textarea name="short_description" defaultValue={product?.short_description} maxLength={2000} /></label>
               <label>Nội dung giới thiệu Markdown<textarea rows={6} name="content_md" defaultValue={product?.content_md} /></label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input type="checkbox" name="is_free" defaultChecked={product?.is_free ?? false} />
-                <span>Phần mềm miễn phí (cho phép tải trực tiếp installer không cần mua bản quyền)</span>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', margin: '8px 0' }}>
+                <input type="checkbox" name="is_free" defaultChecked={product?.is_free ?? false} style={{ width: 20, height: 20 }} />
+                <span style={{ fontSize: 14, fontWeight: 700 }}>Phần mềm miễn phí (cho phép tải trực tiếp bộ cài)</span>
               </label>
-              <button className="btn-submit" disabled={busy}>Lưu thông tin sản phẩm</button>
+              <button className="btn-duo-green" style={{ width: 'fit-content' }} disabled={busy}>Lưu thông tin sản phẩm</button>
             </form>
 
             {current && !product?.is_free && (
               <>
-                <h2 style={{ marginTop: 32 }}>Gói bản quyền của sản phẩm</h2>
+                <h2 style={{ fontSize: 20, fontWeight: 900, color: 'var(--color-charcoal)', margin: '36px 0 12px' }}>
+                  Gói bản quyền của sản phẩm
+                </h2>
                 <label>
                   Chọn gói giá:
                   <select value={planId} onChange={e => setPlanId(e.target.value)}>
@@ -174,11 +178,11 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                   <label>Giá bán (VNĐ)<input type="number" name="price_vnd" defaultValue={plan?.price_vnd ?? 100000} min={0} required /></label>
                   <label>Thời hạn sử dụng (ngày, để trống nếu Vĩnh viễn)<input type="number" name="duration_days" defaultValue={plan?.duration_days ?? ''} min={1} /></label>
                   <label>Số thiết bị tối đa cho phép<input type="number" name="max_devices" defaultValue={plan?.max_devices ?? 1} min={1} required /></label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <input type="checkbox" name="is_active" defaultChecked={plan?.is_active ?? true} />
-                    <span>Đang mở bán</span>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', margin: '8px 0' }}>
+                    <input type="checkbox" name="is_active" defaultChecked={plan?.is_active ?? true} style={{ width: 20, height: 20 }} />
+                    <span style={{ fontSize: 14, fontWeight: 700 }}>Đang mở bán</span>
                   </label>
-                  <button className="btn-submit" disabled={busy}>Lưu gói giá</button>
+                  <button className="btn-duo-green" style={{ width: 'fit-content' }} disabled={busy}>Lưu gói giá</button>
                 </form>
               </>
             )}
@@ -187,7 +191,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
         {tab === 'webhooks' && (
           <>
-            <h2>Lịch sử Đối soát Webhook Ngân hàng</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 900, color: 'var(--color-charcoal)', margin: '20px 0 12px' }}>
+              Lịch sử Đối soát Webhook Ngân hàng ⚡
+            </h2>
             <div className="admin-table-container">
               <table className="modern-table">
                 <thead>
@@ -212,15 +218,15 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                             {w.match_status}
                           </span>
                         </td>
-                        <td style={{ color: 'var(--muted)', fontSize: 12 }}>{w.error_message || '—'}</td>
+                        <td style={{ color: 'var(--color-pencil-gray)', fontSize: 13 }}>{w.error_message || '—'}</td>
                         <td>
                           {w.match_status !== 'MATCHED' && w.match_status !== 'DUPLICATE' && (
                             <button
-                              className="btn-outline"
-                              style={{ fontSize: 11, padding: '4px 8px' }}
+                              className="btn-duo-blue"
+                              style={{ fontSize: 11, padding: '4px 10px' }}
                               onClick={() => setManualLogId(manualLogId === w.id ? '' : w.id)}
                             >
-                              {manualLogId === w.id ? 'Đóng' : 'Cộng ví tay'}
+                              {manualLogId === w.id ? 'Đóng' : 'Cộng ví'}
                             </button>
                           )}
                         </td>
@@ -228,8 +234,8 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--muted)' }}>
-                        Chưa có lịch sử webhook nào được ghi nhận.
+                      <td colSpan={6} style={{ textAlign: 'center', padding: 32, color: 'var(--color-pencil-gray)' }}>
+                        Chưa có lịch sử webhook nào được ghi nhận. 🦉
                       </td>
                     </tr>
                   )}
@@ -238,11 +244,11 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             </div>
 
             {manualLogId && (
-              <div style={{ background: '#f8fafc', border: '1px solid var(--border)', borderRadius: 14, padding: 20, marginTop: 20 }}>
-                <h3 style={{ margin: '0 0 12px', fontSize: 16 }}>Cộng ví thủ công cho giao dịch #{manualLogId.slice(0, 8)}</h3>
+              <div style={{ background: '#fafafa', border: '2px solid var(--color-border)', borderRadius: 18, padding: 24, marginTop: 20 }}>
+                <h3 style={{ margin: '0 0 14px', fontSize: 18, fontWeight: 800 }}>Cộng ví thủ công cho giao dịch #{manualLogId.slice(0, 8)}</h3>
                 <form onSubmit={(e) => handleManualCredit(e, manualLogId)}>
                   <label>
-                    Email khách hàng nhận tiền:
+                    Email người nhận:
                     <input type="email" name="user_email" placeholder="khachhang@example.com" required />
                   </label>
                   <label>
@@ -250,10 +256,10 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                     <input type="number" name="amount_vnd" min={1000} step={1000} placeholder="50000" required />
                   </label>
                   <label>
-                    Ghi chú quản trị (lý do đối soát):
-                    <textarea name="admin_note" rows={2} placeholder="Khách chuyển thừa/thiếu hoặc sai cú pháp, đã đối soát qua sao kê ngân hàng..." required />
+                    Ghi chú quản trị:
+                    <textarea name="admin_note" rows={2} placeholder="Khách chuyển lệch số tiền, đối soát qua sao kê..." required />
                   </label>
-                  <button className="btn-submit" disabled={busy}>Xác nhận cộng tiền vào ví</button>
+                  <button className="btn-duo-green" style={{ width: 'fit-content', marginTop: 12 }} disabled={busy}>Xác nhận cộng tiền vào ví</button>
                 </form>
               </div>
             )}
@@ -262,7 +268,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
         {tab === 'settings' && (
           <>
-            <h2>Cấu hình tham số hệ thống</h2>
+            <h2 style={{ fontSize: 20, fontWeight: 900, color: 'var(--color-charcoal)', margin: '20px 0 12px' }}>
+              Cấu hình hệ thống ⚙️
+            </h2>
             <label>
               Tên tham số:
               <select value={key} onChange={e => setKey(e.target.value)}>
@@ -281,10 +289,10 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               setSettings(await api('settings'))
             })}>
               <label>
-                Giá trị (chuỗi hoặc JSON):
+                Giá trị:
                 <textarea rows={4} name="value" defaultValue={typeof settings[key] === 'object' ? JSON.stringify(settings[key], null, 2) : String(settings[key] ?? '')} />
               </label>
-              <button className="btn-submit" disabled={busy}>Cập nhật cấu hình</button>
+              <button className="btn-duo-green" style={{ width: 'fit-content' }} disabled={busy}>Cập nhật cấu hình</button>
             </form>
           </>
         )}

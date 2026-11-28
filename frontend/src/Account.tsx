@@ -122,8 +122,8 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   if (loading) {
     return (
       <section className="account-wrap">
-        <div className="account-card" style={{ textAlign: 'center', padding: '64px 24px' }}>
-          Đang kiểm tra phiên làm việc…
+        <div className="account-duo-card" style={{ textAlign: 'center', padding: '64px 24px' }}>
+          Đang chuẩn bị hồ sơ học tập… 🦉
         </div>
       </section>
     )
@@ -136,8 +136,8 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   return (
     <section className="account-wrap">
       <a className="back-link" href="/">← Về trang chủ</a>
-      <div className="account-card">
-        <h1>{session ? 'Tài khoản & Ví tiền' : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
+      <div className="account-duo-card">
+        <h1>{session ? 'Hồ sơ tài khoản & Ví tiền' : register ? 'Tạo tài khoản mới 🚀' : 'Đăng nhập vào tài khoản 🦉'}</h1>
         {message && <div className="notice-box" role="alert">{message}</div>}
 
         {session ? (
@@ -145,17 +145,18 @@ function AccountView({ admin = false }: { admin?: boolean }) {
             <div className="profile-bar">
               <div>
                 <strong>{session.user.full_name}</strong>
-                <p>{session.user.email} · {session.user.role === 'admin' ? 'Quản trị viên' : 'Khách hàng'}</p>
+                <p>{session.user.email} · {session.user.role === 'admin' ? 'Quản trị viên 👑' : 'Học viên / Khách hàng'}</p>
                 {session.user.role === 'admin' && (
-                  <p style={{ marginTop: 6 }}>
-                    <a className="btn-outline" style={{ fontSize: 12, padding: '4px 10px' }} href="/quan-tri">
+                  <p style={{ marginTop: 8 }}>
+                    <a className="btn-duo-blue" style={{ fontSize: 12, padding: '6px 12px' }} href="/quan-tri">
                       Trang quản trị cửa hàng →
                     </a>
                   </p>
                 )}
               </div>
               <button
-                className="logout-btn"
+                className="btn-duo-white"
+                style={{ color: '#dc2626', borderColor: '#fca5a5' }}
                 onClick={() => {
                   auth('logout').then(() => setSession(null)).catch(e => setMessage(e.message))
                 }}
@@ -193,12 +194,16 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 />
               </label>
               <div ref={challengeBox} />
-              <button className="btn-submit" disabled={busy}>
-                {busy ? 'Đang xác thực…' : register ? 'Đăng ký tài khoản' : 'Đăng nhập vào hệ thống'}
+              <button className="btn-duo-green" style={{ width: '100%', marginTop: 8 }} disabled={busy}>
+                {busy ? 'Đang xác thực…' : register ? 'Tạo tài khoản ngay 🚀' : 'Đăng nhập vào hệ thống ✨'}
               </button>
             </form>
-            <button className="secondary-btn" onClick={() => { setRegister(!register); setMessage('') }}>
-              {register ? 'Đã có tài khoản? Đăng nhập ngay' : 'Chưa có tài khoản? Tạo tài khoản mới'}
+            <button
+              className="btn-duo-white"
+              style={{ width: '100%', marginTop: 12 }}
+              onClick={() => { setRegister(!register); setMessage('') }}
+            >
+              {register ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo tài khoản mới'}
             </button>
           </>
         )}

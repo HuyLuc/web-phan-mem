@@ -16,72 +16,86 @@ const legal = {
 function Brand() {
   return (
     <a className="brand" href="/">
-      <div className="brand-icon-box" aria-hidden="true">
-        ✦
+      <div className="brand-icon" aria-hidden="true">
+        🦉
       </div>
       <span>Kho ứng dụng</span>
     </a>
   )
 }
 
+function HeroMascot() {
+  return (
+    <div className="mascot-container" aria-hidden="true">
+      <div className="mascot-box">
+        <div className="mascot-avatar">🦉</div>
+        <div className="mascot-bubble">
+          Phần mềm siêu mượt! ✨
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Hero() {
   return (
     <header className="hero-section">
-      <div className="hero-pill">
-        <span>⚡ <b>Phiên bản 2.0</b> · Phân phối phần mềm Desktop</span>
-      </div>
-      <h1 className="hero-title">
-        Kho ứng dụng máy tính bản quyền.
-      </h1>
-      <p className="hero-desc">
-        Tải và quản lý bản quyền phần mềm cho macOS, Windows và Linux. Thanh toán VietQR tự động, xác thực ngoại tuyến an toàn bằng Ed25519.
-      </p>
-      <div className="hero-actions">
-        <a className="btn-primary" href="#danh-muc">
-          Xem danh mục ứng dụng
-        </a>
-        <a className="btn-secondary" href="/tai-lieu">
-          Tài liệu kích hoạt
-        </a>
+      <HeroMascot />
+      <div className="hero-content">
+        <h1>
+          Miễn phí. Vui vẻ. Nhanh chóng.<br />
+          <span className="dark">Phần mềm cho máy tính!</span>
+        </h1>
+        <p>
+          Khám phá và tải các ứng dụng máy tính tốt nhất cho macOS, Windows và Linux. Nạp tiền VietQR tự động và nhận bản quyền tức thì!
+        </p>
+        <div className="hero-btns">
+          <a className="btn-duo-green" href="#danh-muc">
+            Bắt đầu ngay 🚀
+          </a>
+          <a className="btn-duo-white" href="/tai-lieu">
+            Tài liệu kích hoạt
+          </a>
+        </div>
       </div>
     </header>
   )
 }
 
-function FeatureBar() {
+function StickersBar() {
   return (
-    <div className="feature-badges-bar">
-      <div className="feature-badges-grid">
-        <div className="feature-badge-item">
-          <div className="feature-badge-icon">⚡</div>
+    <section className="stickers-bar">
+      <div className="stickers-container">
+        <div className="sticker-item">
+          <div className="sticker-emoji">⚡</div>
           <div>
-            <strong>Dynamic VietQR</strong>
-            <span>Khớp lệnh nạp tự động 24/7</span>
+            <h4>Dynamic VietQR</h4>
+            <p>Khớp lệnh nạp tự động 24/7</p>
           </div>
         </div>
-        <div className="feature-badge-item">
-          <div className="feature-badge-icon">🛡️</div>
+        <div className="sticker-item">
+          <div className="sticker-emoji">🛡️</div>
           <div>
-            <strong>Chữ ký Ed25519</strong>
-            <span>Bảo mật chống can thiệp</span>
+            <h4>Chữ ký Ed25519</h4>
+            <p>Bảo mật chống can thiệp</p>
           </div>
         </div>
-        <div className="feature-badge-item">
-          <div className="feature-badge-icon">💻</div>
+        <div className="sticker-item">
+          <div className="sticker-emoji">💻</div>
           <div>
-            <strong>Đa hệ điều hành</strong>
-            <span>macOS, Windows, Linux</span>
+            <h4>Đa nền tảng</h4>
+            <p>macOS, Windows, Linux</p>
           </div>
         </div>
-        <div className="feature-badge-item">
-          <div className="feature-badge-icon">↩️</div>
+        <div className="sticker-item">
+          <div className="sticker-emoji">↩️</div>
           <div>
-            <strong>Hoàn tiền 100%</strong>
-            <span>Cam kết minh bạch trong 7 ngày</span>
+            <h4>Hoàn tiền 100%</h4>
+            <p>Cam kết minh bạch trong 7 ngày</p>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -89,7 +103,7 @@ function Failure({ retry }: { retry: () => void }) {
   return (
     <div className="notice-box" role="alert">
       <p>Chưa tải được dữ liệu. Vui lòng kiểm tra lại kết nối mạng.</p>
-      <button className="btn-secondary" style={{ marginTop: 8 }} onClick={retry}>
+      <button className="btn-duo-blue" style={{ marginTop: 12, padding: '8px 16px', fontSize: 13 }} onClick={retry}>
         Thử lại ↻
       </button>
     </div>
@@ -100,22 +114,22 @@ function ProductCard({ product }: { product: Product }) {
   const price = Math.min(...product.plans.map(plan => plan.price_vnd))
   return (
     <a className="product-card" href={detailLink(product.slug)}>
-      <div className="product-card-top">
-        <div className="app-icon-box" aria-hidden="true">
-          {product.name.slice(0, 1)}
+      <div className="card-top">
+        <div className="app-icon-badge" aria-hidden="true">
+          {product.is_free ? '🎁' : '💎'}
         </div>
-        <span className={`badge-tag ${product.is_free ? 'badge-free' : 'badge-paid'}`}>
+        <span className={`tag-pill ${product.is_free ? 'tag-free' : 'tag-paid'}`}>
           {product.is_free ? 'Miễn phí' : 'Bản quyền'}
         </span>
       </div>
       <h3>{product.name}</h3>
       <p className="card-desc">{product.short_description}</p>
-      <div className="product-card-footer">
-        <span className="price-display">
-          {product.is_free ? 'Miễn phí' : Number.isFinite(price) ? money.format(price) : 'Xem thông tin'}
+      <div className="card-footer">
+        <span className="card-price">
+          {product.is_free ? 'Miễn phí tải' : Number.isFinite(price) ? money.format(price) : 'Xem thông tin'}
         </span>
-        <span className="card-action-btn">
-          {product.is_free ? 'Tải về' : 'Xem gói'} →
+        <span className="card-btn">
+          {product.is_free ? 'Tải ngay ↓' : 'Xem gói →'}
         </span>
       </div>
     </a>
@@ -133,9 +147,9 @@ function Catalog() {
   return (
     <>
       <Hero />
-      <FeatureBar />
+      <StickersBar />
       <section id="danh-muc" className="catalog-section">
-        <div className="catalog-header">
+        <div className="catalog-head">
           <h2>Danh mục ứng dụng</h2>
           <div className="filter-tabs" role="group" aria-label="Lọc loại phần mềm">
             {[
@@ -161,7 +175,7 @@ function Catalog() {
           <Failure retry={retry} />
         ) : result.state === 'loading' ? (
           <div role="status" className="notice-box">
-            Đang tải danh mục sản phẩm…
+            Đang tải danh mục sản phẩm… 🦉
           </div>
         ) : (
           <>
@@ -177,13 +191,13 @@ function Catalog() {
             {(page > 0 || result.value.length > size) && (
               <nav className="pager" aria-label="Phân trang">
                 <button disabled={!page} onClick={() => setPage(page - 1)}>
-                  ← Trước
+                  ← Trang trước
                 </button>
-                <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+                <span style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-pencil-gray)' }}>
                   Trang {page + 1}
                 </span>
                 <button disabled={result.value.length <= size} onClick={() => setPage(page + 1)}>
-                  Sau →
+                  Trang sau →
                 </button>
               </nav>
             )}
@@ -205,41 +219,45 @@ function Detail({ slug }: { slug: string }) {
 
   return (
     <article className="detail-article">
-      <a className="back-link" href="/">← Về danh mục</a>
-      <div className="detail-card">
-        <span className={`badge-tag ${product.is_free ? 'badge-free' : 'badge-paid'}`}>
+      <a className="back-link" href="/">← Về danh mục sản phẩm</a>
+      <div className="duo-box">
+        <span className={`tag-pill ${product.is_free ? 'tag-free' : 'tag-paid'}`}>
           {product.is_free ? 'Miễn phí' : 'Bản quyền'}
         </span>
         <h1>{product.name}</h1>
         <p className="lead">{product.short_description}</p>
       </div>
 
-      <div className="detail-card">
-        <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 14px' }}>Chi tiết tính năng</h2>
-        <div style={{ lineHeight: 1.7, fontSize: 14 }}>
+      <div className="duo-box">
+        <h2 style={{ fontSize: 22, fontWeight: 900, color: 'var(--color-charcoal)', margin: '0 0 16px' }}>
+          Chi tiết tính năng ✨
+        </h2>
+        <div style={{ lineHeight: 1.7, fontSize: 16 }}>
           <Markdown>{product.content_md}</Markdown>
         </div>
       </div>
 
       {product.is_free ? (
-        <section className="download-banner">
-          <h2>Tải ứng dụng miễn phí</h2>
+        <section className="download-highlight-box">
+          <h2>Tải ứng dụng miễn phí ngay! 🎁</h2>
           <p>Phần mềm này hoàn toàn miễn phí, không yêu cầu key và không giới hạn số máy cài đặt.</p>
           <div>
             {product.releases.length ? (
-              <a className="btn-primary" href={`/api/v1/products/${product.slug}/download`}>
+              <a className="btn-duo-green" href={`/api/v1/products/${product.slug}/download`}>
                 Tải bản mới nhất ({product.releases[0].version}) ↓
               </a>
             ) : (
-              <p style={{ margin: 0, fontSize: 13 }}>Bản phát hành chính thức sẽ sớm có mặt tại đây.</p>
+              <p style={{ margin: 0 }}>Bản phát hành chính thức sẽ sớm có mặt tại đây.</p>
             )}
           </div>
         </section>
       ) : (
-        <section className="detail-card">
-          <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 14px' }}>Các gói bản quyền</h2>
+        <section className="duo-box">
+          <h2 style={{ fontSize: 22, fontWeight: 900, color: 'var(--color-charcoal)', margin: '0 0 16px' }}>
+            Các gói bản quyền 💎
+          </h2>
           {product.plans.length ? (
-            <div className="plans-list">
+            <div className="plans-grid">
               {product.plans.map(plan => (
                 <div className="plan-item" key={plan.id}>
                   <div>
@@ -250,7 +268,7 @@ function Detail({ slug }: { slug: string }) {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                     <div className="price">{money.format(plan.price_vnd)}</div>
-                    <a className="btn-primary" href={`/tai-khoan?product=${product.slug}&plan=${plan.id}`}>
+                    <a className="btn-duo-green" style={{ padding: '8px 16px', fontSize: 13 }} href={`/tai-khoan?product=${product.slug}&plan=${plan.id}`}>
                       Mua ngay
                     </a>
                   </div>
@@ -263,20 +281,22 @@ function Detail({ slug }: { slug: string }) {
         </section>
       )}
 
-      <section className="detail-card">
-        <h2 style={{ fontSize: 18, fontWeight: 600, margin: '0 0 14px' }}>Lịch sử phiên bản</h2>
+      <section className="duo-box">
+        <h2 style={{ fontSize: 22, fontWeight: 900, color: 'var(--color-charcoal)', margin: '0 0 16px' }}>
+          Lịch sử phiên bản 🚀
+        </h2>
         {product.releases.length ? (
           product.releases.map(release => (
-            <div style={{ padding: '12px 0', borderBottom: '1px solid #f1f5f9' }} key={release.version}>
+            <div style={{ padding: '14px 0', borderBottom: '2px solid #f0f0f0' }} key={release.version}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: 14 }}>Phiên bản {release.version}</strong>
+                <strong style={{ fontSize: 16, fontWeight: 800 }}>Phiên bản {release.version}</strong>
                 {release.published_at && (
-                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                  <span style={{ fontSize: 13, color: 'var(--color-pencil-gray)', fontWeight: 700 }}>
                     {new Date(release.published_at).toLocaleDateString('vi-VN')}
                   </span>
                 )}
               </div>
-              <div style={{ marginTop: 6, fontSize: 13, color: 'var(--muted)' }}>
+              <div style={{ marginTop: 8, fontSize: 14, color: 'var(--color-pencil-gray)' }}>
                 <Markdown>{release.changelog_md}</Markdown>
               </div>
             </div>
@@ -286,7 +306,7 @@ function Detail({ slug }: { slug: string }) {
         )}
       </section>
 
-      <a className="btn-secondary" href="/tai-lieu">
+      <a className="btn-duo-white" href="/tai-lieu">
         Xem tài liệu hướng dẫn kích hoạt →
       </a>
     </article>
@@ -300,14 +320,14 @@ function Support() {
   const email = result.value.support_email
   const contact = result.value.support_contact_url
   return (
-    <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+    <div style={{ display: 'grid', gap: 12, marginTop: 16 }}>
       {email && (
-        <p style={{ margin: 0 }}>
-          Email hỗ trợ: <strong><a href={'mailto:' + email}>{email}</a></strong>
+        <p style={{ margin: 0, fontWeight: 700 }}>
+          Email hỗ trợ: <a style={{ color: 'var(--color-spark-blue)' }} href={'mailto:' + email}>{email}</a>
         </p>
       )}
       {contact && /^https?:\/\//i.test(contact) && (
-        <a className="btn-secondary" style={{ width: 'fit-content' }} href={contact}>
+        <a className="btn-duo-blue" style={{ width: 'fit-content' }} href={contact}>
           Mở kênh chat hỗ trợ ↗
         </a>
       )}
@@ -323,21 +343,21 @@ function Info() {
     title = 'Tài liệu hướng dẫn kỹ thuật'
     content = (
       <>
-        <h3 style={{ fontSize: 16, fontWeight: 600, margin: '20px 0 8px' }}>1. Tải và cài đặt ứng dụng</h3>
-        <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 16px' }}>Chọn đúng bộ cài tương ứng với hệ điều hành (.exe cho Windows, .dmg cho macOS, .deb/.AppImage cho Linux). Trên Windows, đối chiếu mã băm SHA-256 để đảm bảo tính toàn vẹn.</p>
-        <h3 style={{ fontSize: 16, fontWeight: 600, margin: '20px 0 8px' }}>2. Kích hoạt bản quyền qua Ed25519</h3>
-        <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 16px' }}>Sau khi mua bản quyền, mở ứng dụng máy tính, vào mục Cài đặt bản quyền và dán License Key của bạn để máy chủ xác thực.</p>
-        <h3 style={{ fontSize: 16, fontWeight: 600, margin: '20px 0 8px' }}>3. Cơ chế hoạt động ngoại tuyến</h3>
-        <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 16px' }}>Sau khi kích hoạt thành công, ứng dụng có thể chạy hoàn toàn ngoại tuyến mà không cần kết nối mạng liên tục.</p>
-        <h3 style={{ fontSize: 16, fontWeight: 600, margin: '20px 0 8px' }}>4. Chuyển đổi sang máy mới</h3>
-        <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 16px' }}>Bấm Hủy kích hoạt trên máy cũ để giải phóng suất cài đặt, sau đó kích hoạt tự do trên máy tính mới.</p>
+        <h3 style={{ fontSize: 18, fontWeight: 800, margin: '24px 0 8px' }}>1. Tải và cài đặt ứng dụng</h3>
+        <p style={{ fontSize: 15, color: 'var(--color-pencil-gray)', margin: '0 0 16px' }}>Chọn đúng bộ cài tương ứng với hệ điều hành (.exe cho Windows, .dmg cho macOS, .deb/.AppImage cho Linux). Trên Windows, đối chiếu mã băm SHA-256 để đảm bảo tính toàn vẹn.</p>
+        <h3 style={{ fontSize: 18, fontWeight: 800, margin: '24px 0 8px' }}>2. Kích hoạt bản quyền qua Ed25519</h3>
+        <p style={{ fontSize: 15, color: 'var(--color-pencil-gray)', margin: '0 0 16px' }}>Sau khi mua bản quyền, mở ứng dụng máy tính, vào mục Cài đặt bản quyền và dán License Key của bạn để máy chủ xác thực.</p>
+        <h3 style={{ fontSize: 18, fontWeight: 800, margin: '24px 0 8px' }}>3. Cơ chế hoạt động ngoại tuyến</h3>
+        <p style={{ fontSize: 15, color: 'var(--color-pencil-gray)', margin: '0 0 16px' }}>Sau khi kích hoạt thành công, ứng dụng có thể chạy hoàn toàn ngoại tuyến mà không cần kết nối mạng liên tục.</p>
+        <h3 style={{ fontSize: 18, fontWeight: 800, margin: '24px 0 8px' }}>4. Chuyển đổi sang máy mới</h3>
+        <p style={{ fontSize: 15, color: 'var(--color-pencil-gray)', margin: '0 0 16px' }}>Bấm Hủy kích hoạt trên máy cũ để giải phóng suất cài đặt, sau đó kích hoạt tự do trên máy tính mới.</p>
       </>
     )
   } else if (path === '/ho-tro') {
     title = 'Trung tâm hỗ trợ khách hàng'
     content = (
       <>
-        <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 16px' }}>Nếu bạn cần hỗ trợ về đơn hàng, nạp tiền ví hoặc kích hoạt key, vui lòng liên hệ bộ phận kỹ thuật:</p>
+        <p style={{ fontSize: 15, color: 'var(--color-pencil-gray)', margin: '0 0 16px' }}>Nếu bạn cần hỗ trợ về đơn hàng, nạp tiền ví hoặc kích hoạt key, vui lòng liên hệ bộ phận kỹ thuật:</p>
         <Support />
       </>
     )
@@ -346,9 +366,9 @@ function Info() {
     title = entry[0]
     content = (
       <>
-        <h3 style={{ fontSize: 16, fontWeight: 600, margin: '20px 0 8px' }}>{entry[1]}</h3>
-        <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 16px' }}>{entry[2]}</p>
-        <a className="btn-secondary" href="/ho-tro">Liên hệ bộ phận đối soát →</a>
+        <h3 style={{ fontSize: 18, fontWeight: 800, margin: '24px 0 8px' }}>{entry[1]}</h3>
+        <p style={{ fontSize: 15, color: 'var(--color-pencil-gray)', margin: '0 0 16px' }}>{entry[2]}</p>
+        <a className="btn-duo-blue" style={{ marginTop: 16 }} href="/ho-tro">Liên hệ bộ phận đối soát →</a>
       </>
     )
   } else return <Missing />
@@ -356,8 +376,8 @@ function Info() {
   return (
     <article className="detail-article">
       <a className="back-link" href="/">← Về cửa hàng</a>
-      <div className="detail-card">
-        <h1 style={{ fontSize: 24, fontWeight: 700, margin: '0 0 16px' }}>{title}</h1>
+      <div className="duo-box">
+        <h1 style={{ fontSize: 28, fontWeight: 900, margin: '0 0 16px' }}>{title}</h1>
         {content}
       </div>
     </article>
@@ -367,10 +387,11 @@ function Info() {
 function Missing() {
   return (
     <section className="detail-article">
-      <div className="detail-card" style={{ textAlign: 'center', padding: '48px 20px' }}>
-        <h1 style={{ fontSize: 24, fontWeight: 700 }}>Không tìm thấy trang yêu cầu</h1>
-        <p style={{ color: 'var(--muted)', margin: '12px 0 20px' }}>Trang bạn đang tìm kiếm có thể đã được chuyển đổi hoặc không tồn tại.</p>
-        <a className="btn-primary" href="/">← Về danh mục sản phẩm</a>
+      <div className="duo-box" style={{ textAlign: 'center', padding: '64px 24px' }}>
+        <div style={{ fontSize: 64, marginBottom: 16 }}>🦉</div>
+        <h1 style={{ fontSize: 28, fontWeight: 900 }}>Không tìm thấy trang yêu cầu</h1>
+        <p style={{ color: 'var(--color-pencil-gray)', margin: '12px 0 24px' }}>Trang bạn đang tìm kiếm có thể đã được chuyển đổi hoặc không tồn tại.</p>
+        <a className="btn-duo-green" href="/">← Về danh mục sản phẩm</a>
       </div>
     </section>
   )
@@ -391,10 +412,10 @@ function App() {
             <a className="nav-link" href="/ho-tro">Hỗ trợ</a>
           </nav>
           <div className="nav-actions">
-            <a className="btn-secondary" href="/tai-khoan">
+            <a className="btn-duo-white" style={{ padding: '8px 16px', fontSize: 13 }} href="/tai-khoan">
               Tài khoản & Ví
             </a>
-            <a className="btn-primary" href="/#danh-muc">
+            <a className="btn-duo-green" style={{ padding: '8px 18px', fontSize: 13 }} href="/#danh-muc">
               Khám phá
             </a>
           </div>
@@ -409,15 +430,43 @@ function App() {
          <Info />}
       </main>
 
-      {/* Footer Gọn gàng */}
-      <footer className="site-footer">
+      {/* Duolingo Full-Bleed Eager Green Footer */}
+      <footer className="duo-footer">
         <div className="footer-inner">
-          <span>© {new Date().getFullYear()} Kho ứng dụng Desktop. Đơn giản, tin cậy & bảo mật.</span>
-          <div className="footer-links">
-            <a href="/dieu-khoan">Điều khoản</a>
-            <a href="/bao-mat">Bảo mật</a>
-            <a href="/hoan-tien">Hoàn tiền</a>
-            <a href="/ho-tro">Hỗ trợ</a>
+          <div className="footer-top">
+            <div className="footer-brand">
+              <h4>🦉 Kho ứng dụng Desktop</h4>
+              <p>Học tập, làm việc và sáng tạo với những phần mềm máy tính bản quyền chất lượng cao nhất!</p>
+            </div>
+            <div className="footer-links-grid">
+              <div className="footer-col">
+                <h5>Sản phẩm</h5>
+                <ul>
+                  <li><a href="/#danh-muc">Danh mục phần mềm</a></li>
+                  <li><a href="/tai-khoan">Ví số dư VietQR</a></li>
+                  <li><a href="/tai-lieu">Tài liệu kích hoạt</a></li>
+                </ul>
+              </div>
+              <div className="footer-col">
+                <h5>Chính sách</h5>
+                <ul>
+                  <li><a href="/dieu-khoan">Điều khoản sử dụng</a></li>
+                  <li><a href="/bao-mat">Chính sách bảo mật</a></li>
+                  <li><a href="/hoan-tien">Chính sách hoàn tiền</a></li>
+                </ul>
+              </div>
+              <div className="footer-col">
+                <h5>Hỗ trợ</h5>
+                <ul>
+                  <li><a href="/ho-tro">Trung tâm trợ giúp</a></li>
+                  <li><a href="/tai-khoan">Trang cá nhân</a></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            <span>© {new Date().getFullYear()} Kho ứng dụng Desktop. Thiết kế theo phong cách Duolingo Playful.</span>
+            <span>Ed25519 Signed · Dynamic VietQR</span>
           </div>
         </div>
       </footer>
