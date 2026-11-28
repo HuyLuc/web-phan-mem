@@ -259,6 +259,23 @@ function ProductDetailView({ slug }: { slug: string }) {
   const [busy, setBusy] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [successKey, setSuccessKey] = useState('')
+  const [downloadingPlatform, setDownloadingPlatform] = useState<string | null>(null)
+
+  async function handleDownload(platform: 'windows' | 'macos' | 'linux') {
+    setDownloadingPlatform(platform)
+    try {
+      const res = await fetch(`/api/v1/products/${encodeURIComponent(slug)}/downloads/${platform}`)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Chưa có bản cài đặt cho hệ điều hành này.')
+      if (data.download_url) {
+        window.open(data.download_url, '_blank')
+      }
+    } catch (e) {
+      alert((e as Error).message)
+    } finally {
+      setDownloadingPlatform(null)
+    }
+  }
 
   if (result.state === 'error') {
     return (
@@ -355,6 +372,27 @@ function ProductDetailView({ slug }: { slug: string }) {
               <li>Nhập chuỗi License Key được cấp phát từ tài khoản của bạn để mở khóa toàn bộ tính năng.</li>
             </ol>
           </div>
+
+          {p.releases && p.releases.length > 0 && (
+            <div className="detail-section-card">
+              <h2 className="detail-section-title">Nhật ký thay đổi (Changelog)</h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {p.releases.map(rel => (
+                  <div key={rel.version} style={{ borderBottom: '1px solid var(--color-ash)', paddingBottom: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <strong style={{ fontSize: 14, color: 'var(--color-electric-blue)' }}>v{rel.version}</strong>
+                      <span style={{ fontSize: 11, color: 'var(--color-fog)' }}>
+                        {rel.published_at ? new Date(rel.published_at).toLocaleDateString('vi-VN') : 'Mới phát hành'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 13, color: 'var(--color-charcoal)', whiteSpace: 'pre-line' }}>
+                      {rel.changelog_md}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="detail-sidebar">
@@ -422,6 +460,34 @@ function ProductDetailView({ slug }: { slug: string }) {
                 </button>
               </div>
             )}
+
+            <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-ash)' }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-midnight-ink)', marginBottom: 8 }}>
+                Tải bản cài đặt chính thức:
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ justifyContent: 'center', fontSize: 12, padding: '7px 0', display: 'flex', alignItems: 'center', gap: 6 }}
+                  disabled={downloadingPlatform === 'windows'}
+                  onClick={() => handleDownload('windows')}
+                >
+                  <span>🪟 Tải cho Windows (.exe)</span>
+                  {downloadingPlatform === 'windows' && <span style={{ fontSize: 11, color: 'var(--color-fog)' }}>…</span>}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ justifyContent: 'center', fontSize: 12, padding: '7px 0', display: 'flex', alignItems: 'center', gap: 6 }}
+                  disabled={downloadingPlatform === 'macos'}
+                  onClick={() => handleDownload('macos')}
+                >
+                  <span>🍎 Tải cho macOS (.dmg)</span>
+                  {downloadingPlatform === 'macos' && <span style={{ fontSize: 11, color: 'var(--color-fog)' }}>…</span>}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

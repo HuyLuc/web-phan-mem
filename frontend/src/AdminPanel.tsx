@@ -36,10 +36,31 @@ type RevenueReport = {
   refunded_count: number
 }
 
+type ReleaseAsset = {
+  id: string
+  platform: string
+  file_type: string
+  file_size_bytes: number
+  sha256_hash: string
+  r2_object_key: string
+  tauri_signature: string | null
+  created_at: string
+}
+
+type ReleaseItem = {
+  id: string
+  version: string
+  changelog_md: string
+  is_published: boolean
+  published_at: string | null
+  created_at: string
+  assets: ReleaseAsset[]
+}
+
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function AdminPanel({ token, renew }: { token: string; renew: () => Promise<string> }) {
-  const [tab, setTab] = useState<'catalog' | 'orders' | 'webhooks' | 'settings'>('catalog')
+  const [tab, setTab] = useState<'catalog' | 'orders' | 'webhooks' | 'releases' | 'settings'>('catalog')
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
   const [plans, setPlans] = useState<Plan[]>([])
@@ -51,6 +72,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [revenue, setRevenue] = useState<RevenueReport | null>(null)
   const [manualLogId, setManualLogId] = useState('')
   const [refundOrderId, setRefundOrderId] = useState<string | null>(null)
+  const [releases, setReleases] = useState<ReleaseItem[]>([])
+  const [selectedRelId, setSelectedRelId] = useState<string>('')
+  const [uploadUrlInfo, setUploadUrlInfo] = useState<{ object_key: string; upload_url: string } | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const product = products.find(item => item.id === current)
@@ -95,6 +119,17 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     }
   }
 
+  async function loadReleases(prodId: string) {
+    if (!prodId) return
+    try {
+      const list = await api('products/' + prodId + '/releases')
+      setReleases(list)
+      if (list.length > 0) setSelectedRelId(list[0].id)
+    } catch (e) {
+      setMessage((e as Error).message)
+    }
+  }
+
   useEffect(() => {
     Promise.all([api('products'), api('settings')]).then(([items, values]) => { setProducts(items); setSettings(values) })
       .catch(err => setMessage(err.message))
@@ -103,7 +138,8 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   useEffect(() => {
     if (tab === 'webhooks') loadWebhooks()
     if (tab === 'orders') loadOrders()
-  }, [tab])
+    if (tab === 'releases' && current) loadReleases(current)
+  }, [tab, current])
 
   useEffect(() => {
     let active = true
@@ -168,6 +204,19 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         </button>
         <button className={`admin-tab ${tab === 'webhooks' ? 'active' : ''}`} onClick={() => setTab('webhooks')}>
           Đối soát Webhook VietQR
+        </button>
+        <button
+          className={`admin-tab ${tab === 'releases' ? 'active' : ''}`}
+          onClick={() => {
+            setTab('releases')
+            if (current) loadReleases(current)
+            else if (products.length > 0) {
+              setCurrent(products[0].id)
+              loadReleases(products[0].id)
+            }
+          }}
+        >
+          Phiên bản & File cài (R2)
         </button>
         <button className={`admin-tab ${tab === 'settings' ? 'active' : ''}`} onClick={() => setTab('settings')}>
           Cấu hình hệ thống
@@ -431,6 +480,233 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      ) : tab === 'releases' ? (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>Quản lý Phiên bản & Bộ cài đặt (Cloudflare R2)</h2>
+              <select
+                value={current}
+                onChange={e => {
+                  setCurrent(e.target.value)
+                  loadReleases(e.target.value)
+                }}
+                style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid var(--color-ash)', fontSize: 13 }}
+              >
+                {products.map(p => (
+                  <option key={p.id} value={p.id}>{p.name} ({p.slug})</option>
+                ))}
+              </select>
+            </div>
+            <button className="btn-secondary" onClick={() => loadReleases(current)}>Làm mới ↻</button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 24 }}>
+            <div>
+              <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 12px' }}>
+                Danh sách Releases đã phát hành
+              </h3>
+              {releases.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {releases.map(rel => (
+                    <div
+                      key={rel.id}
+                      style={{
+                        border: selectedRelId === rel.id ? '2px solid var(--color-electric-blue)' : '1px solid var(--color-ash)',
+                        borderRadius: 8,
+                        padding: 16,
+                        background: '#fafafa',
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => setSelectedRelId(rel.id)}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <strong style={{ fontSize: 15, color: 'var(--color-electric-blue)' }}>v{rel.version}</strong>
+                          <span className={`feature-pill ${rel.is_published ? 'mint' : 'tangerine'}`} style={{ fontSize: 10, padding: '1px 6px' }}>
+                            {rel.is_published ? 'Đã phát hành' : 'Bản nháp'}
+                          </span>
+                        </div>
+                        <span style={{ fontSize: 11, color: 'var(--color-fog)' }}>
+                          {rel.published_at ? new Date(rel.published_at).toLocaleDateString('vi-VN') : '—'}
+                        </span>
+                      </div>
+                      <p style={{ fontSize: 12, color: 'var(--color-charcoal)', margin: '0 0 10px', whiteSpace: 'pre-line' }}>
+                        {rel.changelog_md || 'Không có mô tả thay đổi.'}
+                      </p>
+
+                      <div style={{ borderTop: '1px solid var(--color-ash)', paddingTop: 8 }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-midnight-ink)', marginBottom: 6 }}>
+                          Tập tin bộ cài đặt & Updater ({rel.assets.length}):
+                        </div>
+                        {rel.assets.length === 0 ? (
+                          <div style={{ fontSize: 11, color: 'var(--color-fog)', fontStyle: 'italic' }}>
+                            Chưa có file cài đặt nào được gắn. Vui lòng thêm asset ở cột bên phải.
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {rel.assets.map(a => (
+                              <div
+                                key={a.id}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  background: '#ffffff',
+                                  padding: '6px 10px',
+                                  borderRadius: 4,
+                                  border: '1px solid var(--color-ash)',
+                                  fontSize: 11,
+                                }}
+                              >
+                                <div>
+                                  <strong>{a.platform}</strong> · <span style={{ color: 'var(--color-fog)' }}>{a.file_type}</span> · {(a.file_size_bytes / 1024 / 1024).toFixed(1)} MB
+                                  <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-fog)', fontSize: 10 }}>
+                                    {a.r2_object_key}
+                                  </div>
+                                </div>
+                                <span style={{ color: a.tauri_signature ? '#16a34a' : 'var(--color-fog)' }}>
+                                  {a.tauri_signature ? '✓ Kèm chữ ký Tauri' : 'Chưa có chữ ký'}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
+                  Sản phẩm này chưa có bản Release nào.
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+              <div className="account-card" style={{ padding: 20 }}>
+                <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px' }}>Tạo phiên bản Release mới</h3>
+                <form onSubmit={e => save(e, async form => {
+                  if (!current) throw new Error('Vui lòng chọn sản phẩm trước.')
+                  const version = form.get('version') as string
+                  const changelog_md = form.get('changelog_md') as string
+                  const is_published = form.get('is_published') === 'on'
+                  await api('products/' + current + '/releases', 'POST', { version, changelog_md, is_published })
+                  await loadReleases(current)
+                })}>
+                  <label>
+                    Phiên bản (SemVer, vd: 1.0.0)
+                    <input name="version" required placeholder="1.0.0" pattern="^[0-9]+\.[0-9]+\.[0-9]+.*$" />
+                  </label>
+                  <label>
+                    Nhật ký thay đổi (Changelog Markdown)
+                    <textarea name="changelog_md" rows={3} placeholder="- Sửa lỗi hiệu năng&#10;- Bổ sung tính năng mới" />
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0', cursor: 'pointer' }}>
+                    <input type="checkbox" name="is_published" defaultChecked />
+                    <span>Phát hành công khai ngay</span>
+                  </label>
+                  <button className="btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
+                    Tạo Release
+                  </button>
+                </form>
+              </div>
+
+              {selectedRelId && (
+                <div className="account-card" style={{ padding: 20 }}>
+                  <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px' }}>
+                    Thêm File Cài đặt vào Release đã chọn
+                  </h3>
+
+                  <div style={{ marginBottom: 12 }}>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ fontSize: 12, padding: '4px 10px', marginBottom: 8 }}
+                      onClick={async () => {
+                        try {
+                          const filename = prompt('Nhập tên file (vd: app-windows-x64.exe):', 'setup.exe')
+                          if (!filename) return
+                          const platform = prompt('Nhập nền tảng (vd: windows-x86_64, darwin-aarch64):', 'windows-x86_64')
+                          if (!platform) return
+                          const res = await api(`releases/${selectedRelId}/assets/upload-url?filename=${encodeURIComponent(filename)}&platform=${encodeURIComponent(platform)}`, 'POST')
+                          setUploadUrlInfo(res)
+                          alert('Đã sinh Presigned Upload URL cho R2! Xem thông tin bên dưới.')
+                        } catch (err) {
+                          alert((err as Error).message)
+                        }
+                      }}
+                    >
+                      ☁️ 1. Lấy link Upload Cloudflare R2
+                    </button>
+
+                    {uploadUrlInfo && (
+                      <div style={{ fontSize: 11, background: '#f5f5f5', padding: 8, borderRadius: 4, border: '1px solid var(--color-ash)', wordBreak: 'break-all' }}>
+                        <div><strong>Object Key:</strong> {uploadUrlInfo.object_key}</div>
+                        <div style={{ marginTop: 4 }}><strong>Presigned PUT URL:</strong> {uploadUrlInfo.upload_url}</div>
+                      </div>
+                    )}
+                  </div>
+
+                  <form onSubmit={e => save(e, async form => {
+                    const platform = form.get('platform') as string
+                    const file_type = form.get('file_type') as string
+                    const file_size_bytes = Number(form.get('file_size_bytes') || 0)
+                    const sha256_hash = form.get('sha256_hash') as string
+                    const r2_object_key = form.get('r2_object_key') as string
+                    const tauri_signature = form.get('tauri_signature') as string || null
+
+                    await api('releases/' + selectedRelId + '/assets', 'POST', {
+                      platform,
+                      file_type,
+                      file_size_bytes,
+                      sha256_hash,
+                      r2_object_key,
+                      tauri_signature,
+                    })
+                    await loadReleases(current)
+                  })}>
+                    <label>
+                      Nền tảng (Platform)
+                      <select name="platform" defaultValue="windows-x86_64">
+                        <option value="windows-x86_64">windows-x86_64 (Windows 64-bit)</option>
+                        <option value="darwin-aarch64">darwin-aarch64 (macOS Apple Silicon M1/M2/M3)</option>
+                        <option value="darwin-x86_64">darwin-x86_64 (macOS Intel)</option>
+                        <option value="linux-x86_64">linux-x86_64 (Linux 64-bit)</option>
+                      </select>
+                    </label>
+                    <label>
+                      Loại file
+                      <select name="file_type" defaultValue="installer">
+                        <option value="installer">Bộ cài đặt độc lập (Installer .exe / .dmg)</option>
+                        <option value="updater_bundle">Gói cập nhật tự động (Updater bundle .tar.gz / .zip)</option>
+                      </select>
+                    </label>
+                    <label>
+                      Dung lượng (Bytes)
+                      <input name="file_size_bytes" type="number" defaultValue="45000000" required />
+                    </label>
+                    <label>
+                      SHA256 Hash (64 ký tự hex)
+                      <input name="sha256_hash" required defaultValue="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" />
+                    </label>
+                    <label>
+                      R2 Object Key
+                      <input name="r2_object_key" required defaultValue={uploadUrlInfo ? uploadUrlInfo.object_key : 'releases/app/1.0.0/windows-x86_64/setup.exe'} />
+                    </label>
+                    <label>
+                      Chữ ký số Tauri Updater (Base64 signature, nếu có)
+                      <textarea name="tauri_signature" rows={2} placeholder="dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXk..." />
+                    </label>
+                    <button className="btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
+                      2. Ghi nhận Asset vào Release
+                    </button>
+                  </form>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       ) : (

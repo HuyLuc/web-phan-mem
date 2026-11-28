@@ -54,6 +54,54 @@ def parse_semver(ver: str) -> tuple[int, int, int]:
 # =========================================================================
 
 
+@releases_router.get("/api/v1/admin/products/{product_id}/releases")
+async def list_product_releases(
+    product_id: UUID,
+    session: DbSession,
+    _: User = Depends(admin_user),
+):
+    """Admin lấy danh sách toàn bộ phiên bản và file đính kèm của sản phẩm."""
+    rel_stmt = (
+        select(Release)
+        .where(Release.product_id == product_id)
+        .order_by(Release.created_at.desc())
+    )
+    res = await session.execute(rel_stmt)
+    releases = res.scalars().all()
+
+    output = []
+    for r in releases:
+        asset_stmt = (
+            select(ReleaseAsset)
+            .where(ReleaseAsset.release_id == r.id)
+            .order_by(ReleaseAsset.created_at.desc())
+        )
+        a_res = await session.execute(asset_stmt)
+        assets = a_res.scalars().all()
+        output.append({
+            "id": str(r.id),
+            "version": r.version,
+            "changelog_md": r.changelog_md,
+            "is_published": r.is_published,
+            "published_at": r.published_at.isoformat() if r.published_at else None,
+            "created_at": r.created_at.isoformat() if r.created_at else None,
+            "assets": [
+                {
+                    "id": str(a.id),
+                    "platform": a.platform,
+                    "file_type": a.file_type.value if hasattr(a.file_type, "value") else str(a.file_type),
+                    "file_size_bytes": a.file_size_bytes,
+                    "sha256_hash": a.sha256_hash,
+                    "r2_object_key": a.r2_object_key,
+                    "tauri_signature": a.tauri_signature,
+                    "created_at": a.created_at.isoformat() if a.created_at else None,
+                }
+                for a in assets
+            ],
+        })
+    return output
+
+
 @releases_router.post("/api/v1/admin/products/{product_id}/releases", status_code=status.HTTP_201_CREATED)
 async def create_release(
     product_id: UUID,

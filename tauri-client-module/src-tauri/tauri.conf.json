@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Desktop Pro",
+  "version": "1.0.0",
+  "identifier": "com.software.desktoppro",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Desktop Pro Client",
+        "width": 1024,
+        "height": 720,
+        "resizable": true
+      }
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://api.software.vn/api/v1/releases/{{product_slug}}/{{target}}/{{current_version}}"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkKUldUS0tZcHRT..."
+    }
+  }
+}
