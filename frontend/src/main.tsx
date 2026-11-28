@@ -16,42 +16,53 @@ const legal = {
 function Brand() {
   return (
     <a className="brand" href="/">
-      <div className="brand-icon" aria-hidden="true">
-        <div className="brand-icon-spark" />
+      <div className="brand-icon-box" aria-hidden="true">
+        ✦
       </div>
       <span>Kho ứng dụng</span>
     </a>
   )
 }
 
-function HeroWorkbench() {
+function HeroShowcase() {
   return (
-    <div className="hero-art-wrapper" aria-hidden="true">
-      <div className="workbench-card">
-        <div className="workbench-header">
-          <div className="workbench-status">
-            <span className="workbench-pulse" />
-            <span>FINANCIAL BENCH · LIVE</span>
+    <div className="hero-mockup-wrap" aria-hidden="true">
+      <div className="hero-glow-blob" />
+      <div className="desktop-window">
+        <div className="window-header">
+          <div className="window-dots">
+            <span className="dot dot-red" />
+            <span className="dot dot-yellow" />
+            <span className="dot dot-green" />
           </div>
-          <span className="workbench-chip">ED25519 CRYPTO</span>
+          <div className="window-title">Tauri Desktop Hub · macOS & Windows</div>
+          <div style={{ width: 44 }} />
         </div>
-        <div className="workbench-metrics">
-          <div className="metric-box">
-            <span className="metric-label">DYNAMIC VIETQR</span>
-            <span className="metric-val">TỰ ĐỘNG 100%</span>
+        <div className="window-body">
+          <div className="license-preview-card">
+            <div className="license-chip">
+              <span>BẢN QUYỀN ĐÃ KÍCH HOẠT</span>
+              <span className="status-pill-green">✓ HỢP LỆ</span>
+            </div>
+            <div className="license-key-display">
+              <span>ED25-9F7A-28B0-4A1C-88E2</span>
+              <span style={{ fontSize: 11, color: '#a5b4fc' }}>ED25519</span>
+            </div>
+            <div className="license-meta-row">
+              <span>Thiết bị: SHA-256 (Máy trạm 01)</span>
+              <span>Thời hạn: Vĩnh viễn (Lifetime)</span>
+            </div>
           </div>
-          <div className="metric-box">
-            <span className="metric-label">THỜI GIAN CẤP PHÁT</span>
-            <span className="metric-val">&lt; 1 GIÂY</span>
+          <div className="features-mini-grid">
+            <div className="mini-feat-item">
+              <strong>Dynamic VietQR</strong>
+              <span>Nạp tiền đối soát tự động 24/7</span>
+            </div>
+            <div className="mini-feat-item">
+              <strong>Offline-First Engine</strong>
+              <span>Hoạt động mượt mà không cần mạng</span>
+            </div>
           </div>
-        </div>
-        <div className="workbench-row">
-          <span>Khóa thiết bị máy trạm</span>
-          <code>SHA256 Machine ID</code>
-        </div>
-        <div className="workbench-row">
-          <span>Bảo mật ví tiền</span>
-          <code>ROW LOCK FOR UPDATE</code>
         </div>
       </div>
     </div>
@@ -60,48 +71,64 @@ function HeroWorkbench() {
 
 function Hero() {
   return (
-    <header className="hero">
-      <div className="hero-left">
-        <h1>
-          Bản quyền phần mềm desktop.<br />
-          <em>Chính xác như tài chính.</em>
-        </h1>
-        <p>
-          Kho ứng dụng desktop chất lượng cao cho macOS, Windows và Linux. Thanh toán Dynamic VietQR tự động, quản lý thiết bị chuẩn mực và kích hoạt ngay tức thì.
-        </p>
-        <div className="hero-actions">
-          <a className="btn-ember" href="#danh-muc">
-            Khám phá phần mềm <span aria-hidden="true">→</span>
-          </a>
-          <a className="btn-ghost" href="/tai-lieu">
-            Tài liệu kích hoạt
-          </a>
+    <header className="hero-section">
+      <div className="hero-container">
+        <div>
+          <div className="hero-pill-badge">
+            <span>⚡ Nền tảng phân phối phần mềm Desktop 2.0</span>
+          </div>
+          <h1 className="hero-title">
+            Phần mềm máy tính chất lượng cao cho <span className="gradient-text">công việc của bạn.</span>
+          </h1>
+          <p className="hero-desc">
+            Kho ứng dụng desktop tối ưu hóa hiệu suất cho macOS, Windows và Linux. Thanh toán VietQR ngân hàng tức thời, tự sinh key Ed25519 an toàn tuyệt đối.
+          </p>
+          <div className="hero-actions">
+            <a className="btn-primary" href="#danh-muc">
+              Khám phá phần mềm <span>↓</span>
+            </a>
+            <a className="btn-outline" href="/tai-lieu">
+              Tài liệu kỹ thuật
+            </a>
+          </div>
         </div>
+        <HeroShowcase />
       </div>
-      <HeroWorkbench />
     </header>
   )
 }
 
-function TrustBand() {
+function TrustBar() {
   return (
-    <section className="trust-band">
-      <div className="trust-container">
-        <div className="trust-item">
-          <h4>VietQR Pro</h4>
-          <p>Đối soát ngân hàng theo thời gian thực với khóa dòng FOR UPDATE an toàn tuyệt đối.</p>
+    <section className="trust-bar">
+      <div className="trust-bar-container">
+        <div className="trust-metric-card">
+          <div className="trust-icon-box">⚡</div>
+          <div>
+            <h4>Dynamic VietQR</h4>
+            <p>Đối soát tự động tức thì</p>
+          </div>
         </div>
-        <div className="trust-item">
-          <h4>Ed25519</h4>
-          <p>Chữ ký số mật mã tiêu chuẩn quốc tế cho License Key, chống giả mạo và tamper-proof.</p>
+        <div className="trust-metric-card">
+          <div className="trust-icon-box">🛡️</div>
+          <div>
+            <h4>Chữ ký số Ed25519</h4>
+            <p>Bảo mật chống giả mạo</p>
+          </div>
         </div>
-        <div className="trust-item">
-          <h4>Offline-First</h4>
-          <p>Kích hoạt 1 lần, hoạt động ổn định và kiểm tra trạng thái ngoại tuyến tin cậy.</p>
+        <div className="trust-metric-card">
+          <div className="trust-icon-box">💻</div>
+          <div>
+            <h4>Đa nền tảng</h4>
+            <p>Windows, macOS, Linux</p>
+          </div>
         </div>
-        <div className="trust-item">
-          <h4>Hoàn tiền 100%</h4>
-          <p>Chính sách đối soát và hoàn tiền minh bạch, thu hồi key tự động trong tích tắc.</p>
+        <div className="trust-metric-card">
+          <div className="trust-icon-box">↩️</div>
+          <div>
+            <h4>Hoàn tiền 100%</h4>
+            <p>Cam kết minh bạch 7 ngày</p>
+          </div>
         </div>
       </div>
     </section>
@@ -110,9 +137,9 @@ function TrustBand() {
 
 function Failure({ retry }: { retry: () => void }) {
   return (
-    <div className="notice" role="alert">
+    <div className="notice-box" role="alert">
       <p>Chưa tải được dữ liệu. Vui lòng kiểm tra kết nối mạng.</p>
-      <button className="text-action" onClick={retry}>
+      <button className="btn-outline" style={{ marginTop: 8 }} onClick={retry}>
         Thử lại ↻
       </button>
     </div>
@@ -123,21 +150,26 @@ function ProductCard({ product }: { product: Product }) {
   const price = Math.min(...product.plans.map(plan => plan.price_vnd))
   return (
     <a className="product-card" href={detailLink(product.slug)}>
-      <div className="card-top">
-        <span className="app-icon" aria-hidden="true">
+      <div className="product-card-top">
+        <div className="app-avatar" aria-hidden="true">
           {product.name.slice(0, 1)}
-        </span>
-        <span className={`pill ${product.is_free ? 'pill-free' : ''}`}>
-          {product.is_free ? 'Miễn phí' : 'Bản quyền'}
+        </div>
+        <span className={`badge-tag ${product.is_free ? 'badge-free' : 'badge-paid'}`}>
+          {product.is_free ? '✓ Miễn phí' : '★ Bản quyền'}
         </span>
       </div>
       <h3>{product.name}</h3>
-      <p>{product.short_description}</p>
-      <div className="card-end">
-        <span className="card-price">
-          {product.is_free ? 'Tải miễn phí' : Number.isFinite(price) ? 'Từ ' + money.format(price) : 'Xem thông tin'}
+      <p className="card-desc">{product.short_description}</p>
+      <div className="product-card-footer">
+        <div className="price-tag">
+          <span className="label">Giá sản phẩm</span>
+          <span className="amount">
+            {product.is_free ? 'Miễn phí tải về' : Number.isFinite(price) ? money.format(price) : 'Xem thông tin'}
+          </span>
+        </div>
+        <span className="card-cta-btn">
+          {product.is_free ? 'Tải ngay ↓' : 'Chi tiết →'}
         </span>
-        <span className="card-arrow" aria-hidden="true">↗</span>
       </div>
     </a>
   )
@@ -154,21 +186,22 @@ function Catalog() {
   return (
     <>
       <Hero />
-      <TrustBand />
-      <section id="danh-muc" className="catalog">
-        <div className="catalog-head">
+      <TrustBar />
+      <section id="danh-muc" className="catalog-section">
+        <div className="catalog-header">
           <div>
             <h2>Danh mục sản phẩm</h2>
+            <p>Chọn công cụ phù hợp với nhu cầu và quy trình làm việc của bạn.</p>
           </div>
-          <div className="filters" role="group" aria-label="Lọc loại phần mềm">
+          <div className="filter-tabs" role="group" aria-label="Lọc loại phần mềm">
             {[
-              ['all', 'Tất cả'],
+              ['all', 'Tất cả ứng dụng'],
               ['free', 'Miễn phí'],
               ['paid', 'Trả phí'],
             ].map(([key, name]) => (
               <button
                 key={key}
-                aria-pressed={filter === key}
+                className={`filter-tab ${filter === key ? 'active' : ''}`}
                 onClick={() => {
                   setFilter(key)
                   setPage(0)
@@ -179,29 +212,32 @@ function Catalog() {
             ))}
           </div>
         </div>
+
         {result.state === 'error' ? (
           <Failure retry={retry} />
         ) : result.state === 'loading' ? (
-          <div role="status" className="notice">
+          <div role="status" className="notice-box">
             Đang tải danh mục sản phẩm…
           </div>
         ) : (
           <>
             {result.value.length ? (
-              <div className="cards">
+              <div className="products-grid">
                 {result.value.slice(0, size).map(product => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             ) : (
-              <p className="notice">Chưa có phần mềm {filter === 'all' ? 'được xuất bản' : 'thuộc loại này'}.</p>
+              <p className="notice-box">Chưa có phần mềm {filter === 'all' ? 'được xuất bản' : 'thuộc loại này'}.</p>
             )}
             {(page > 0 || result.value.length > size) && (
               <nav className="pager" aria-label="Phân trang">
                 <button disabled={!page} onClick={() => setPage(page - 1)}>
                   ← Trang trước
                 </button>
-                <span>Trang {page + 1}</span>
+                <span style={{ fontSize: 14, color: 'var(--muted)', fontWeight: 600 }}>
+                  Trang {page + 1}
+                </span>
                 <button disabled={result.value.length <= size} onClick={() => setPage(page + 1)}>
                   Trang sau →
                 </button>
@@ -220,84 +256,90 @@ function Detail({ slug }: { slug: string }) {
     if (result.state === 'ready') document.title = result.value.name + ' · Kho ứng dụng'
   }, [result])
   if (result.state === 'error') return result.code === 404 ? <Missing /> : <Failure retry={retry} />
-  if (result.state === 'loading') return <p className="notice" role="status">Đang tải sản phẩm…</p>
+  if (result.state === 'loading') return <p className="notice-box" role="status">Đang tải sản phẩm…</p>
   const product = result.value
 
   return (
-    <article className="article">
-      <a className="back" href="/">← Danh mục sản phẩm</a>
-      <div className={`pill ${product.is_free ? 'pill-free' : ''}`}>
-        {product.is_free ? 'Miễn phí' : 'Bản quyền'}
+    <article className="detail-article">
+      <a className="back-link" href="/">← Quay lại danh mục</a>
+      <div className="detail-header-card">
+        <span className={`badge-tag ${product.is_free ? 'badge-free' : 'badge-paid'}`}>
+          {product.is_free ? '✓ Miễn phí' : '★ Bản quyền'}
+        </span>
+        <h1>{product.name}</h1>
+        <p className="lead">{product.short_description}</p>
       </div>
-      <h1>{product.name}</h1>
-      <p className="lead">{product.short_description}</p>
-      <div className="prose">
-        <Markdown>{product.content_md}</Markdown>
+
+      <div className="prose-section">
+        <h2>Giới thiệu tính năng</h2>
+        <div style={{ lineHeight: 1.7 }}>
+          <Markdown>{product.content_md}</Markdown>
+        </div>
       </div>
 
       {product.is_free ? (
-        <section className="download-box">
+        <section className="download-free-box">
           <h2>Tải phần mềm miễn phí</h2>
-          <p>Phần mềm này hoàn toàn miễn phí, không yêu cầu License Key và không giới hạn thiết bị.</p>
-          <div className="download-actions">
+          <p>Ứng dụng này hoàn toàn miễn phí, không yêu cầu License Key và không giới hạn số lượng thiết bị cài đặt.</p>
+          <div>
             {product.releases.length ? (
-              <a className="btn-ember" href={`/api/v1/products/${product.slug}/download`}>
-                Tải bản mới nhất ({product.releases[0].version}) ↓
+              <a className="btn-primary" href={`/api/v1/products/${product.slug}/download`}>
+                Tải bản cài đặt mới nhất ({product.releases[0].version}) ↓
               </a>
             ) : (
-              <p className="notice">Bản phát hành chính thức sẽ sớm được cập nhật tại đây.</p>
+              <p>Bản phát hành chính thức sẽ sớm có mặt tại đây.</p>
             )}
           </div>
         </section>
       ) : (
-        <section>
-          <h2>Gói bản quyền</h2>
+        <section className="prose-section">
+          <h2>Các gói bản quyền</h2>
           {product.plans.length ? (
-            <ul className="plans">
+            <div className="pricing-plans-grid">
               {product.plans.map(plan => (
-                <li key={plan.id}>
+                <div className="plan-item-card" key={plan.id}>
                   <div>
                     <strong>{plan.name}</strong>
                     <small>
-                      {plan.duration_days === null ? 'Vĩnh viễn (Lifetime)' : `${plan.duration_days} ngày`} · Tối đa {plan.max_devices} máy
+                      {plan.duration_days === null ? 'Vĩnh viễn (Lifetime)' : `${plan.duration_days} ngày`} · Tối đa {plan.max_devices} thiết bị
                     </small>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <b>{money.format(plan.price_vnd)}</b>
-                    <a className="btn-ember" href={`/tai-khoan?product=${product.slug}&plan=${plan.id}`}>
-                      Mua ngay
+                  <div>
+                    <div className="price">{money.format(plan.price_vnd)}</div>
+                    <a className="btn-primary" style={{ width: '100%' }} href={`/tai-khoan?product=${product.slug}&plan=${plan.id}`}>
+                      Mua bản quyền
                     </a>
                   </div>
-                </li>
+                </div>
               ))}
-            </ul>
+            </div>
           ) : (
-            <p className="notice">Chưa có gói giá được công bố.</p>
+            <p className="notice-box">Chưa có gói giá được công bố.</p>
           )}
         </section>
       )}
 
-      <section>
-        <h2>Lịch sử phiên bản & Changelog</h2>
+      <section className="prose-section">
+        <h2>Lịch sử cập nhật & Changelog</h2>
         {product.releases.length ? (
           product.releases.map(release => (
-            <div className="release" key={release.version}>
+            <div className="release-card" key={release.version}>
               <h3>Phiên bản {release.version}</h3>
               {release.published_at && (
                 <time>{new Date(release.published_at).toLocaleDateString('vi-VN')}</time>
               )}
-              <div className="prose">
+              <div style={{ marginTop: 8, fontSize: 14 }}>
                 <Markdown>{release.changelog_md}</Markdown>
               </div>
             </div>
           ))
         ) : (
-          <p className="notice">Chưa có bản phát hành công khai.</p>
+          <p className="notice-box">Chưa có bản phát hành công khai.</p>
         )}
       </section>
 
-      <a className="text-action" href="/tai-lieu">
-        Hướng dẫn cài đặt và kích hoạt thiết bị →
+      <a className="btn-outline" href="/tai-lieu">
+        Xem tài liệu hướng dẫn kích hoạt →
       </a>
     </article>
   )
@@ -306,22 +348,22 @@ function Detail({ slug }: { slug: string }) {
 function Support() {
   const { result, retry } = useApi<PublicConfig>('public/config')
   if (result.state === 'error') return <Failure retry={retry} />
-  if (result.state === 'loading') return <p role="status">Đang tải thông tin hỗ trợ…</p>
+  if (result.state === 'loading') return <p role="status">Đang tải thông tin liên hệ…</p>
   const email = result.value.support_email
   const contact = result.value.support_contact_url
   return (
-    <div>
+    <div style={{ display: 'grid', gap: 12, marginTop: 16 }}>
       {email && (
         <p>
-          Email: <a className="text-action" href={'mailto:' + email}>{email}</a>
+          Email hỗ trợ: <strong><a href={'mailto:' + email}>{email}</a></strong>
         </p>
       )}
       {contact && /^https?:\/\//i.test(contact) && (
-        <a className="text-action" href={contact}>
-          Mở kênh hỗ trợ trực tuyến ↗
+        <a className="btn-outline" style={{ width: 'fit-content' }} href={contact}>
+          Mở kênh chat hỗ trợ ↗
         </a>
       )}
-      {!email && !contact && <p>Thông tin hỗ trợ sẽ được cập nhật sớm.</p>}
+      {!email && !contact && <p>Thông tin liên hệ sẽ hiển thị khi quản trị viên công bố.</p>}
     </div>
   )
 }
@@ -333,21 +375,21 @@ function Info() {
     title = 'Tài liệu hướng dẫn kỹ thuật'
     content = (
       <>
-        <h2>Cài đặt ứng dụng</h2>
-        <p>Chọn đúng bộ cài tương ứng với hệ điều hành của bạn (.exe cho Windows, .dmg cho macOS, .deb/.AppImage cho Linux). Trên Windows, vui lòng đối chiếu mã băm SHA-256 trước khi thực thi.</p>
-        <h2>Kích hoạt bản quyền qua Ed25519</h2>
-        <p>Với các gói trả phí, mở mục <strong>Cài đặt bản quyền</strong> trên desktop app, dán License Key và kết nối internet một lần để máy chủ cấp chứng thư số cục bộ.</p>
-        <h2>Chuyển đổi thiết bị (Device Deactivation)</h2>
-        <p>Gỡ kích hoạt trên thiết bị cũ để giải phóng vị trí trong hạn ngạch, sau đó kích hoạt tự do trên máy tính mới.</p>
-        <h2>Kiểm tra tính hợp lệ ngoại tuyến</h2>
-        <p>Ứng dụng có thể chạy ngoại tuyến trong thời gian hợp lệ mà không cần kết nối liên tục tới máy chủ.</p>
+        <h2>1. Tải và cài đặt ứng dụng</h2>
+        <p>Chọn đúng bộ cài tương ứng với hệ điều hành của bạn (.exe cho Windows, .dmg cho macOS, .deb/.AppImage cho Linux). Trên Windows, hãy đối chiếu mã băm SHA-256 để đảm bảo tính toàn vẹn.</p>
+        <h2>2. Kích hoạt bản quyền qua Ed25519</h2>
+        <p>Đối với ứng dụng có phí, sau khi mua bản quyền bạn sẽ nhận được một chuỗi License Key duy nhất. Hãy mở phần mềm, vào mục Cài đặt bản quyền và dán key để kích hoạt.</p>
+        <h2>3. Cơ chế kích hoạt ngoại tuyến</h2>
+        <p>Phần mềm của chúng tôi hỗ trợ xác thực ngoại tuyến (offline verification). Khi đã kích hoạt thành công, bạn có thể sử dụng thoải mái không cần kết nối mạng liên tục.</p>
+        <h2>4. Chuyển đổi sang máy tính mới</h2>
+        <p>Mỗi key cho phép một số lượng thiết bị nhất định. Khi muốn chuyển máy, hãy bấm Hủy kích hoạt trên máy cũ để giải phóng suất cài đặt.</p>
       </>
     )
   } else if (path === '/ho-tro') {
-    title = 'Hỗ trợ khách hàng'
+    title = 'Trung tâm hỗ trợ khách hàng'
     content = (
       <>
-        <p>Khi gửi yêu cầu hỗ trợ, vui lòng đính kèm mã đơn hàng hoặc mã đối soát ngân hàng để được giải quyết nhanh nhất.</p>
+        <p>Nếu bạn gặp sự cố trong quá trình nạp tiền ví, nhận License Key hoặc kích hoạt phần mềm, đội ngũ của chúng tôi luôn sẵn sàng hỗ trợ bạn.</p>
         <Support />
       </>
     )
@@ -358,25 +400,30 @@ function Info() {
       <>
         <h2>{entry[1]}</h2>
         <p>{entry[2]}</p>
-        <a className="text-action" href="/ho-tro">Liên hệ bộ phận đối soát →</a>
+        <a className="btn-outline" style={{ marginTop: 16 }} href="/ho-tro">Liên hệ bộ phận đối soát →</a>
       </>
     )
   } else return <Missing />
   document.title = title + ' · Kho ứng dụng'
   return (
-    <article className="article">
-      <a className="back" href="/">← Về cửa hàng</a>
-      <h1>{title}</h1>
-      <div className="prose">{content}</div>
+    <article className="detail-article">
+      <a className="back-link" href="/">← Về cửa hàng</a>
+      <div className="prose-section">
+        <h1 style={{ fontSize: 28, fontWeight: 800, margin: '0 0 20px' }}>{title}</h1>
+        {content}
+      </div>
     </article>
   )
 }
 
 function Missing() {
   return (
-    <section className="article">
-      <h1>Không tìm thấy trang yêu cầu</h1>
-      <a className="text-action" href="/">← Về danh mục phần mềm</a>
+    <section className="detail-article">
+      <div className="prose-section" style={{ textAlign: 'center', padding: '64px 24px' }}>
+        <h1 style={{ fontSize: 32, fontWeight: 800 }}>Không tìm thấy trang yêu cầu</h1>
+        <p style={{ color: 'var(--muted)', margin: '16px 0 24px' }}>Trang bạn đang tìm kiếm có thể đã được chuyển đổi hoặc không tồn tại.</p>
+        <a className="btn-primary" href="/">← Về danh mục sản phẩm</a>
+      </div>
     </section>
   )
 }
@@ -385,27 +432,29 @@ function App() {
   return (
     <div className="shell">
       <a className="skip" href="#main">Đến nội dung chính</a>
-      {/* Brex Announcement Bar */}
-      <div className="announcement-bar">
-        <span>⚡ Hệ thống nạp tiền ví Dynamic VietQR tự động 24/7 đã sẵn sàng.</span>
-        <a href="/tai-khoan">Nạp ví ngay →</a>
+      
+      {/* Top Banner */}
+      <div className="top-banner">
+        <span className="banner-badge">MỚI</span>
+        <span>Hệ thống nạp tiền Ví tự động Dynamic VietQR 24/7 đã chính thức hoạt động.</span>
+        <a href="/tai-khoan">Trải nghiệm ngay →</a>
       </div>
 
-      {/* Brex Primary Navigation Bar */}
-      <div className="navigation-wrap">
+      {/* Navigation */}
+      <div className="nav-wrapper">
         <header className="navigation">
           <Brand />
           <nav aria-label="Điều hướng chính">
-            <a href="/#danh-muc">Sản phẩm</a>
-            <a href="/tai-lieu">Tài liệu</a>
-            <a href="/ho-tro">Hỗ trợ</a>
+            <a className="nav-link" href="/#danh-muc">Sản phẩm</a>
+            <a className="nav-link" href="/tai-lieu">Tài liệu</a>
+            <a className="nav-link" href="/ho-tro">Hỗ trợ</a>
           </nav>
           <div className="nav-actions">
-            <a className="nav-ghost-btn" href="/tai-khoan">
+            <a className="btn-outline" href="/tai-khoan">
               Ví & Tài khoản
             </a>
-            <a className="btn-ember" href="/#danh-muc">
-              Khám phá
+            <a className="btn-primary" href="/#danh-muc">
+              Khám phá ngay
             </a>
           </div>
         </header>
@@ -419,46 +468,44 @@ function App() {
          <Info />}
       </main>
 
-      {/* Brex Abyss Deep Dark Footer */}
-      <div className="footer-wrap">
-        <footer>
-          <div className="footer-top">
+      {/* Footer */}
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <div className="footer-grid">
             <div className="footer-brand">
-              <h3>Kho ứng dụng · Workbench</h3>
-              <p>Nền tảng phân phối và quản lý giấy phép bản quyền phần mềm máy tính với cơ chế đối soát tài chính tức thời.</p>
+              <h4>Kho ứng dụng Desktop</h4>
+              <p>Hệ sinh thái phân phối phần mềm desktop an toàn, nhanh chóng và chính xác với chuẩn bảo mật Ed25519.</p>
             </div>
-            <div className="footer-links">
-              <div className="footer-col">
-                <h5>Sản phẩm</h5>
-                <ul>
-                  <li><a href="/#danh-muc">Danh mục ứng dụng</a></li>
-                  <li><a href="/tai-khoan">Ví số dư VietQR</a></li>
-                  <li><a href="/tai-lieu">Tài liệu kích hoạt</a></li>
-                </ul>
-              </div>
-              <div className="footer-col">
-                <h5>Chính sách</h5>
-                <ul>
-                  <li><a href="/dieu-khoan">Điều khoản sử dụng</a></li>
-                  <li><a href="/bao-mat">Chính sách bảo mật</a></li>
-                  <li><a href="/hoan-tien">Chính sách hoàn tiền</a></li>
-                </ul>
-              </div>
-              <div className="footer-col">
-                <h5>Hỗ trợ</h5>
-                <ul>
-                  <li><a href="/ho-tro">Kênh hỗ trợ</a></li>
-                  <li><a href="/tai-khoan">Trang cá nhân</a></li>
-                </ul>
-              </div>
+            <div className="footer-col">
+              <h5>Sản phẩm</h5>
+              <ul>
+                <li><a href="/#danh-muc">Danh mục ứng dụng</a></li>
+                <li><a href="/tai-khoan">Ví số dư VietQR</a></li>
+                <li><a href="/tai-lieu">Hướng dẫn cài đặt</a></li>
+              </ul>
+            </div>
+            <div className="footer-col">
+              <h5>Chính sách</h5>
+              <ul>
+                <li><a href="/dieu-khoan">Điều khoản dịch vụ</a></li>
+                <li><a href="/bao-mat">Bảo mật thông tin</a></li>
+                <li><a href="/hoan-tien">Chính sách hoàn tiền</a></li>
+              </ul>
+            </div>
+            <div className="footer-col">
+              <h5>Liên hệ</h5>
+              <ul>
+                <li><a href="/ho-tro">Kênh hỗ trợ</a></li>
+                <li><a href="/tai-khoan">Quản lý tài khoản</a></li>
+              </ul>
             </div>
           </div>
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} Kho ứng dụng Desktop. Thiết kế theo tiêu chuẩn công thái học Brex.</span>
-            <span>Ed25519 Signed · Dynamic VietQR</span>
+            <span>© {new Date().getFullYear()} Kho ứng dụng Desktop. Thiết kế bởi evondevKit UI/UX.</span>
+            <span>Tự động đối soát VietQR · Chữ ký số Ed25519</span>
           </div>
-        </footer>
-      </div>
+        </div>
+      </footer>
     </div>
   )
 }

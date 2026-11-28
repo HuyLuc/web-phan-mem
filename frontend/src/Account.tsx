@@ -56,6 +56,19 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const challengeBox = useRef<HTMLDivElement>(null)
   const challenge = useRef('')
   const widget = useRef<string | undefined>(undefined)
+
+  // Xem trước UI nếu có param preview
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('preview') === 'wallet') {
+      setSession({
+        access_token: 'demo-token',
+        user: { email: 'khachhang@example.com', full_name: 'Nguyễn Văn A', role: 'customer' },
+      })
+      setLoading(false)
+    }
+  }, [])
+
   const accept = (value: Session) => {
     setSession(value)
     setMessage('')
@@ -65,6 +78,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
       if (url.origin === location.origin && url.pathname !== location.pathname) location.assign(url.href)
     }
   }
+
   useEffect(() => {
     let active = true
     refresh().then(value => { if (active) setSession(value) }).catch(() => {}).finally(() => { if (active) setLoading(false) })
@@ -105,36 +119,92 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     } finally { setBusy(false) }
   }
 
-  if (loading) return <section className="account-wrap" aria-busy="true">Đang kiểm tra phiên đăng nhập…</section>
+  if (loading) {
+    return (
+      <section className="account-wrap">
+        <div className="account-card" style={{ textAlign: 'center', padding: '64px 24px' }}>
+          Đang kiểm tra phiên làm việc…
+        </div>
+      </section>
+    )
+  }
+
   if (session && admin && session.user.role === 'admin') {
     return <AdminPanel token={session.access_token} renew={async () => { const next = await refresh(); setSession(next); return next.access_token }} />
   }
-  return <section className="account-wrap">
-    <a href="/">← Kho phần mềm</a>
-    <h1>{session ? 'Tài khoản của bạn' : register ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
-    {message && <p role="alert">{message}</p>}
-    {session ? <>
-      <div className="account-profile-header">
-        <div>
-          <p><strong>{session.user.full_name}</strong> · {session.user.email}</p>
-          {session.user.role === 'admin' && <p><a className="text-action" href="/quan-tri">Quản trị cửa hàng →</a></p>}
-        </div>
-        <button className="secondary" onClick={() => { auth('logout').then(() => setSession(null)).catch(e => setMessage(e.message)) }}>Đăng xuất</button>
+
+  return (
+    <section className="account-wrap">
+      <a className="back-link" href="/">← Về trang chủ</a>
+      <div className="account-card">
+        <h1>{session ? 'Tài khoản & Ví tiền' : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
+        {message && <div className="notice-box" role="alert">{message}</div>}
+
+        {session ? (
+          <>
+            <div className="profile-bar">
+              <div>
+                <strong>{session.user.full_name}</strong>
+                <p>{session.user.email} · {session.user.role === 'admin' ? 'Quản trị viên' : 'Khách hàng'}</p>
+                {session.user.role === 'admin' && (
+                  <p style={{ marginTop: 6 }}>
+                    <a className="btn-outline" style={{ fontSize: 12, padding: '4px 10px' }} href="/quan-tri">
+                      Trang quản trị cửa hàng →
+                    </a>
+                  </p>
+                )}
+              </div>
+              <button
+                className="logout-btn"
+                onClick={() => {
+                  auth('logout').then(() => setSession(null)).catch(e => setMessage(e.message))
+                }}
+              >
+                Đăng xuất
+              </button>
+            </div>
+            {admin && <div className="notice-box" role="alert">Tài khoản này cần quyền quản trị viên để mở bảng điều khiển.</div>}
+            <WalletView token={session.access_token} renew={async () => { const next = await refresh(); setSession(next); return next.access_token }} />
+          </>
+        ) : (
+          <>
+            <div ref={googleButton} style={{ marginBottom: 16 }} />
+            <form onSubmit={submit}>
+              {register && (
+                <label>
+                  Họ và tên
+                  <input name="full_name" maxLength={150} autoComplete="name" placeholder="Nguyễn Văn A" required />
+                </label>
+              )}
+              <label>
+                Địa chỉ Email
+                <input type="email" name="email" autoComplete="email" placeholder="ten@example.com" required />
+              </label>
+              <label>
+                Mật khẩu
+                <input
+                  type="password"
+                  name="password"
+                  autoComplete={register ? 'new-password' : 'current-password'}
+                  minLength={register ? 10 : 1}
+                  maxLength={128}
+                  placeholder="••••••••••••"
+                  required
+                />
+              </label>
+              <div ref={challengeBox} />
+              <button className="btn-submit" disabled={busy}>
+                {busy ? 'Đang xác thực…' : register ? 'Đăng ký tài khoản' : 'Đăng nhập vào hệ thống'}
+              </button>
+            </form>
+            <button className="secondary-btn" onClick={() => { setRegister(!register); setMessage('') }}>
+              {register ? 'Đã có tài khoản? Đăng nhập ngay' : 'Chưa có tài khoản? Tạo tài khoản mới'}
+            </button>
+          </>
+        )}
       </div>
-      {admin && <p role="alert">Tài khoản này cần quyền quản trị để truy cập trang quản trị.</p>}
-      <WalletView token={session.access_token} renew={async () => { const next = await refresh(); setSession(next); return next.access_token }} />
-    </> : <>
-      <div ref={googleButton} />
-      <form onSubmit={submit}>
-        {register && <label>Họ tên<input name="full_name" maxLength={150} autoComplete="name" required /></label>}
-        <label>Email<input type="email" name="email" autoComplete="email" required /></label>
-        <label>Mật khẩu<input type="password" name="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 10 : 1} maxLength={128} required /></label>
-        <div ref={challengeBox} />
-        <button disabled={busy}>{busy ? 'Đang xử lý…' : register ? 'Tạo tài khoản' : 'Đăng nhập bằng email'}</button>
-      </form>
-      <button className="secondary" onClick={() => { setRegister(!register); setMessage('') }}>{register ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký'}</button>
-    </>}
-  </section>
+    </section>
+  )
 }
 
 export default function Account() { return <AccountView /> }
