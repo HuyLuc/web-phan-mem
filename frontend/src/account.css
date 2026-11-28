@@ -1,67 +1,69 @@
-/* Duolingo Account, Wallet & VietQR Stylesheet */
+/* Dub Style Account, Wallet & VietQR Stylesheet */
 
 .account-wrap {
   max-width: 680px;
-  margin: 48px auto 80px;
+  margin: 40px auto 80px;
   padding: 0 24px;
 }
 
-.account-duo-card {
+.account-card {
   background: #ffffff;
-  border: 2px solid var(--color-border);
-  box-shadow: 0 4px 0 var(--color-border-shadow);
+  border: 1px solid var(--color-ash);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
   border-radius: var(--radius-card);
-  padding: 36px;
+  padding: 32px;
 }
 
-.account-duo-card h1 {
-  font-size: 28px;
-  font-weight: 900;
-  color: var(--color-charcoal);
-  margin: 8px 0 24px;
+.account-card h1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--color-midnight-ink);
+  margin: 0 0 8px;
   letter-spacing: -0.02em;
 }
 
-.account-duo-card form {
+.account-card .auth-desc {
+  font-size: 14px;
+  color: var(--color-fog);
+  margin-bottom: 24px;
+}
+
+.account-card form {
   display: grid;
-  gap: 18px;
+  gap: 16px;
   margin: 20px 0;
 }
 
-.account-duo-card label {
+.account-card label {
   display: block;
-  font-weight: 800;
-  font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-charcoal);
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--color-slate);
+  margin-bottom: 6px;
 }
 
-.account-duo-card input:not([type="checkbox"]),
-.account-duo-card select,
-.account-duo-card textarea {
+.account-card input:not([type="checkbox"]),
+.account-card select,
+.account-card textarea {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 14px 16px;
-  margin-top: 8px;
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-chunky);
-  background: #f7f7f7;
-  color: var(--color-charcoal);
+  padding: 9px 12px;
+  border: 1px solid var(--color-ash);
+  border-radius: var(--radius-input);
+  background: #ffffff;
+  color: var(--color-midnight-ink);
   font-family: inherit;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 13px;
   transition: all 0.15s ease;
 }
 
-.account-duo-card input:focus,
-.account-duo-card select:focus,
-.account-duo-card textarea:focus {
+.account-card input:focus,
+.account-card select:focus,
+.account-card textarea:focus {
   outline: none;
-  background: #ffffff;
-  border-color: var(--color-spark-blue);
-  box-shadow: 0 0 0 3px rgba(28, 176, 246, 0.2);
+  border-color: var(--color-midnight-ink);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.05);
 }
 
 .profile-bar {
@@ -69,399 +71,307 @@
   justify-content: space-between;
   align-items: center;
   padding-bottom: 20px;
-  border-bottom: 2px solid #f0f0f0;
-  margin-bottom: 28px;
+  border-bottom: 1px solid var(--color-ash);
+  margin-bottom: 24px;
 }
+
 .profile-bar strong {
-  font-size: 18px;
-  font-weight: 900;
-  color: var(--color-charcoal);
-}
-.profile-bar p {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-pencil-gray);
+  font-size: 16px;
   font-weight: 600;
+  color: var(--color-midnight-ink);
+}
+
+.profile-bar p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--color-fog);
 }
 
 /* =========================================
-   DUOLINGO WALLET (GEMS / CHEST STYLE)
+   DUB WALLET VIEW (MINIMAL DASHBOARD STYLE)
    ========================================= */
-.duo-wallet-card {
+.dub-wallet-card {
   background: #ffffff;
-  border: 3px solid var(--color-border);
-  border-radius: 24px;
-  box-shadow: 0 6px 0 var(--color-border-shadow);
-  padding: 28px;
+  border: 1px solid var(--color-ash);
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+  padding: 24px;
   margin-top: 24px;
-  position: relative;
 }
 
 .wallet-badge-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   margin-bottom: 16px;
 }
-.wallet-badge-row span.gem-tag {
-  background: var(--color-storybook-green);
-  border: 2px solid var(--color-eager-green);
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  font-size: 13px;
-  font-weight: 800;
-  color: #3b8b00;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
 
-.wallet-balance-num {
-  font-size: clamp(34px, 5.5vw, 48px);
-  font-weight: 900;
-  color: var(--color-eager-green);
-  margin: 0 0 20px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.wallet-bottom-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding-top: 20px;
-  border-top: 2px solid #f0f0f0;
-}
-
-/* Preset Chips (Stickers) */
-.preset-chips-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 12px 0 20px;
-}
-.preset-chip {
-  background: #ffffff;
-  border: 2px solid var(--color-border);
-  box-shadow: 0 3px 0 var(--color-border-shadow);
-  padding: 10px 16px;
-  border-radius: var(--radius-chunky);
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-  color: var(--color-charcoal);
-  transition: all 0.1s ease;
-}
-.preset-chip:hover {
-  background: #f7f7f7;
-}
-.preset-chip.active {
-  background: var(--color-spark-blue);
-  border-color: var(--color-spark-blue);
-  box-shadow: 0 3px 0 var(--color-spark-blue-shadow);
-  color: #ffffff;
-}
-
-/* =========================================
-   DUOLINGO VIETQR MODAL
-   ========================================= */
-.deposit-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 4, 55, 0.55);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-}
-
-.deposit-modal-box {
-  background: #ffffff;
-  width: 100%;
-  max-width: 480px;
-  max-height: 90vh;
-  overflow-y: auto;
-  border-radius: 28px;
-  padding: 32px;
-  box-shadow: 0 12px 0 rgba(0, 4, 55, 0.2);
-  border: 3px solid var(--color-border);
-}
-
-.modal-header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  border-bottom: 2px solid #f0f0f0;
-  padding-bottom: 16px;
-}
-.modal-header-row h3 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 900;
-  color: var(--color-charcoal);
-}
-
-.modal-close-icon {
-  background: #f0f0f0;
-  border: none;
-  font-size: 16px;
-  cursor: pointer;
-  color: var(--color-pencil-gray);
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-weight: 900;
-}
-.modal-close-icon:hover {
-  background: #e5e5e5;
-  color: var(--color-charcoal);
-}
-
-.qr-frame {
-  margin: 16px auto;
-  padding: 16px;
-  background: #ffffff;
-  border: 3px solid var(--color-eager-green);
-  border-radius: 20px;
-  box-shadow: 0 4px 0 var(--color-eager-green-shadow);
-  display: inline-block;
-}
-.qr-frame img {
-  width: 210px;
-  height: 210px;
-  object-fit: contain;
-  display: block;
-  margin: 0 auto;
-}
-
-.transfer-summary-box {
-  text-align: left;
-  background: #fafafa;
-  border: 2px solid var(--color-border);
-  border-radius: 18px;
-  padding: 18px;
-  margin: 20px 0;
-  font-size: 14px;
-  font-weight: 700;
-  display: grid;
-  gap: 12px;
-}
-.transfer-line {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.transfer-line span.meta-key {
-  color: var(--color-pencil-gray);
-}
-.transfer-line strong.meta-val {
-  color: var(--color-charcoal);
-  font-weight: 800;
-}
-
-.copy-sticker-btn {
+.wallet-badge {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   padding: 4px 10px;
+  background: var(--color-paper-mist);
+  color: var(--color-steel);
+  border: 1px solid var(--color-ash);
+  border-radius: var(--radius-pill);
   font-size: 12px;
-  font-weight: 800;
-  text-transform: uppercase;
-  background: #ffffff;
-  color: var(--color-spark-blue);
-  border: 2px solid var(--color-border);
-  box-shadow: 0 2px 0 var(--color-border-shadow);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.1s ease;
-}
-.copy-sticker-btn:hover {
-  background: #f0f0f0;
-}
-.copy-sticker-btn.copied {
-  background: var(--color-storybook-green);
-  color: #3b8b00;
-  border-color: #a5ed6e;
-  box-shadow: 0 2px 0 #a5ed6e;
+  font-weight: 500;
 }
 
-.code-badge-highlight {
-  background: #ffffff;
-  border: 2px solid var(--color-spark-blue);
-  padding: 4px 10px;
-  border-radius: 10px;
-}
-.code-badge-highlight code {
-  font-size: 15px;
-  font-weight: 900;
-  color: var(--color-spark-blue);
-  letter-spacing: 0.05em;
-}
-
-.listening-pulse {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--color-eager-green);
-  margin-top: 18px;
-}
-.pulse-dot {
-  width: 10px;
-  height: 10px;
-  background: var(--color-eager-green);
-  border-radius: 50%;
-  animation: duo-ping 1.2s infinite;
-}
-@keyframes duo-ping {
-  0% { transform: scale(0.9); opacity: 0.5; }
-  50% { transform: scale(1.2); opacity: 1; }
-  100% { transform: scale(0.9); opacity: 0.5; }
-}
-
-/* History */
-.history-section {
-  margin-top: 36px;
-  padding-top: 24px;
-  border-top: 2px solid #f0f0f0;
-}
-.history-section h3 {
-  font-size: 18px;
-  font-weight: 900;
-  color: var(--color-charcoal);
-  margin: 0 0 16px;
-}
-
-.tx-cards-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 10px;
-}
-.tx-card-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 18px;
+.wallet-balance-box {
   background: #fafafa;
-  border: 2px solid var(--color-border);
-  box-shadow: 0 3px 0 var(--color-border-shadow);
-  border-radius: var(--radius-chunky);
-}
-.tx-card-row small {
-  display: block;
-  color: var(--color-pencil-gray);
-  font-size: 12px;
-  font-weight: 600;
-  margin-top: 2px;
-}
-
-/* =========================================
-   ADMIN PANEL - DUOLINGO PLAYFUL STYLE
-   ========================================= */
-.admin-tabs-nav {
+  border: 1px solid var(--color-ash);
+  border-radius: 8px;
+  padding: 20px;
   display: flex;
-  gap: 8px;
-  margin-bottom: 28px;
-  border-bottom: 2px solid #f0f0f0;
-  padding-bottom: 12px;
-}
-.admin-tab-btn {
-  background: #ffffff;
-  color: var(--color-pencil-gray);
-  border: 2px solid var(--color-border);
-  box-shadow: 0 3px 0 var(--color-border-shadow);
-  border-radius: var(--radius-chunky);
-  padding: 8px 18px;
-  font-size: 13px;
-  font-weight: 800;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: all 0.1s ease;
-}
-.admin-tab-btn:hover {
-  background: #f7f7f7;
-}
-.admin-tab-btn.active {
-  background: var(--color-eager-green);
-  border-color: var(--color-eager-green);
-  box-shadow: 0 3px 0 var(--color-eager-green-shadow);
-  color: #ffffff;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
 }
 
-.admin-table-container {
-  overflow-x: auto;
-  border: 2px solid var(--color-border);
-  border-radius: var(--radius-card);
-  box-shadow: 0 4px 0 var(--color-border-shadow);
-  background: #ffffff;
-  margin: 20px 0;
+.balance-title {
+  font-size: 12px;
+  color: var(--color-fog);
+  margin-bottom: 4px;
 }
-.modern-table {
+
+.balance-amount {
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--color-midnight-ink);
+  letter-spacing: -0.03em;
+}
+
+/* Transactions Table */
+.tx-table-wrap {
+  border: 1px solid var(--color-ash);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+
+.tx-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
-}
-.modern-table th {
-  background: #f7f7f7;
-  color: var(--color-charcoal);
-  font-weight: 800;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  padding: 14px 16px;
-  border-bottom: 2px solid var(--color-border);
+  font-size: 13px;
   text-align: left;
 }
-.modern-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #f0f0f0;
-  color: var(--color-charcoal);
-  font-weight: 600;
+
+.tx-table th {
+  background: #fafafa;
+  color: var(--color-fog);
+  font-weight: 500;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-ash);
 }
-.modern-table tr:last-child td {
+
+.tx-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-ash);
+  color: var(--color-charcoal);
+}
+
+.tx-table tr:last-child td {
   border-bottom: none;
 }
 
-.badge-status {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
+.tx-type-badge {
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
   font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 500;
 }
-.badge-status.matched {
-  background: var(--color-storybook-green);
-  color: #3b8b00;
-  border: 2px solid #a5ed6e;
+
+.tx-type-badge.deposit {
+  background: var(--color-soft-mint);
+  color: var(--color-mint-text);
 }
-.badge-status.mismatch_amount {
-  background: #fff8e6;
-  color: #a16207;
-  border: 2px solid #fde047;
+
+.tx-type-badge.purchase {
+  background: var(--color-paper-mist);
+  color: var(--color-slate);
 }
-.badge-status.reused_qr {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 2px solid #bfdbfe;
+
+/* =========================================
+   VIETQR MODAL (DUB PRINTED-DOC STYLE)
+   ========================================= */
+.qr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.4);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
 }
-.badge-status.unmatched {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 2px solid #fecaca;
+
+.qr-modal-container {
+  background: #ffffff;
+  border: 1px solid var(--color-ash);
+  border-radius: var(--radius-mockup);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.15);
+  width: 100%;
+  max-width: 460px;
+  padding: 24px;
+  position: relative;
 }
-.badge-status.duplicate {
-  background: #f1f5f9;
-  color: var(--color-pencil-gray);
-  border: 2px solid var(--color-border);
+
+.qr-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-ash);
+}
+
+.qr-modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-midnight-ink);
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+.qr-code-wrapper {
+  background: #ffffff;
+  border: 1px solid var(--color-ash);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.qr-image {
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.vietqr-details-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fafafa;
+  border: 1px solid var(--color-ash);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.vietqr-detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.vietqr-detail-label {
+  color: var(--color-fog);
+}
+
+.vietqr-detail-val {
+  font-weight: 500;
+  color: var(--color-midnight-ink);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-pill-btn {
+  background: #ffffff;
+  border: 1px solid var(--color-ash);
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  color: var(--color-steel);
+  transition: all 0.15s ease;
+}
+
+.copy-pill-btn:hover {
+  color: var(--color-midnight-ink);
+  border-color: var(--color-smoke);
+}
+
+.qr-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-soft-tangerine);
+  color: var(--color-tangerine-text);
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 8px;
+}
+
+.pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-tangerine-text);
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  50% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0.8; }
+}
+
+/* =========================================
+   ADMIN PANEL (DUB DATA DASHBOARD)
+   ========================================= */
+.admin-container {
+  max-width: var(--max-w);
+  margin: 32px auto 80px;
+  padding: 0 24px;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--color-ash);
+  padding-bottom: 12px;
+  margin-bottom: 24px;
+}
+
+.admin-tab {
+  padding: 6px 14px;
+  border-radius: var(--radius-btn);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-steel);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  transition: all 0.15s ease;
+}
+
+.admin-tab:hover {
+  color: var(--color-midnight-ink);
+  background: var(--color-paper-mist);
+}
+
+.admin-tab.active {
+  color: var(--color-midnight-ink);
+  background: var(--color-paper-mist);
+  font-weight: 600;
 }
