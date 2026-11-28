@@ -21,7 +21,7 @@ Set-Location "$root\backend"
 
 # 3. Khoi dong Backend trong cua so rieng
 Write-Host "[3/4] Khoi dong Backend FastAPI tai http://localhost:8000 ..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\backend'; Write-Host '--- FASTAPI BACKEND (Port 8000) ---' -ForegroundColor Green; & '.\.venv\Scripts\python.exe' -m uvicorn app.main:app --reload --port 8000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\backend'; Write-Host '--- FASTAPI BACKEND (Port 8000) ---' -ForegroundColor Green; & '.\.venv\Scripts\python.exe' run_server.py"
 
 # 4. Khoi dong Frontend trong cua so rieng
 Write-Host "[4/4] Khoi dong Frontend React tai http://localhost:5173 ..." -ForegroundColor Green
