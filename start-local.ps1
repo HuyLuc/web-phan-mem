@@ -20,8 +20,8 @@ Set-Location "$root\backend"
 & ".\.venv\Scripts\alembic.exe" upgrade head
 
 # 3. Khoi dong Backend trong cua so rieng
-Write-Host "[3/4] Khoi dong Backend FastAPI tai http://localhost:8000 ..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\backend'; Write-Host '--- FASTAPI BACKEND (Port 8000) ---' -ForegroundColor Green; & '.\.venv\Scripts\python.exe' run_server.py"
+Write-Host "[3/4] Khoi dong Backend FastAPI tai http://localhost:8001 ..." -ForegroundColor Green
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\backend'; Write-Host '--- FASTAPI BACKEND (Port 8001) ---' -ForegroundColor Green; & '.\.venv\Scripts\python.exe' run_server.py"
 
 # 4. Khoi dong Frontend trong cua so rieng
 Write-Host "[4/4] Khoi dong Frontend React tai http://localhost:5173 ..." -ForegroundColor Green
@@ -33,7 +33,7 @@ Write-Host "  HE THONG DA KHOI DONG THANH CONG!" -ForegroundColor Green
 Write-Host "=================================================================" -ForegroundColor Green
 Write-Host ""
 Write-Host "  Storefront Website : http://localhost:5173" -ForegroundColor White
-Write-Host "  Backend API Docs   : http://localhost:8000/docs" -ForegroundColor White
+Write-Host "  Backend API Docs   : http://localhost:8001/docs" -ForegroundColor White
 Write-Host ""
 Write-Host "  [TAI KHOAN TRAI NGHIEM]" -ForegroundColor Yellow
 Write-Host "  1. Quan Tri Vien (Admin Panel):" -ForegroundColor Cyan
