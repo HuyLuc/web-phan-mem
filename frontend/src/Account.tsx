@@ -33,6 +33,15 @@ type LicenseItem = {
   created_at: string
 }
 
+type DeviceItem = {
+  id: string
+  hwid: string
+  device_name: string
+  is_active: boolean
+  activated_at: string | null
+  last_seen_at: string | null
+}
+
 type OrderItem = {
   id: string
   order_code: string
@@ -87,6 +96,11 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const [licenses, setLicenses] = useState<LicenseItem[]>([])
   const [orders, setOrders] = useState<OrderItem[]>([])
   const [copiedKey, setCopiedKey] = useState('')
+  const [expandedLicId, setExpandedLicId] = useState<string | null>(null)
+  const [licenseDevices, setLicenseDevices] = useState<Record<string, DeviceItem[]>>({})
+  const [loadingDevices, setLoadingDevices] = useState<string | null>(null)
+  const [deactivatingId, setDeactivatingId] = useState<string | null>(null)
+  const [deviceMsg, setDeviceMsg] = useState<{ licId: string; text: string; error?: boolean } | null>(null)
 
   const googleButton = useRef<HTMLDivElement>(null)
   const challengeBox = useRef<HTMLDivElement>(null)
@@ -177,6 +191,63 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     navigator.clipboard.writeText(text)
     setCopiedKey(key)
     setTimeout(() => setCopiedKey(''), 2000)
+  }
+
+  async function loadDevices(licId: string) {
+    if (!session) return
+    setLoadingDevices(licId)
+    try {
+      const res = await fetch(`/api/v1/licenses/${licId}/devices`, {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+      })
+      const data = await res.json()
+      if (Array.isArray(data)) {
+        setLicenseDevices(prev => ({ ...prev, [licId]: data }))
+      }
+    } catch {
+      setDeviceMsg({ licId, text: 'Không thể tải danh sách thiết bị.', error: true })
+    } finally {
+      setLoadingDevices(null)
+    }
+  }
+
+  function toggleDevices(licId: string) {
+    if (expandedLicId === licId) {
+      setExpandedLicId(null)
+    } else {
+      setExpandedLicId(licId)
+      if (!licenseDevices[licId]) {
+        loadDevices(licId)
+      }
+    }
+  }
+
+  async function deactivateDevice(licId: string, deviceId: string) {
+    if (!session) return
+    if (!window.confirm('Bạn có chắc chắn muốn gỡ thiết bị này? Ứng dụng trên máy này sẽ không thể tiếp tục hoạt động trừ khi được kích hoạt lại.')) return
+
+    setDeactivatingId(deviceId)
+    setDeviceMsg(null)
+    try {
+      const res = await fetch(`/api/v1/licenses/${licId}/devices/${deviceId}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + session.access_token },
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Không thể gỡ thiết bị.')
+
+      setDeviceMsg({ licId, text: 'Đã gỡ thiết bị thành công.' })
+      await loadDevices(licId)
+      const licRes = await fetch('/api/v1/licenses/my-licenses', {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+      })
+      const licData = await licRes.json()
+      if (Array.isArray(licData)) setLicenses(licData)
+    } catch (err) {
+      setDeviceMsg({ licId, text: (err as Error).message, error: true })
+    } finally {
+      setDeactivatingId(null)
+    }
   }
 
   if (loading) {
@@ -298,6 +369,104 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                           <span>Thiết bị: {lic.active_devices_count}/{lic.max_devices} máy</span>
                           <span>Hạn dùng: {lic.expires_at ? new Date(lic.expires_at).toLocaleDateString('vi-VN') : 'Vĩnh viễn'}</span>
                         </div>
+
+                        <div style={{ marginTop: 12, borderTop: '1px solid var(--color-ash)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6 }}
+                            onClick={() => toggleDevices(lic.id)}
+                          >
+                            <span>🖥️ Quản lý thiết bị ({lic.active_devices_count}/{lic.max_devices})</span>
+                            <span style={{ fontSize: 10, color: 'var(--color-fog)' }}>
+                              {expandedLicId === lic.id ? '▲ Thu gọn' : '▼ Chi tiết'}
+                            </span>
+                          </button>
+                          {lic.active_devices_count >= lic.max_devices && (
+                            <span style={{ fontSize: 11, color: '#dc2626', fontWeight: 500 }}>Đã dùng hết số máy</span>
+                          )}
+                        </div>
+
+                        {expandedLicId === lic.id && (
+                          <div style={{ marginTop: 12, padding: 12, background: '#ffffff', border: '1px solid var(--color-ash)', borderRadius: 8 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                              <h4 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--color-midnight-ink)' }}>
+                                Thiết bị đang liên kết ({lic.active_devices_count}/{lic.max_devices})
+                              </h4>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ fontSize: 11, padding: '2px 8px' }}
+                                onClick={() => loadDevices(lic.id)}
+                                disabled={loadingDevices === lic.id}
+                              >
+                                {loadingDevices === lic.id ? 'Đang làm mới…' : 'Làm mới'}
+                              </button>
+                            </div>
+
+                            {deviceMsg?.licId === lic.id && (
+                              <div style={{ fontSize: 12, padding: '6px 10px', borderRadius: 4, marginBottom: 8, background: deviceMsg.error ? '#fef2f2' : '#f0fdf4', color: deviceMsg.error ? '#dc2626' : '#16a34a' }}>
+                                {deviceMsg.text}
+                              </div>
+                            )}
+
+                            {loadingDevices === lic.id && !licenseDevices[lic.id] ? (
+                              <div style={{ fontSize: 12, color: 'var(--color-fog)', textAlign: 'center', padding: '12px 0' }}>
+                                Đang tải danh sách thiết bị…
+                              </div>
+                            ) : (licenseDevices[lic.id] || []).length === 0 ? (
+                              <div style={{ fontSize: 12, color: 'var(--color-fog)', textAlign: 'center', padding: '12px 0' }}>
+                                Chưa có thiết bị nào kích hoạt bằng mã bản quyền này. Mở ứng dụng Desktop và nhập License Key để kích hoạt máy.
+                              </div>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {(licenseDevices[lic.id] || []).map(dev => (
+                                  <div
+                                    key={dev.id}
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      padding: '8px 12px',
+                                      borderRadius: 6,
+                                      border: '1px solid var(--color-ash)',
+                                      background: dev.is_active ? '#fafafa' : '#f5f5f5',
+                                    }}
+                                  >
+                                    <div>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                        <strong style={{ fontSize: 13, color: dev.is_active ? 'var(--color-midnight-ink)' : 'var(--color-fog)' }}>
+                                          {dev.device_name || 'Thiết bị không tên'}
+                                        </strong>
+                                        <span className={`feature-pill ${dev.is_active ? 'mint' : 'tangerine'}`} style={{ fontSize: 10, padding: '1px 6px' }}>
+                                          {dev.is_active ? 'Online / Hoạt động' : 'Đã gỡ'}
+                                        </span>
+                                      </div>
+                                      <div style={{ fontSize: 11, color: 'var(--color-fog)', marginTop: 2, fontFamily: 'var(--font-mono)' }}>
+                                        HWID: {dev.hwid.slice(0, 16)}...
+                                      </div>
+                                      <div style={{ fontSize: 11, color: 'var(--color-fog)', marginTop: 2 }}>
+                                        Kích hoạt: {dev.activated_at ? new Date(dev.activated_at).toLocaleDateString('vi-VN') : '—'} · Lần cuối: {dev.last_seen_at ? new Date(dev.last_seen_at).toLocaleString('vi-VN') : '—'}
+                                      </div>
+                                    </div>
+
+                                    {dev.is_active && (
+                                      <button
+                                        type="button"
+                                        className="btn-secondary"
+                                        style={{ color: '#dc2626', fontSize: 11, padding: '4px 10px', borderColor: '#fca5a5' }}
+                                        disabled={deactivatingId === dev.id}
+                                        onClick={() => deactivateDevice(lic.id, dev.id)}
+                                      >
+                                        {deactivatingId === dev.id ? 'Đang gỡ…' : 'Gỡ máy này'}
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

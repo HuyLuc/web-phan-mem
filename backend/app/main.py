@@ -16,8 +16,10 @@ from .auth import router as auth
 from .catalog import DbSession, router as catalog
 from .config import get_settings
 from .db import engine
+from .license_server import license_server_router
 from .observability import configure_logging
 from .orders import licenses_router, orders_router
+from .releases import releases_router
 from .settings_service import PUBLIC_KEYS, settings_service
 from .wallet import wallet_router, webhook_router
 
@@ -46,6 +48,8 @@ app.include_router(wallet_router)
 app.include_router(webhook_router)
 app.include_router(orders_router)
 app.include_router(licenses_router)
+app.include_router(license_server_router)
+app.include_router(releases_router)
 
 
 def error_response(request: Request, status: int, detail: Any, headers=None) -> JSONResponse:
