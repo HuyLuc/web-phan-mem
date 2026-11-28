@@ -1,0 +1,320 @@
+from datetime import datetime
+from enum import StrEnum
+from typing import Annotated, Any
+from uuid import UUID, uuid4
+
+import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from app.enums import (
+    DepositStatus,
+    FileType,
+    LicenseStatus,
+    MatchStatus,
+    OrderStatus,
+    OrderType,
+    ProductStatus,
+    RefundMethod,
+    ReportSource,
+    ReportStatus,
+    Role,
+    TransactionType,
+)
+
+
+class Base(DeclarativeBase):
+    metadata = sa.MetaData(
+        naming_convention={
+            "pk": "pk_%(table_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+            "ck": "ck_%(table_name)s_%(constraint_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_name)s",
+            "ix": "ix_%(table_name)s_%(column_0_name)s",
+        }
+    )
+
+
+PrimaryId = Annotated[UUID, mapped_column(sa.Uuid(), primary_key=True, default=uuid4)]
+Timestamp = Annotated[datetime, mapped_column(sa.DateTime(timezone=True))]
+CreatedAt = Annotated[
+    datetime, mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now())
+]
+UpdatedAt = Annotated[
+    datetime,
+    mapped_column(
+        sa.DateTime(timezone=True), server_default=sa.func.now(), onupdate=sa.func.now()
+    ),
+]
+Money = Annotated[int, mapped_column(sa.BigInteger)]
+JsonValue = sa.JSON().with_variant(JSONB(), "postgresql")
+
+
+def allowed(column: str, values: type[StrEnum]) -> sa.CheckConstraint:
+    options = ", ".join(f"'{value.value}'" for value in values)
+    return sa.CheckConstraint(f"{column} IN ({options})", name=f"{column}_values")
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (allowed("role", Role),)
+
+    id: Mapped[PrimaryId]
+    email: Mapped[str] = mapped_column(sa.String(255), unique=True)
+    password_hash: Mapped[str | None] = mapped_column(sa.String(255))
+    google_id: Mapped[str | None] = mapped_column(sa.String(255), unique=True)
+    full_name: Mapped[str] = mapped_column(sa.String(150))
+    role: Mapped[str] = mapped_column(sa.String(20), server_default=Role.CUSTOMER.value)
+    is_active: Mapped[bool] = mapped_column(server_default=sa.true())
+    created_at: Mapped[CreatedAt]
+
+
+class RefreshSession(Base):
+    __tablename__ = "refresh_sessions"
+
+    token_hash: Mapped[str] = mapped_column(sa.String(64), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(
+        sa.ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[Timestamp] = mapped_column(index=True)
+
+
+class SystemSetting(Base):
+    __tablename__ = "system_settings"
+
+    key: Mapped[str] = mapped_column(sa.String(100), primary_key=True)
+    value: Mapped[Any] = mapped_column(JsonValue, nullable=False)
+    description: Mapped[str] = mapped_column(sa.Text)
+    updated_by: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"))
+    updated_at: Mapped[UpdatedAt]
+
+
+class Product(Base):
+    __tablename__ = "products"
+    __table_args__ = (allowed("status", ProductStatus),)
+
+    id: Mapped[PrimaryId]
+    slug: Mapped[str] = mapped_column(sa.String(100), unique=True)
+    name: Mapped[str] = mapped_column(sa.String(200))
+    short_description: Mapped[str] = mapped_column(sa.Text)
+    content_md: Mapped[str] = mapped_column(sa.Text)
+    is_free: Mapped[bool]
+    status: Mapped[str] = mapped_column(
+        sa.String(20), server_default=ProductStatus.DRAFT.value
+    )
+    created_at: Mapped[CreatedAt]
+
+
+class ProductPlan(Base):
+    __tablename__ = "product_plans"
+    __table_args__ = (
+        sa.UniqueConstraint("product_id", "code"),
+        sa.CheckConstraint("price_vnd >= 0", name="nonnegative_price"),
+        sa.CheckConstraint("duration_days > 0", name="positive_duration"),
+        sa.CheckConstraint("max_devices > 0", name="positive_device_limit"),
+    )
+
+    id: Mapped[PrimaryId]
+    product_id: Mapped[UUID] = mapped_column(sa.ForeignKey("products.id"))
+    code: Mapped[str] = mapped_column(sa.String(50))
+    name: Mapped[str] = mapped_column(sa.String(100))
+    price_vnd: Mapped[Money]
+    duration_days: Mapped[int | None]
+    max_devices: Mapped[int]
+    is_active: Mapped[bool] = mapped_column(server_default=sa.true())
+
+
+class Release(Base):
+    __tablename__ = "releases"
+    __table_args__ = (sa.UniqueConstraint("product_id", "version"),)
+
+    id: Mapped[PrimaryId]
+    product_id: Mapped[UUID] = mapped_column(sa.ForeignKey("products.id"))
+    version: Mapped[str] = mapped_column(sa.String(64))
+    changelog_md: Mapped[str] = mapped_column(sa.Text)
+    is_published: Mapped[bool] = mapped_column(server_default=sa.false())
+    published_at: Mapped[Timestamp | None]
+
+
+class ReleaseAsset(Base):
+    __tablename__ = "release_assets"
+    __table_args__ = (
+        allowed("file_type", FileType),
+        sa.UniqueConstraint("release_id", "platform", "file_type"),
+        sa.CheckConstraint("file_size_bytes >= 0", name="nonnegative_size"),
+    )
+
+    id: Mapped[PrimaryId]
+    release_id: Mapped[UUID] = mapped_column(sa.ForeignKey("releases.id"))
+    platform: Mapped[str] = mapped_column(sa.String(64))
+    file_type: Mapped[str] = mapped_column(sa.String(30))
+    r2_object_key: Mapped[str] = mapped_column(sa.Text)
+    file_size_bytes: Mapped[int] = mapped_column(sa.BigInteger)
+    sha256_hash: Mapped[str] = mapped_column(sa.String(64))
+    tauri_signature: Mapped[str | None] = mapped_column(sa.Text)
+
+
+class Wallet(Base):
+    __tablename__ = "wallets"
+    __table_args__ = (
+        sa.CheckConstraint("balance_vnd >= 0", name="nonnegative_balance"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), primary_key=True)
+    balance_vnd: Mapped[Money] = mapped_column(server_default="0")
+    updated_at: Mapped[UpdatedAt]
+
+
+class DepositOrder(Base):
+    __tablename__ = "deposit_orders"
+    __table_args__ = (
+        allowed("status", DepositStatus),
+        sa.CheckConstraint("expected_amount_vnd > 0", name="positive_expected_amount"),
+        sa.CheckConstraint("actual_amount_vnd > 0", name="positive_actual_amount"),
+    )
+
+    id: Mapped[PrimaryId]
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    deposit_code: Mapped[str] = mapped_column(sa.String(30), unique=True)
+    expected_amount_vnd: Mapped[Money]
+    actual_amount_vnd: Mapped[Money | None]
+    status: Mapped[str] = mapped_column(
+        sa.String(20), server_default=DepositStatus.PENDING.value
+    )
+    expires_at: Mapped[Timestamp]
+    paid_at: Mapped[Timestamp | None]
+    created_at: Mapped[CreatedAt]
+
+
+class WalletTransaction(Base):
+    __tablename__ = "wallet_transactions"
+    __table_args__ = (
+        allowed("tx_type", TransactionType),
+        sa.CheckConstraint(
+            "balance_before_vnd >= 0 AND balance_after_vnd >= 0",
+            name="nonnegative_balances",
+        ),
+        sa.CheckConstraint(
+            "balance_after_vnd = balance_before_vnd + amount_vnd", name="balanced_entry"
+        ),
+    )
+
+    id: Mapped[PrimaryId]
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    tx_type: Mapped[str] = mapped_column(sa.String(30))
+    amount_vnd: Mapped[Money]
+    balance_before_vnd: Mapped[Money]
+    balance_after_vnd: Mapped[Money]
+    reference_id: Mapped[UUID | None]
+    external_tx_ref: Mapped[str | None] = mapped_column(sa.String(150), unique=True)
+    tag: Mapped[str | None] = mapped_column(sa.String(30))
+    performed_by: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"))
+    admin_note: Mapped[str | None] = mapped_column(sa.Text)
+    created_at: Mapped[CreatedAt]
+
+
+class License(Base):
+    __tablename__ = "licenses"
+    __table_args__ = (
+        allowed("status", LicenseStatus),
+        sa.CheckConstraint("max_devices > 0", name="positive_device_limit"),
+    )
+
+    id: Mapped[PrimaryId]
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    product_id: Mapped[UUID] = mapped_column(sa.ForeignKey("products.id"), index=True)
+    plan_id: Mapped[UUID] = mapped_column(sa.ForeignKey("product_plans.id"), index=True)
+    license_key: Mapped[str] = mapped_column(sa.String(64), unique=True)
+    status: Mapped[str] = mapped_column(
+        sa.String(20), server_default=LicenseStatus.ACTIVE.value
+    )
+    max_devices: Mapped[int]
+    expires_at: Mapped[Timestamp | None]
+    performed_by: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"))
+    admin_note: Mapped[str | None] = mapped_column(sa.Text)
+    created_at: Mapped[CreatedAt]
+
+
+class Order(Base):
+    __tablename__ = "orders"
+    __table_args__ = (
+        allowed("order_type", OrderType),
+        allowed("status", OrderStatus),
+        allowed("refund_method", RefundMethod),
+        sa.CheckConstraint("amount_vnd >= 0", name="nonnegative_amount"),
+    )
+
+    id: Mapped[PrimaryId]
+    order_code: Mapped[str] = mapped_column(sa.String(30), unique=True)
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    product_id: Mapped[UUID] = mapped_column(sa.ForeignKey("products.id"), index=True)
+    plan_id: Mapped[UUID] = mapped_column(sa.ForeignKey("product_plans.id"), index=True)
+    order_type: Mapped[str] = mapped_column(sa.String(20))
+    target_license_id: Mapped[UUID | None] = mapped_column(
+        sa.ForeignKey("licenses.id"), index=True
+    )
+    amount_vnd: Mapped[Money]
+    status: Mapped[str] = mapped_column(
+        sa.String(20), server_default=OrderStatus.COMPLETED.value
+    )
+    refund_method: Mapped[str | None] = mapped_column(sa.String(20))
+    refund_reason: Mapped[str | None] = mapped_column(sa.Text)
+    refunded_at: Mapped[Timestamp | None]
+    performed_by: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"))
+    admin_note: Mapped[str | None] = mapped_column(sa.Text)
+    created_at: Mapped[CreatedAt]
+
+
+class LicenseActivation(Base):
+    __tablename__ = "license_activations"
+    __table_args__ = (
+        sa.Index(
+            "uq_license_activations_active_device",
+            "license_id",
+            "hwid",
+            unique=True,
+            postgresql_where=sa.text("revoked_at IS NULL"),
+            sqlite_where=sa.text("revoked_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[PrimaryId]
+    license_id: Mapped[UUID] = mapped_column(sa.ForeignKey("licenses.id"), index=True)
+    hwid: Mapped[str] = mapped_column(sa.String(128))
+    device_name: Mapped[str] = mapped_column(sa.String(150))
+    app_version: Mapped[str] = mapped_column(sa.String(30))
+    activated_at: Mapped[CreatedAt]
+    last_seen_at: Mapped[CreatedAt]
+    revoked_at: Mapped[Timestamp | None]
+
+
+class WebhookLog(Base):
+    __tablename__ = "webhook_logs"
+    __table_args__ = (allowed("match_status", MatchStatus),)
+
+    id: Mapped[PrimaryId]
+    provider: Mapped[str] = mapped_column(sa.String(30))
+    external_tx_ref: Mapped[str] = mapped_column(sa.String(150), index=True)
+    raw_payload: Mapped[dict] = mapped_column(JsonValue)
+    match_status: Mapped[str] = mapped_column(sa.String(30))
+    error_message: Mapped[str | None] = mapped_column(sa.Text)
+    processed_at: Mapped[CreatedAt]
+
+
+class ClientErrorReport(Base):
+    __tablename__ = "client_error_reports"
+    __table_args__ = (allowed("source", ReportSource), allowed("status", ReportStatus))
+
+    id: Mapped[PrimaryId]
+    trace_id: Mapped[str] = mapped_column(sa.String(32), unique=True)
+    source: Mapped[str] = mapped_column(sa.String(20))
+    user_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    license_key: Mapped[str | None] = mapped_column(sa.String(64))
+    app_version: Mapped[str | None] = mapped_column(sa.String(30))
+    os_info: Mapped[str | None] = mapped_column(sa.String(100))
+    error_summary: Mapped[str] = mapped_column(sa.Text)
+    log_payload: Mapped[str] = mapped_column(sa.Text)
+    status: Mapped[str] = mapped_column(
+        sa.String(20), server_default=ReportStatus.OPEN.value
+    )
+    created_at: Mapped[CreatedAt]

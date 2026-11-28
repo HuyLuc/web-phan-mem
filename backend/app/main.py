@@ -1,0 +1,96 @@
+from contextlib import asynccontextmanager
+from time import perf_counter
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from loguru import logger
+from sqlalchemy import text
+from starlette.exceptions import HTTPException
+
+from .catalog import DbSession, router as catalog
+from .admin import router as admin
+from .auth import router as auth
+from .config import get_settings
+from .db import engine
+from .observability import configure_logging
+from .settings_service import PUBLIC_KEYS, settings_service
+
+config = get_settings()
+configure_logging(config.log_dir)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        yield
+    finally:
+        await engine.dispose()
+
+
+development = config.app_env != "production"
+app = FastAPI(
+    title="Cửa hàng phần mềm", lifespan=lifespan,
+    docs_url="/docs" if development else None,
+    redoc_url=None, openapi_url="/openapi.json" if development else None,
+)
+app.include_router(catalog, prefix="/api/v1")
+app.include_router(auth)
+app.include_router(admin)
+
+
+def error_response(request: Request, status: int, detail: str, headers=None) -> JSONResponse:
+    return JSONResponse(
+        {"detail": detail, "trace_id": request.state.trace_id}, status_code=status, headers=headers,
+    )
+
+
+@app.exception_handler(HTTPException)
+async def handle_http(request: Request, exc: HTTPException):
+    return error_response(request, exc.status_code, str(exc.detail), exc.headers)
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation(request: Request, exc: RequestValidationError):
+    return error_response(request, 422, "Tham số yêu cầu không hợp lệ.")
+
+
+@app.middleware("http")
+async def trace_request(request: Request, call_next):
+    request.state.trace_id = uuid4().hex
+    start = perf_counter()
+    with logger.contextualize(trace_id=request.state.trace_id):
+        try:
+            response = await call_next(request)
+        except Exception:
+            logger.exception("request_failed")
+            response = error_response(request, 500, "Không thể xử lý yêu cầu.")
+        endpoint = getattr(request.scope.get("route"), "path", "<unknown>")
+        logger.bind(
+            method=request.method, endpoint=endpoint, status=response.status_code,
+            duration_ms=round((perf_counter() - start) * 1000, 2),
+        ).info("request_completed")
+    response.headers["X-Trace-ID"] = request.state.trace_id
+    return response
+
+
+app.add_middleware(
+    CORSMiddleware, allow_origins=[str(config.frontend_url).rstrip("/")],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Content-Type", "Authorization"], allow_credentials=True,
+    expose_headers=["X-Trace-ID"],
+)
+
+
+@app.get("/api/v1/health")
+async def health(session: DbSession):
+    await session.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
+@app.get("/api/v1/public/config")
+async def public_config(session: DbSession):
+    values = await settings_service.read(session)
+    return {key: values[key] for key in PUBLIC_KEYS}

@@ -1,0 +1,101 @@
+from datetime import datetime
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .db import get_session
+from .enums import ProductStatus
+from .models import Product, ProductPlan, Release
+
+router = APIRouter(prefix="/products", tags=["catalog"])
+DbSession = Annotated[AsyncSession, Depends(get_session)]
+
+
+class PlanView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: UUID
+    code: str
+    name: str
+    price_vnd: int
+    duration_days: int | None
+    max_devices: int
+
+
+class ProductView(BaseModel):
+    id: UUID
+    slug: str
+    name: str
+    short_description: str
+    is_free: bool
+    created_at: datetime
+    plans: list[PlanView]
+
+
+class ReleaseView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    version: str
+    changelog_md: str
+    published_at: datetime | None
+
+
+class ProductDetail(ProductView):
+    content_md: str
+    releases: list[ReleaseView]
+
+
+async def with_plans(session: AsyncSession, products: list[Product]) -> list[ProductView]:
+    if not products:
+        return []
+    plans = await session.scalars(
+        select(ProductPlan)
+        .where(ProductPlan.product_id.in_([p.id for p in products]), ProductPlan.is_active.is_(True))
+        .order_by(ProductPlan.price_vnd, ProductPlan.code)
+    )
+    grouped: dict[UUID, list[PlanView]] = {product.id: [] for product in products}
+    for plan in plans:
+        grouped[plan.product_id].append(PlanView.model_validate(plan))
+    return [
+        ProductView(
+            id=p.id, slug=p.slug, name=p.name, short_description=p.short_description,
+            is_free=p.is_free, created_at=p.created_at, plans=grouped[p.id],
+        )
+        for p in products
+    ]
+
+
+@router.get("", response_model=list[ProductView])
+async def list_products(
+    session: DbSession, is_free: bool | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> list[ProductView]:
+    query = select(Product).where(Product.status == ProductStatus.PUBLISHED)
+    if is_free is not None:
+        query = query.where(Product.is_free == is_free)
+    products = await session.scalars(
+        query.order_by(Product.created_at.desc(), Product.slug).limit(limit).offset(offset)
+    )
+    return await with_plans(session, list(products))
+
+
+@router.get("/{slug}", response_model=ProductDetail)
+async def product_detail(slug: str, session: DbSession) -> ProductDetail:
+    product = await session.scalar(
+        select(Product).where(Product.slug == slug, Product.status == ProductStatus.PUBLISHED)
+    )
+    if product is None:
+        raise HTTPException(404, "Không tìm thấy phần mềm.")
+    [summary] = await with_plans(session, [product])
+    releases = await session.scalars(
+        select(Release)
+        .where(Release.product_id == product.id, Release.is_published.is_(True))
+        .order_by(Release.published_at.desc(), Release.id)
+    )
+    return ProductDetail(
+        **summary.model_dump(), content_md=product.content_md,
+        releases=[ReleaseView.model_validate(item) for item in releases],
+    )

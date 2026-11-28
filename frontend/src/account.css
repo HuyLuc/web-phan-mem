@@ -1,0 +1,9 @@
+.account-wrap { --ink: #173d36; --line: #afbcb1; --paper: #fffefa; max-width: 38rem; margin: 3rem auto 5rem; padding: 1.5rem; color: var(--ink); }
+.account-wrap h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.12; margin: 1.5rem 0; }
+.account-wrap h2 { font-size: 1.65rem; margin: 2.5rem 0 1rem; }
+.account-wrap form { display: grid; gap: 1rem; margin: 1.2rem 0; }
+.account-wrap label { display: block; font-weight: 600; }
+.account-wrap input:not([type="checkbox"]), .account-wrap select, .account-wrap textarea { display: block; width: 100%; box-sizing: border-box; padding: .7rem; margin-top: .35rem; border: 1px solid var(--line); border-radius: .35rem; background: var(--paper); color: var(--ink); font: inherit; }
+.account-wrap button { padding: .8rem 1rem; background: var(--ink); color: var(--paper); border-radius: .35rem; cursor: pointer; }
+.account-wrap .secondary { background: transparent; color: var(--ink); text-decoration: underline; padding-left: 0; }
+.account-wrap button:disabled { opacity: .6; cursor: wait; }
