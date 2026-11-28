@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .auth import current_user
 from .config import get_settings
 from .db import get_session
+from .email_service import email_service
 from .enums import DepositStatus, MatchStatus, TransactionType
 from .models import DepositOrder, User, Wallet, WalletTransaction, WebhookLog
 from .settings_service import settings_service
@@ -386,6 +387,20 @@ async def receive_bank_webhook(
     )
     session.add(log)
     await session.commit()
+
+    # Gửi email biên nhận nạp tiền tự động
+    try:
+        target_user = await session.get(User, order.user_id)
+        if target_user:
+            await email_service.send_deposit_receipt(
+                to_email=target_user.email,
+                amount_vnd=actual_amount,
+                balance_after_vnd=balance_after,
+                code=order.deposit_code,
+            )
+    except Exception:
+        pass
+
     return {
         "status": "success",
         "match_status": match_status,

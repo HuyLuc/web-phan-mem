@@ -12,9 +12,34 @@ type WebhookItem = {
   error_message: string | null
   processed_at: string
 }
+type OrderItem = {
+  id: string
+  order_code: string
+  user_email: string
+  product_name: string
+  plan_name: string
+  order_type: string
+  amount_vnd: number
+  status: string
+  license_key: string | null
+  refund_method: string | null
+  refund_reason: string | null
+  refunded_at: string | null
+  created_at: string
+}
+type RevenueReport = {
+  completed_revenue_vnd: number
+  refunded_amount_vnd: number
+  net_revenue_vnd: number
+  total_orders: number
+  completed_count: number
+  refunded_count: number
+}
+
+const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function AdminPanel({ token, renew }: { token: string; renew: () => Promise<string> }) {
-  const [tab, setTab] = useState<'catalog' | 'webhooks' | 'settings'>('catalog')
+  const [tab, setTab] = useState<'catalog' | 'orders' | 'webhooks' | 'settings'>('catalog')
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
   const [plans, setPlans] = useState<Plan[]>([])
@@ -22,7 +47,10 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [settings, setSettings] = useState<Settings>({})
   const [key, setKey] = useState('maintenance_mode')
   const [webhooks, setWebhooks] = useState<WebhookItem[]>([])
+  const [orders, setOrders] = useState<OrderItem[]>([])
+  const [revenue, setRevenue] = useState<RevenueReport | null>(null)
   const [manualLogId, setManualLogId] = useState('')
+  const [refundOrderId, setRefundOrderId] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const product = products.find(item => item.id === current)
@@ -32,6 +60,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('tab') === 'webhooks') setTab('webhooks')
+    if (params.get('tab') === 'orders') setTab('orders')
   }, [])
 
   async function api(path: string, method = 'GET', data?: object) {
@@ -53,6 +82,19 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     }
   }
 
+  async function loadOrders() {
+    try {
+      const [orderList, revData] = await Promise.all([
+        api('orders'),
+        api('reports/revenue'),
+      ])
+      setOrders(orderList)
+      setRevenue(revData)
+    } catch (e) {
+      setMessage((e as Error).message)
+    }
+  }
+
   useEffect(() => {
     Promise.all([api('products'), api('settings')]).then(([items, values]) => { setProducts(items); setSettings(values) })
       .catch(err => setMessage(err.message))
@@ -60,6 +102,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
   useEffect(() => {
     if (tab === 'webhooks') loadWebhooks()
+    if (tab === 'orders') loadOrders()
   }, [tab])
 
   useEffect(() => {
@@ -79,20 +122,20 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     finally { setBusy(false) }
   }
 
-  async function handleManualCredit(e: FormEvent<HTMLFormElement>, logId: string) {
+  async function handleRefund(e: FormEvent<HTMLFormElement>, orderId: string) {
     e.preventDefault()
     if (busy) return
     setBusy(true); setMessage('')
     try {
       const form = new FormData(e.currentTarget)
-      await api('webhooks/' + logId + '/manual-credit', 'POST', {
-        user_email: form.get('user_email'),
-        amount_vnd: Number(form.get('amount_vnd')),
+      await api('orders/' + orderId + '/refund', 'POST', {
+        refund_method: form.get('refund_method'),
+        refund_reason: form.get('refund_reason'),
         admin_note: form.get('admin_note'),
       })
-      setMessage('Đã cộng ví thủ công thành công cho khách hàng.')
-      setManualLogId('')
-      loadWebhooks()
+      setMessage('Hoàn tiền đơn hàng thành công và đã tự động thu hồi License Key.')
+      setRefundOrderId(null)
+      loadOrders()
     } catch (err) {
       setMessage((err as Error).message)
     } finally {
@@ -108,7 +151,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             Quản trị hệ thống · Dub Console
           </h1>
           <p style={{ fontSize: 13, color: 'var(--color-fog)', margin: '4px 0 0' }}>
-            Quản lý danh mục sản phẩm, cấu hình giá và đối soát webhook ngân hàng.
+            Quản lý sản phẩm, đối soát webhook, hoàn tiền đơn hàng và báo cáo doanh thu.
           </p>
         </div>
         <a className="btn-secondary" href="/">
@@ -119,6 +162,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       <div className="admin-tabs">
         <button className={`admin-tab ${tab === 'catalog' ? 'active' : ''}`} onClick={() => setTab('catalog')}>
           Danh mục sản phẩm
+        </button>
+        <button className={`admin-tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
+          Đơn hàng & Hoàn tiền
         </button>
         <button className={`admin-tab ${tab === 'webhooks' ? 'active' : ''}`} onClick={() => setTab('webhooks')}>
           Đối soát Webhook VietQR
@@ -200,6 +246,137 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             </div>
           </div>
         </div>
+      ) : tab === 'orders' ? (
+        <div>
+          {/* Revenue Summary Widget */}
+          {revenue && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+              <div className="mockup-stat-box">
+                <div className="mockup-stat-label">Doanh thu thuần</div>
+                <div className="mockup-stat-val" style={{ color: 'var(--color-mint-text)' }}>{money.format(revenue.net_revenue_vnd)}</div>
+              </div>
+              <div className="mockup-stat-box">
+                <div className="mockup-stat-label">Tổng đã thu</div>
+                <div className="mockup-stat-val">{money.format(revenue.completed_revenue_vnd)}</div>
+              </div>
+              <div className="mockup-stat-box">
+                <div className="mockup-stat-label">Đã hoàn tiền</div>
+                <div className="mockup-stat-val" style={{ color: '#dc2626' }}>{money.format(revenue.refunded_amount_vnd)}</div>
+              </div>
+              <div className="mockup-stat-box">
+                <div className="mockup-stat-label">Tổng đơn hàng</div>
+                <div className="mockup-stat-val">{revenue.total_orders} đơn</div>
+              </div>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>Danh sách đơn hàng toàn hệ thống</h2>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <a
+                className="btn-secondary"
+                href="/api/v1/admin/reports/orders/export-csv"
+                target="_blank"
+                rel="noreferrer"
+                download
+              >
+                📥 Xuất báo cáo CSV
+              </a>
+              <button className="btn-secondary" onClick={loadOrders}>Làm mới ↻</button>
+            </div>
+          </div>
+
+          <div className="tx-table-wrap">
+            <table className="tx-table">
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Khách hàng</th>
+                  <th>Sản phẩm / Gói</th>
+                  <th>Số tiền</th>
+                  <th>Trạng thái</th>
+                  <th>Ngày đặt</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.length > 0 ? (
+                  orders.map(o => (
+                    <tr key={o.id}>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{o.order_code}</td>
+                      <td style={{ fontSize: 12 }}>{o.user_email}</td>
+                      <td>
+                        <strong>{o.product_name}</strong>
+                        <div style={{ fontSize: 11, color: 'var(--color-fog)' }}>{o.plan_name}</div>
+                      </td>
+                      <td style={{ fontWeight: 600 }}>{money.format(o.amount_vnd)}</td>
+                      <td>
+                        <span className={`feature-pill ${o.status === 'COMPLETED' ? 'mint' : 'tangerine'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
+                          {o.status === 'COMPLETED' ? 'Hoàn tất' : 'Đã hoàn tiền'}
+                        </span>
+                      </td>
+                      <td style={{ color: 'var(--color-fog)', fontSize: 12 }}>{new Date(o.created_at).toLocaleDateString('vi-VN')}</td>
+                      <td>
+                        {o.status === 'COMPLETED' ? (
+                          <button
+                            className="btn-secondary"
+                            style={{ fontSize: 11, padding: '3px 8px', color: '#dc2626' }}
+                            onClick={() => setRefundOrderId(o.id)}
+                          >
+                            Hoàn tiền
+                          </button>
+                        ) : (
+                          <span style={{ fontSize: 11, color: 'var(--color-fog)' }}>Đã hoàn</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: 24, color: 'var(--color-fog)' }}>
+                      Chưa có đơn hàng nào được ghi nhận.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Refund Modal */}
+          {refundOrderId && (
+            <div className="qr-modal-backdrop">
+              <div className="qr-modal-container">
+                <div className="qr-modal-head">
+                  <h3 className="qr-modal-title">Xác nhận hoàn tiền đơn hàng</h3>
+                  <button className="btn-ghost" onClick={() => setRefundOrderId(null)}>✕</button>
+                </div>
+                <form onSubmit={e => handleRefund(e, refundOrderId)} style={{ display: 'grid', gap: 14 }}>
+                  <label>
+                    Hình thức hoàn tiền
+                    <select name="refund_method" style={{ padding: '8px 12px', border: '1px solid var(--color-ash)', borderRadius: 6, width: '100%' }}>
+                      <option value="WALLET">Hoàn vào Ví số dư tài khoản</option>
+                      <option value="BANK_TRANSFER">Hoàn trực tiếp qua tài khoản Ngân hàng</option>
+                    </select>
+                  </label>
+                  <label>
+                    Lý do hoàn tiền (bắt buộc)
+                    <textarea name="refund_reason" rows={2} required placeholder="Ví dụ: Không tương thích phần mềm, lỗi kỹ thuật..." />
+                  </label>
+                  <label>
+                    Ghi chú quản trị
+                    <input name="admin_note" placeholder="Mã giao dịch đối soát ngân hàng..." />
+                  </label>
+                  <div style={{ fontSize: 12, color: '#dc2626', background: '#fef2f2', padding: 10, borderRadius: 6 }}>
+                    ⚠️ Khi xác nhận, License Key tương ứng sẽ bị THU HỒI (REVOKED) ngay lập tức và các thiết bị đang active sẽ bị hủy.
+                  </div>
+                  <button className="btn-primary" style={{ background: '#dc2626', justifyContent: 'center' }} disabled={busy}>
+                    Xác nhận hoàn tiền & Thu hồi Key
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
       ) : tab === 'webhooks' ? (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
@@ -255,34 +432,6 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               </tbody>
             </table>
           </div>
-
-          {manualLogId && (
-            <div className="qr-modal-backdrop">
-              <div className="qr-modal-container">
-                <div className="qr-modal-head">
-                  <h3 className="qr-modal-title">Cộng ví thủ công cho giao dịch</h3>
-                  <button className="btn-ghost" onClick={() => setManualLogId('')}>✕</button>
-                </div>
-                <form onSubmit={e => handleManualCredit(e, manualLogId)} style={{ display: 'grid', gap: 14 }}>
-                  <label>
-                    Email khách hàng
-                    <input name="user_email" type="email" required placeholder="khachhang@example.com" />
-                  </label>
-                  <label>
-                    Số tiền cần cộng (VNĐ)
-                    <input name="amount_vnd" type="number" required placeholder="50000" />
-                  </label>
-                  <label>
-                    Ghi chú đối soát
-                    <textarea name="admin_note" rows={2} placeholder="Khớp lệnh thủ công theo sao kê ngân hàng..." />
-                  </label>
-                  <button className="btn-primary" disabled={busy} style={{ width: '100%', justifyContent: 'center' }}>
-                    Xác nhận cộng ví ngay
-                  </button>
-                </form>
-              </div>
-            </div>
-          )}
         </div>
       ) : (
         <div className="account-card" style={{ maxWidth: 540 }}>

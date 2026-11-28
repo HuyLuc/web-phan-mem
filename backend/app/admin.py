@@ -1,16 +1,32 @@
+import csv
+import io
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import admin_user
 from .db import get_session
-from .enums import TransactionType
-from .models import DepositOrder, Product, ProductPlan, User, Wallet, WalletTransaction, WebhookLog
+from .email_service import email_service
+from .enums import LicenseStatus, OrderStatus, OrderType, RefundMethod, TransactionType
+from .models import (
+    DepositOrder,
+    License,
+    LicenseActivation,
+    Order,
+    Product,
+    ProductPlan,
+    User,
+    Wallet,
+    WalletTransaction,
+    WebhookLog,
+)
 from .settings_service import settings_service
 
 router = APIRouter(prefix="/api/v1/admin", dependencies=[Depends(admin_user)], tags=["admin"])
@@ -32,6 +48,22 @@ class PlanFields(BaseModel):
     duration_days: int | None = Field(default=None, gt=0, le=36500)
     max_devices: int = Field(ge=1, le=10000)
     is_active: bool
+
+
+class SettingValue(BaseModel):
+    value: Any
+
+
+class ManualCreditRequest(BaseModel):
+    user_email: EmailStr
+    amount_vnd: int = Field(gt=0, le=10**9)
+    admin_note: str = Field(min_length=3, max_length=500)
+
+
+class RefundRequest(BaseModel):
+    refund_method: Literal["WALLET", "BANK", "BANK_TRANSFER"]
+    refund_reason: str = Field(min_length=3, max_length=1000)
+    admin_note: str | None = Field(default=None, max_length=1000)
 
 
 async def persist(session, record, fields):
@@ -85,55 +117,36 @@ async def update_plan(plan_id: UUID, body: PlanFields, session: AsyncSession = D
     return await persist(session, await existing(session, ProductPlan, plan_id), body)
 
 
-class SettingValue(BaseModel):
-    value: Any
-
-
 @router.get("/settings")
-async def settings(session: AsyncSession = Depends(get_session)):
-    return await settings_service.read(session)
+async def list_settings():
+    return await settings_service.all()
 
 
 @router.put("/settings/{key}")
-async def set_setting(key: str, body: SettingValue, user: User = Depends(admin_user),
-                      session: AsyncSession = Depends(get_session)):
+async def update_setting(
+    key: str,
+    body: SettingValue,
+    user: User = Depends(admin_user),
+    session: AsyncSession = Depends(get_session),
+):
     try:
         await settings_service.write(session, key, body.value, updated_by=user.id)
-    except ValueError:
-        raise HTTPException(422, "Khóa hoặc giá trị cấu hình chưa hợp lệ.")
-    return {"ok": True}
-
-
-class ManualCreditRequest(BaseModel):
-    user_email: EmailStr
-    amount_vnd: int = Field(gt=0, le=10**9)
-    admin_note: str = Field(min_length=3, max_length=1000)
-
-
-@router.get("/deposits")
-async def list_deposits(
-    session: AsyncSession = Depends(get_session),
-    status: str | None = None,
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-):
-    query = select(DepositOrder)
-    if status:
-        query = query.where(DepositOrder.status == status)
-    orders = await session.scalars(
-        query.order_by(DepositOrder.created_at.desc(), DepositOrder.id).limit(limit).offset(offset)
-    )
-    return orders.all()
+    except ValueError as err:
+        raise HTTPException(400, str(err))
+    return {"key": key, "value": body.value}
 
 
 @router.get("/webhooks")
 async def list_webhooks(
     session: AsyncSession = Depends(get_session),
+    provider: str | None = None,
     match_status: str | None = None,
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
     query = select(WebhookLog)
+    if provider:
+        query = query.where(WebhookLog.provider == provider)
     if match_status:
         query = query.where(WebhookLog.match_status == match_status)
     logs = await session.scalars(
@@ -190,3 +203,268 @@ async def manual_credit_webhook(
         "amount_vnd": body.amount_vnd,
         "new_balance_vnd": balance_after,
     }
+
+
+# =========================================================================
+# PHASE 3: QUẢN LÝ ĐƠN HÀNG, HOÀN TIỀN NGUYÊN TỬ, XUẤT CSV & BÁO CÁO DOANH THU
+# =========================================================================
+
+
+@router.get("/orders")
+async def list_all_orders(
+    session: AsyncSession = Depends(get_session),
+    status: str | None = None,
+    order_type: str | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+):
+    """Lấy danh sách tất cả các đơn hàng cho Admin quản trị."""
+    query = (
+        select(Order, User.email, Product.name, ProductPlan.name, License.license_key)
+        .join(User, Order.user_id == User.id)
+        .join(Product, Order.product_id == Product.id)
+        .join(ProductPlan, Order.plan_id == ProductPlan.id)
+        .outerjoin(License, Order.target_license_id == License.id)
+    )
+    if status:
+        query = query.where(Order.status == status)
+    if order_type:
+        query = query.where(Order.order_type == order_type)
+
+    query = query.order_by(Order.created_at.desc()).offset(offset).limit(limit)
+    records = await session.execute(query)
+
+    items = []
+    for order, user_email, prod_name, plan_name, lic_key in records.all():
+        items.append({
+            "id": order.id,
+            "order_code": order.order_code,
+            "user_email": user_email,
+            "product_name": prod_name,
+            "plan_name": plan_name,
+            "order_type": order.order_type,
+            "amount_vnd": order.amount_vnd,
+            "status": order.status,
+            "license_key": lic_key,
+            "refund_method": order.refund_method,
+            "refund_reason": order.refund_reason,
+            "refunded_at": order.refunded_at,
+            "created_at": order.created_at,
+        })
+    return items
+
+
+@router.post("/orders/{order_id}/refund")
+async def refund_order(
+    order_id: UUID,
+    body: RefundRequest,
+    user: User = Depends(admin_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """
+    Thực hiện hoàn tiền nguyên tử cho một đơn hàng đã mua:
+    1. Kiểm tra đơn hàng hợp lệ (COMPLETED).
+    2. Nếu refund_method == WALLET: khóa ví khách hàng và hoàn lại số tiền.
+    3. Đánh dấu đơn hàng là REFUNDED kèm lý do và người thực hiện.
+    4. Tự động thu hồi (REVOKE) License Key tương ứng và hủy kích hoạt các thiết bị đang active.
+    """
+    order = await session.get(Order, order_id)
+    if not order:
+        raise HTTPException(404, "Không tìm thấy đơn hàng.")
+
+    if order.status != OrderStatus.COMPLETED.value:
+        raise HTTPException(400, f"Đơn hàng đang ở trạng thái '{order.status}', không thể hoàn tiền.")
+
+    now = datetime.now(timezone.utc)
+    is_wallet = body.refund_method == "WALLET"
+    method_val = RefundMethod.WALLET.value if is_wallet else RefundMethod.BANK_TRANSFER.value
+
+    # 1. Nếu hoàn về ví, cộng lại tiền vào ví khách hàng
+    if is_wallet:
+        wallet = await session.scalar(
+            select(Wallet).where(Wallet.user_id == order.user_id).with_for_update()
+        )
+        if not wallet:
+            wallet = Wallet(user_id=order.user_id, balance_vnd=0)
+            session.add(wallet)
+            await session.flush()
+
+        balance_before = wallet.balance_vnd
+        wallet.balance_vnd += order.amount_vnd
+        balance_after = wallet.balance_vnd
+
+        tx = WalletTransaction(
+            user_id=order.user_id,
+            tx_type=TransactionType.REFUND_TO_WALLET.value,
+            amount_vnd=order.amount_vnd,
+            balance_before_vnd=balance_before,
+            balance_after_vnd=balance_after,
+            reference_id=order.id,
+            tag=f"Hoàn tiền: {order.order_code}",
+            performed_by=user.id,
+            admin_note=f"[Hoàn tiền] {body.refund_reason}",
+        )
+        session.add(tx)
+
+    # 2. Cập nhật thông tin đơn hàng
+    order.status = OrderStatus.REFUNDED.value
+    order.refund_method = method_val
+    order.refund_reason = body.refund_reason
+    order.refunded_at = now
+    order.performed_by = user.id
+    order.admin_note = body.admin_note
+
+    # 3. Thu hồi License Key nếu có
+    if order.target_license_id:
+        license_record = await session.get(License, order.target_license_id)
+        if license_record:
+            license_record.status = LicenseStatus.REVOKED.value
+            license_record.performed_by = user.id
+            license_record.admin_note = f"Thu hồi do hoàn tiền đơn hàng {order.order_code}: {body.refund_reason}"
+
+            # Hủy kích hoạt tất cả các máy đang gắn với key này
+            active_devices = await session.scalars(
+                select(LicenseActivation).where(
+                    LicenseActivation.license_id == license_record.id,
+                    LicenseActivation.revoked_at.is_(None),
+                )
+            )
+            for device in active_devices:
+                device.revoked_at = now
+
+    await session.commit()
+
+    return {
+        "ok": True,
+        "order_id": order.id,
+        "order_code": order.order_code,
+        "refund_method": body.refund_method,
+        "amount_vnd": order.amount_vnd,
+        "status": order.status,
+    }
+
+
+@router.get("/reports/orders/export-csv")
+async def export_orders_csv(
+    session: AsyncSession = Depends(get_session),
+):
+    """Xuất toàn bộ danh sách đơn hàng ra định dạng file CSV."""
+    query = (
+        select(Order, User.email, Product.name, ProductPlan.name)
+        .join(User, Order.user_id == User.id)
+        .join(Product, Order.product_id == Product.id)
+        .join(ProductPlan, Order.plan_id == ProductPlan.id)
+        .order_by(Order.created_at.desc())
+    )
+    records = await session.execute(query)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Mã đơn hàng",
+        "Email khách hàng",
+        "Tên sản phẩm",
+        "Gói bản quyền",
+        "Loại đơn",
+        "Số tiền (VNĐ)",
+        "Trạng thái",
+        "Hình thức hoàn",
+        "Lý do hoàn",
+        "Thời gian tạo",
+    ])
+
+    for order, email, prod_name, plan_name in records.all():
+        writer.writerow([
+            order.order_code,
+            email,
+            prod_name,
+            plan_name,
+            order.order_type,
+            order.amount_vnd,
+            order.status,
+            order.refund_method or "",
+            order.refund_reason or "",
+            order.created_at.strftime("%Y-%m-%d %H:%M:%S") if order.created_at else "",
+        ])
+
+    csv_data = output.getvalue().encode("utf-8-sig")
+    return Response(
+        content=csv_data,
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=bao_cao_don_hang.csv"},
+    )
+
+
+@router.get("/reports/revenue")
+async def get_revenue_report(session: AsyncSession = Depends(get_session)):
+    """Thống kê tổng quan doanh thu và tỷ lệ giao dịch."""
+    # Tổng tiền đơn hoàn tất
+    completed_revenue = await session.scalar(
+        select(func.coalesce(func.sum(Order.amount_vnd), 0)).where(
+            Order.status == OrderStatus.COMPLETED.value
+        )
+    )
+    # Tổng tiền đơn đã hoàn lại
+    refunded_amount = await session.scalar(
+        select(func.coalesce(func.sum(Order.amount_vnd), 0)).where(
+            Order.status == OrderStatus.REFUNDED.value
+        )
+    )
+    # Tổng số đơn hàng
+    total_orders = await session.scalar(select(func.count(Order.id))) or 0
+    # Số đơn hoàn tất
+    completed_count = await session.scalar(
+        select(func.count(Order.id)).where(Order.status == OrderStatus.COMPLETED.value)
+    ) or 0
+    # Số đơn hoàn tiền
+    refunded_count = await session.scalar(
+        select(func.count(Order.id)).where(Order.status == OrderStatus.REFUNDED.value)
+    ) or 0
+
+    return {
+        "completed_revenue_vnd": completed_revenue,
+        "refunded_amount_vnd": refunded_amount,
+        "net_revenue_vnd": completed_revenue - refunded_amount,
+        "total_orders": total_orders,
+        "completed_count": completed_count,
+        "refunded_count": refunded_count,
+    }
+
+
+@router.post("/cron/check-expiring-licenses")
+async def check_expiring_licenses(session: AsyncSession = Depends(get_session)):
+    """
+    Cronjob quét và gửi email nhắc nhở gia hạn trước 5 ngày và 1 ngày cho các License Key sắp hết hạn.
+    """
+    now = datetime.now(timezone.utc)
+    in_5_days = now + timedelta(days=5)
+    in_1_day = now + timedelta(days=1)
+
+    # Lấy các license ACTIVE có expires_at trong vòng 5 ngày tới
+    stmt = (
+        select(License, User.email, Product.name)
+        .join(User, License.user_id == User.id)
+        .join(Product, License.product_id == Product.id)
+        .where(
+            License.status == LicenseStatus.ACTIVE.value,
+            License.expires_at.is_not(None),
+            License.expires_at > now,
+            License.expires_at <= in_5_days,
+        )
+    )
+    results = await session.execute(stmt)
+
+    reminded_count = 0
+    for lic, user_email, prod_name in results.all():
+        days_left = max(1, (lic.expires_at - now).days)
+        if days_left in (1, 5):
+            await email_service.send_renewal_reminder(
+                to_email=user_email,
+                product_name=prod_name,
+                license_key=lic.license_key,
+                days_left=days_left,
+                expires_at=lic.expires_at,
+            )
+            reminded_count += 1
+
+    return {"ok": True, "reminded_count": reminded_count}

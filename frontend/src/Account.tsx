@@ -18,6 +18,35 @@ declare global {
     }
   }
 }
+
+type LicenseItem = {
+  id: string
+  product_id: string
+  product_name: string
+  plan_id: string
+  plan_name: string
+  license_key: string
+  status: string
+  max_devices: number
+  active_devices_count: number
+  expires_at: string | null
+  created_at: string
+}
+
+type OrderItem = {
+  id: string
+  order_code: string
+  product_id: string
+  product_name: string
+  plan_id: string
+  plan_name: string
+  order_type: string
+  amount_vnd: number
+  status: string
+  license_key: string | null
+  created_at: string
+}
+
 const scripts = new Map<string, Promise<void>>()
 function loadScript(url: string) {
   if (!scripts.has(url)) {
@@ -46,12 +75,19 @@ function refresh() {
   return refreshing
 }
 
+const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+
 function AccountView({ admin = false }: { admin?: boolean }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [register, setRegister] = useState(false)
   const [message, setMessage] = useState('')
+  const [activeTab, setActiveTab] = useState<'wallet' | 'licenses' | 'orders'>('wallet')
+  const [licenses, setLicenses] = useState<LicenseItem[]>([])
+  const [orders, setOrders] = useState<OrderItem[]>([])
+  const [copiedKey, setCopiedKey] = useState('')
+
   const googleButton = useRef<HTMLDivElement>(null)
   const challengeBox = useRef<HTMLDivElement>(null)
   const challenge = useRef('')
@@ -67,9 +103,9 @@ function AccountView({ admin = false }: { admin?: boolean }) {
       })
       setLoading(false)
     }
-    if (params.get('register') === '1') {
-      setRegister(true)
-    }
+    if (params.get('tab') === 'licenses') setActiveTab('licenses')
+    if (params.get('tab') === 'orders') setActiveTab('orders')
+    if (params.get('register') === '1') setRegister(true)
   }, [])
 
   const accept = (value: Session) => {
@@ -87,6 +123,21 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     refresh().then(value => { if (active) setSession(value) }).catch(() => {}).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    if (!session) return
+    if (activeTab === 'licenses') {
+      fetch('/api/v1/licenses/my-licenses', { headers: { Authorization: 'Bearer ' + session.access_token } })
+        .then(res => res.json())
+        .then(data => Array.isArray(data) && setLicenses(data))
+        .catch(() => {})
+    } else if (activeTab === 'orders') {
+      fetch('/api/v1/orders/my-orders', { headers: { Authorization: 'Bearer ' + session.access_token } })
+        .then(res => res.json())
+        .then(data => Array.isArray(data) && setOrders(data))
+        .catch(() => {})
+    }
+  }, [session, activeTab])
 
   useEffect(() => {
     if (loading || session) return
@@ -122,6 +173,12 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     } finally { setBusy(false) }
   }
 
+  function copy(text: string, key: string) {
+    navigator.clipboard.writeText(text)
+    setCopiedKey(key)
+    setTimeout(() => setCopiedKey(''), 2000)
+  }
+
   if (loading) {
     return (
       <section className="account-wrap">
@@ -137,12 +194,12 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   }
 
   return (
-    <section className="account-wrap">
+    <section className="account-wrap" style={{ maxWidth: activeTab !== 'wallet' ? 880 : 680 }}>
       <a className="back-link" href="/">← Về trang chủ</a>
       <div className="account-card">
-        <h1>{session ? 'Hồ sơ tài khoản & Ví tiền' : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
+        <h1>{session ? 'Hồ sơ tài khoản & Quản lý bản quyền' : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
         <p className="auth-desc">
-          {session ? 'Quản lý số dư ví và các giao dịch nạp tiền VietQR tự động.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
+          {session ? 'Quản lý số dư ví, danh sách License Key và đơn hàng đã mua.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
         </p>
 
         {message && <div style={{ color: '#b91c1c', fontSize: 13, background: '#fef2f2', padding: 12, borderRadius: 6, marginBottom: 16 }}>{message}</div>}
@@ -175,14 +232,124 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               </button>
             </div>
 
-            <WalletView
-              token={session.access_token}
-              renew={async () => {
-                const next = await refresh()
-                setSession(next)
-                return next.access_token
-              }}
-            />
+            {/* Dub Tab Switcher */}
+            <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid var(--color-ash)', paddingBottom: 12, marginBottom: 20 }}>
+              <button
+                className={`category-pill ${activeTab === 'wallet' ? 'active' : ''}`}
+                onClick={() => setActiveTab('wallet')}
+              >
+                Ví & Nạp tiền VietQR
+              </button>
+              <button
+                className={`category-pill ${activeTab === 'licenses' ? 'active' : ''}`}
+                onClick={() => setActiveTab('licenses')}
+              >
+                Bản quyền của tôi
+              </button>
+              <button
+                className={`category-pill ${activeTab === 'orders' ? 'active' : ''}`}
+                onClick={() => setActiveTab('orders')}
+              >
+                Lịch sử đơn hàng
+              </button>
+            </div>
+
+            {activeTab === 'wallet' ? (
+              <WalletView
+                token={session.access_token}
+                renew={async () => {
+                  const next = await refresh()
+                  setSession(next)
+                  return next.access_token
+                }}
+              />
+            ) : activeTab === 'licenses' ? (
+              <div>
+                <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 16px 0' }}>
+                  Danh sách Giấy phép Bản quyền (Ed25519)
+                </h3>
+                {licenses.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {licenses.map(lic => (
+                      <div key={lic.id} style={{ border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16, background: '#fafafa' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <div>
+                            <strong style={{ fontSize: 15, color: 'var(--color-midnight-ink)' }}>{lic.product_name}</strong>
+                            <span style={{ fontSize: 12, color: 'var(--color-fog)', marginLeft: 8 }}>({lic.plan_name})</span>
+                          </div>
+                          <span className={`feature-pill ${lic.status === 'active' ? 'mint' : 'tangerine'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
+                            {lic.status === 'active' ? 'Đang hoạt động' : lic.status === 'revoked' ? 'Đã thu hồi' : 'Hết hạn'}
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#ffffff', border: '1px solid var(--color-ash)', padding: '8px 12px', borderRadius: 6, margin: '8px 0' }}>
+                          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--color-electric-blue)', flex: 1 }}>
+                            {lic.license_key}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ fontSize: 11, padding: '3px 8px' }}
+                            onClick={() => copy(lic.license_key, lic.id)}
+                          >
+                            {copiedKey === lic.id ? '✓ Đã chép' : 'Sao chép'}
+                          </button>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--color-fog)', marginTop: 8 }}>
+                          <span>Thiết bị: {lic.active_devices_count}/{lic.max_devices} máy</span>
+                          <span>Hạn dùng: {lic.expires_at ? new Date(lic.expires_at).toLocaleDateString('vi-VN') : 'Vĩnh viễn'}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ textAlign: 'center', padding: 32, color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
+                    Bạn chưa có License Key nào. Hãy khám phá và mua gói phần mềm ngay!
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 16px 0' }}>
+                  Lịch sử giao dịch mua hàng
+                </h3>
+                {orders.length > 0 ? (
+                  <div className="tx-table-wrap">
+                    <table className="tx-table">
+                      <thead>
+                        <tr>
+                          <th>Mã đơn</th>
+                          <th>Phần mềm</th>
+                          <th>Gói</th>
+                          <th>Số tiền</th>
+                          <th>Trạng thái</th>
+                          <th>Ngày mua</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {orders.map(o => (
+                          <tr key={o.id}>
+                            <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{o.order_code}</td>
+                            <td>{o.product_name}</td>
+                            <td style={{ color: 'var(--color-fog)' }}>{o.plan_name}</td>
+                            <td style={{ fontWeight: 600 }}>{money.format(o.amount_vnd)}</td>
+                            <td>
+                              <span className={`feature-pill ${o.status === 'COMPLETED' ? 'mint' : 'tangerine'}`} style={{ padding: '2px 6px', fontSize: 11 }}>
+                                {o.status === 'COMPLETED' ? 'Hoàn tất' : 'Đã hoàn tiền'}
+                              </span>
+                            </td>
+                            <td style={{ color: 'var(--color-fog)' }}>{new Date(o.created_at).toLocaleDateString('vi-VN')}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div style={{ textAlign: 'center', padding: 32, color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
+                    Chưa có đơn hàng nào được ghi nhận.
+                  </div>
+                )}
+              </div>
+            )}
           </>
         ) : (
           <>

@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from time import perf_counter
+from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
@@ -16,6 +17,7 @@ from .catalog import DbSession, router as catalog
 from .config import get_settings
 from .db import engine
 from .observability import configure_logging
+from .orders import licenses_router, orders_router
 from .settings_service import PUBLIC_KEYS, settings_service
 from .wallet import wallet_router, webhook_router
 
@@ -42,9 +44,11 @@ app.include_router(auth)
 app.include_router(admin)
 app.include_router(wallet_router)
 app.include_router(webhook_router)
+app.include_router(orders_router)
+app.include_router(licenses_router)
 
 
-def error_response(request: Request, status: int, detail: str, headers=None) -> JSONResponse:
+def error_response(request: Request, status: int, detail: Any, headers=None) -> JSONResponse:
     return JSONResponse(
         {"detail": detail, "trace_id": request.state.trace_id}, status_code=status, headers=headers,
     )
@@ -52,7 +56,7 @@ def error_response(request: Request, status: int, detail: str, headers=None) -> 
 
 @app.exception_handler(HTTPException)
 async def handle_http(request: Request, exc: HTTPException):
-    return error_response(request, exc.status_code, str(exc.detail), exc.headers)
+    return error_response(request, exc.status_code, exc.detail, exc.headers)
 
 
 @app.exception_handler(RequestValidationError)

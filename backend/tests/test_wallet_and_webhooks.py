@@ -30,6 +30,9 @@ class WalletAndWebhookFlow(unittest.TestCase):
         })
         env.start()
         cls.addClassCleanup(env.stop)
+        from app.config import get_settings
+        get_settings.cache_clear()
+        cls.addClassCleanup(get_settings.cache_clear)
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
         from app.db import configure_db
         new_engine = configure_db(db_url)

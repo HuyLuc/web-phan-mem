@@ -284,22 +284,31 @@ function ProductDetailView({ slug }: { slug: string }) {
     setErrorMsg('')
     setSuccessKey('')
     try {
-      const res = await fetch('/api/v1/orders', {
+      const targetPlanId = activePlan ? activePlan.id : p.plans[0]?.id
+      const res = await fetch('/api/v1/orders/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          plan_id: activePlan ? activePlan.id : p.plans[0]?.id,
+          plan_id: targetPlanId,
+          order_type: 'NEW',
         }),
       })
       const data = await res.json()
       if (!res.ok) {
-        throw new Error(data.detail || 'Không thể khởi tạo đơn hàng.')
+        if (res.status === 401) {
+          throw new Error('Vui lòng đăng nhập để thanh toán bản quyền phần mềm.')
+        }
+        if (res.status === 402 && typeof data.detail === 'object') {
+          const needed = data.detail.needed_amount_vnd
+          throw new Error(`Số dư ví không đủ (cần nạp thêm ${money.format(needed)}). Hãy vào mục Ví & Nạp tiền để nạp qua VietQR.`)
+        }
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Không thể khởi tạo đơn hàng.')
       }
       if (data.license_key) {
         setSuccessKey(data.license_key)
       } else {
-        alert('Tạo đơn hàng thành công! Mã đơn: ' + data.id)
+        alert('Tạo đơn hàng thành công! Mã đơn: ' + data.order_code)
       }
     } catch (e) {
       setErrorMsg((e as Error).message)
