@@ -1,44 +1,36 @@
-/* evondevKit - Account, Wallet, VietQR & Admin Stylesheet */
+/* evondevKit - Account, Wallet, VietQR & Admin Stylesheet (Minimal & Engineered) */
 
 .account-wrap {
-  max-width: 760px;
-  margin: 48px auto 80px;
-  padding: 0 24px;
+  max-width: 680px;
+  margin: 40px auto 64px;
+  padding: 0 20px;
 }
 
 .account-card {
-  background: var(--surface);
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: var(--radius-cards);
-  padding: 36px;
-  box-shadow: var(--shadow-card);
+  padding: 28px;
+  box-shadow: var(--shadow-sm);
 }
 
 .account-card h1 {
-  font-size: clamp(26px, 4vw, 34px);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: var(--foreground);
-  margin: 12px 0 24px;
-}
-
-.account-card h2 {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   color: var(--foreground);
-  margin: 32px 0 16px;
+  margin: 8px 0 20px;
 }
 
 .account-card form {
   display: grid;
-  gap: 18px;
-  margin: 20px 0;
+  gap: 16px;
+  margin: 16px 0;
 }
 
 .account-card label {
   display: block;
-  font-weight: 600;
+  font-weight: 500;
   font-size: 13px;
   color: var(--foreground);
 }
@@ -49,15 +41,14 @@
   display: block;
   width: 100%;
   box-sizing: border-box;
-  padding: 12px 16px;
-  margin-top: 6px;
+  padding: 9px 12px;
+  margin-top: 5px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-buttons);
   background: #ffffff;
   color: var(--foreground);
   font-family: inherit;
-  font-size: 14px;
-  box-shadow: var(--shadow-subtle);
+  font-size: 13px;
   transition: all 0.15s ease;
 }
 
@@ -65,217 +56,157 @@
 .account-card select:focus,
 .account-card textarea:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+  border-color: var(--foreground);
+  box-shadow: 0 0 0 1px var(--foreground);
 }
 
-.account-card button[type="submit"],
 .btn-submit {
   width: 100%;
-  padding: 12px 20px;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  height: 38px;
+  background: var(--foreground);
   color: #ffffff;
   border: none;
   border-radius: var(--radius-buttons);
   cursor: pointer;
-  font-weight: 600;
-  font-size: 14px;
-  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-  transition: all 0.2s ease;
+  font-weight: 500;
+  font-size: 13px;
+  transition: opacity 0.15s ease;
 }
-.account-card button[type="submit"]:hover:not(:disabled),
 .btn-submit:hover:not(:disabled) {
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
-  transform: translateY(-1px);
+  opacity: 0.9;
 }
-.account-card button:disabled {
-  opacity: 0.5;
+.btn-submit:disabled {
+  opacity: 0.4;
   cursor: wait;
 }
 
-.account-card .secondary-btn {
+.secondary-btn {
   background: transparent;
-  color: var(--primary);
+  color: var(--muted);
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
   border: none;
   cursor: pointer;
   padding: 6px 0;
-  display: inline-block;
+  display: block;
   text-align: center;
   width: 100%;
+  margin-top: 10px;
 }
-.account-card .secondary-btn:hover {
-  text-decoration: underline;
+.secondary-btn:hover {
+  color: var(--foreground);
 }
 
 .profile-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 20px;
+  padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 .profile-bar strong {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--foreground);
 }
 .profile-bar p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--muted);
 }
 .logout-btn {
-  background: #fef2f2;
-  color: #dc2626;
-  border: 1px solid #fecaca;
-  padding: 6px 14px;
-  border-radius: var(--radius-buttons);
-  font-size: 13px;
-  font-weight: 600;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .logout-btn:hover {
-  background: #fee2e2;
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fca5a5;
 }
 
 /* =========================================
-   WALLET CARD - FINTECH DASHBOARD STYLE
+   WALLET CARD - MINIMAL ENGINEERED
    ========================================= */
-.wallet-fintech-card {
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #1e1b4b 100%);
-  border-radius: 20px;
-  padding: 28px;
-  color: #ffffff;
-  box-shadow: 0 16px 32px -8px rgba(30, 27, 75, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
-  position: relative;
-  overflow: hidden;
-  margin-top: 24px;
-}
-.wallet-fintech-card::before {
-  content: "";
-  position: absolute;
-  top: -50px;
-  right: -50px;
-  width: 180px;
-  height: 180px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.4) 0%, transparent 70%);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.wallet-fintech-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-.wallet-fintech-header span.tag {
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(4px);
-  padding: 4px 10px;
-  border-radius: var(--radius-tags);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #c7d2fe;
-}
-.wallet-fintech-header span.brand-mini {
-  font-size: 13px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.wallet-fintech-balance {
-  margin-bottom: 24px;
-}
-.wallet-fintech-balance small {
-  font-size: 12px;
-  color: #a5b4fc;
-  text-transform: uppercase;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  display: block;
-  margin-bottom: 4px;
-}
-.wallet-fintech-balance h2 {
-  font-size: clamp(32px, 5vw, 42px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  margin: 0;
-  color: #ffffff;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-.wallet-fintech-action-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-}
-.btn-deposit-gold {
-  background: #ffffff;
-  color: #1e1b4b !important;
-  font-weight: 700;
-  font-size: 14px;
-  padding: 10px 20px;
-  border-radius: var(--radius-buttons);
-  border: none;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transition: all 0.2s ease;
-}
-.btn-deposit-gold:hover {
+.wallet-box {
   background: #f8fafc;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-top: 20px;
 }
 
-/* Preset Amount Chips */
+.wallet-box-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.wallet-box-header span.label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.wallet-balance-num {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--foreground);
+  margin: 0 0 16px;
+}
+
+.wallet-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid #e2e8f0;
+}
+
 .preset-chips-wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 20px;
+  gap: 6px;
+  margin: 10px 0 16px;
 }
 .preset-chip {
-  background: #f1f5f9;
-  border: 1px solid var(--border);
-  padding: 8px 16px;
-  border-radius: var(--radius-buttons);
-  font-size: 13px;
-  font-weight: 600;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   color: var(--foreground);
   transition: all 0.15s ease;
 }
 .preset-chip:hover {
-  border-color: var(--primary-border);
-  background: #ffffff;
+  border-color: var(--foreground);
 }
 .preset-chip.active {
-  background: var(--primary);
+  background: var(--foreground);
   color: #ffffff;
-  border-color: var(--primary);
-  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+  border-color: var(--foreground);
 }
 
 /* =========================================
-   VIETQR DEPOSIT MODAL
+   VIETQR MODAL - GỌN GÀNG, SẮC NÉT
    ========================================= */
 .deposit-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -286,12 +217,12 @@
 .deposit-modal-box {
   background: #ffffff;
   width: 100%;
-  max-width: 480px;
+  max-width: 440px;
   max-height: 90vh;
   overflow-y: auto;
-  border-radius: 20px;
-  padding: 28px;
-  box-shadow: var(--shadow-modal);
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   border: 1px solid var(--border);
 }
 
@@ -299,49 +230,41 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   border-bottom: 1px solid var(--border);
-  padding-bottom: 16px;
+  padding-bottom: 12px;
 }
 .modal-header-row h3 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--foreground);
 }
 
 .modal-close-icon {
-  background: #f1f5f9;
+  background: transparent;
   border: none;
   font-size: 16px;
   cursor: pointer;
   color: var(--muted);
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s ease;
+  padding: 4px;
+  line-height: 1;
 }
 .modal-close-icon:hover {
-  background: #e2e8f0;
   color: var(--foreground);
 }
 
 .qr-frame {
-  margin: 16px auto;
-  padding: 16px;
+  margin: 12px auto;
+  padding: 12px;
   background: #ffffff;
-  border: 2px dashed var(--primary-border);
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
   display: inline-block;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 .qr-frame img {
-  width: 220px;
-  height: 220px;
+  width: 200px;
+  height: 200px;
   object-fit: contain;
   display: block;
   margin: 0 auto;
@@ -351,12 +274,12 @@
   text-align: left;
   background: #f8fafc;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px;
-  margin: 20px 0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 16px 0;
   font-size: 13px;
   display: grid;
-  gap: 12px;
+  gap: 10px;
 }
 .transfer-line {
   display: flex;
@@ -368,25 +291,24 @@
 }
 .transfer-line strong.meta-val {
   color: var(--foreground);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .copy-pill-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
+  padding: 3px 8px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   background: #ffffff;
-  color: var(--primary);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--radius-tags);
+  color: var(--foreground);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 .copy-pill-btn:hover {
-  background: var(--primary-subtle);
+  background: #f1f5f9;
 }
 .copy-pill-btn.copied {
   background: #ecfdf5;
@@ -395,15 +317,15 @@
 }
 
 .code-badge-highlight {
-  background: #eef2ff;
-  border: 1px solid #c7d2fe;
-  padding: 6px 12px;
-  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  padding: 3px 8px;
+  border-radius: 6px;
 }
 .code-badge-highlight code {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--primary);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-blue);
   letter-spacing: 0.05em;
 }
 
@@ -412,35 +334,35 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--primary);
-  margin-top: 18px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 14px;
 }
 .pulse-dot {
-  width: 8px;
-  height: 8px;
-  background: var(--primary);
+  width: 6px;
+  height: 6px;
+  background: var(--accent-blue);
   border-radius: 50%;
-  animation: radar-ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation: pulse-ring 1.5s infinite;
 }
-@keyframes radar-ping {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+@keyframes pulse-ring {
+  0% { opacity: 0.3; }
+  50% { opacity: 1; }
+  100% { opacity: 0.3; }
 }
 
-/* History Box */
+/* History */
 .history-section {
-  margin-top: 36px;
-  padding-top: 28px;
+  margin-top: 28px;
+  padding-top: 20px;
   border-top: 1px solid var(--border);
 }
 .history-section h3 {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--foreground);
-  margin: 0 0 16px;
+  margin: 0 0 12px;
 }
 
 .tx-cards-list {
@@ -448,47 +370,43 @@
   padding: 0;
   margin: 0;
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .tx-card-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px 18px;
+  padding: 12px 14px;
   background: #f8fafc;
   border: 1px solid var(--border);
-  border-radius: var(--radius-buttons);
-  transition: all 0.15s ease;
-}
-.tx-card-row:hover {
-  background: #ffffff;
-  border-color: var(--border-strong);
+  border-radius: 8px;
+  font-size: 13px;
 }
 .tx-card-row small {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
   margin-top: 2px;
 }
 
 /* =========================================
-   ADMIN PANEL - SAAS DASHBOARD
+   ADMIN PANEL - TỐI GIẢN & GỌN GÀNG
    ========================================= */
 .admin-tabs-nav {
   display: flex;
-  gap: 8px;
-  margin-bottom: 28px;
+  gap: 6px;
+  margin-bottom: 24px;
   border-bottom: 1px solid var(--border);
-  padding-bottom: 12px;
+  padding-bottom: 8px;
 }
 .admin-tab-btn {
   background: transparent;
   color: var(--muted);
   border: none;
-  border-radius: var(--radius-buttons);
-  padding: 8px 18px;
+  border-radius: 6px;
+  padding: 6px 14px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -497,18 +415,17 @@
   background: #f1f5f9;
 }
 .admin-tab-btn.active {
-  background: var(--primary);
+  background: var(--foreground);
   color: #ffffff !important;
-  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+  font-weight: 600;
 }
 
 .admin-table-container {
   overflow-x: auto;
   border: 1px solid var(--border);
-  border-radius: var(--radius-cards);
+  border-radius: 10px;
   background: #ffffff;
-  box-shadow: var(--shadow-subtle);
-  margin: 20px 0;
+  margin: 16px 0;
 }
 .modern-table {
   width: 100%;
@@ -519,56 +436,47 @@
   background: #f8fafc;
   color: var(--muted);
   font-weight: 600;
-  font-size: 12px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 14px 16px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
   text-align: left;
 }
 .modern-table td {
-  padding: 14px 16px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
   color: var(--foreground);
 }
 .modern-table tr:last-child td {
   border-bottom: none;
 }
-.modern-table tr:hover td {
-  background: #f8fafc;
-}
 
 .badge-status {
   display: inline-flex;
   align-items: center;
-  padding: 3px 10px;
+  padding: 2px 7px;
   border-radius: var(--radius-tags);
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-weight: 600;
 }
 .badge-status.matched {
   background: #ecfdf5;
   color: #059669;
-  border: 1px solid #a7f3d0;
 }
 .badge-status.mismatch_amount {
   background: #fefce8;
   color: #a16207;
-  border: 1px solid #fde047;
 }
 .badge-status.reused_qr {
-  background: #eef2ff;
-  color: #4338ca;
-  border: 1px solid #c7d2fe;
+  background: #eff6ff;
+  color: #1d4ed8;
 }
 .badge-status.unmatched {
   background: #fef2f2;
   color: #b91c1c;
-  border: 1px solid #fecaca;
 }
 .badge-status.duplicate {
   background: #f1f5f9;
   color: var(--muted);
-  border: 1px solid var(--border);
 }

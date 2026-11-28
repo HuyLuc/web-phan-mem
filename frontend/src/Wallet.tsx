@@ -137,33 +137,32 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
   return (
     <div>
-      {/* Fintech Wallet Card */}
-      <div className="wallet-fintech-card">
-        <div className="wallet-fintech-header">
-          <span className="tag">VÍ SỐ DƯ ĐIỆN TỬ</span>
-          <span className="brand-mini">DYNAMIC VIETQR ⚡</span>
+      {/* Wallet Box Tinh gọn */}
+      <div className="wallet-box">
+        <div className="wallet-box-header">
+          <span className="label">Ví số dư tài khoản</span>
+          <span style={{ fontSize: 12, color: 'var(--muted)' }}>Tự động 24/7</span>
         </div>
-        <div className="wallet-fintech-balance">
-          <small>Số dư khả dụng</small>
-          <h2>{wallet ? money.format(wallet.balance_vnd) : '0 ₫'}</h2>
+        <div className="wallet-balance-num">
+          {wallet ? money.format(wallet.balance_vnd) : '0 ₫'}
         </div>
-        <div className="wallet-fintech-action-row">
-          <span style={{ fontSize: 13, color: '#c7d2fe' }}>
-            Nạp tự động 24/7 · Không mất phí giao dịch
+        <div className="wallet-actions-row">
+          <span style={{ fontSize: 13, color: 'var(--muted)' }}>
+            Khớp lệnh nạp tiền tức thời qua VietQR
           </span>
           <button
-            className="btn-deposit-gold"
+            className="btn-primary"
             onClick={() => {
               setShowDeposit(true)
               setActiveDeposit(null)
             }}
           >
-            <span>+ Nạp tiền VietQR</span>
+            + Nạp tiền VietQR
           </button>
         </div>
       </div>
 
-      {error && <div className="notice-box" role="alert" style={{ marginTop: 20 }}>{error}</div>}
+      {error && <div className="notice-box" role="alert" style={{ marginTop: 16 }}>{error}</div>}
 
       {/* VietQR Modal */}
       {showDeposit && (
@@ -184,8 +183,8 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
             {!activeDeposit ? (
               <form onSubmit={handleCreateDeposit}>
-                <p style={{ fontSize: 14, color: 'var(--muted)', margin: '0 0 12px' }}>
-                  Chọn nhanh số tiền nạp hoặc nhập số tiền tùy ý (tối thiểu 10.000 đ):
+                <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 10px' }}>
+                  Chọn nhanh số tiền hoặc nhập số tiền tùy ý (tối thiểu 10.000 đ):
                 </p>
                 <div className="preset-chips-wrap">
                   {[20000, 50000, 100000, 200000, 500000].map((val) => (
@@ -200,7 +199,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                   ))}
                 </div>
                 <label>
-                  Số tiền tùy chỉnh:
+                  Số tiền nạp (VNĐ):
                   <input
                     type="number"
                     min="10000"
@@ -210,7 +209,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                     required
                   />
                 </label>
-                <button className="btn-primary" style={{ width: '100%', marginTop: 16 }} disabled={busy}>
+                <button className="btn-submit" style={{ marginTop: 16 }} disabled={busy}>
                   {busy ? 'Đang tạo mã VietQR…' : 'Tạo mã thanh toán VietQR →'}
                 </button>
               </form>
@@ -218,8 +217,8 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
               <div style={{ textAlign: 'center' }}>
                 {activeDeposit.status === 'PENDING' ? (
                   <>
-                    <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 12px' }}>
-                      Mở app ngân hàng quét mã QR bên dưới. Số tiền và nội dung chuyển khoản đã được điền sẵn.
+                    <p style={{ fontSize: 13, color: 'var(--muted)', margin: '0 0 10px' }}>
+                      Mở app ngân hàng quét mã QR bên dưới. Số tiền và nội dung đã được điền sẵn.
                     </p>
                     {activeDeposit.qr_url && (
                       <div className="qr-frame">
@@ -236,7 +235,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                       </div>
                       <div className="transfer-line">
                         <span className="meta-key">Số tài khoản:</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <strong className="meta-val">{activeDeposit.bank_info.account_no}</strong>
                           <button
                             type="button"
@@ -248,13 +247,13 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                         </div>
                       </div>
                       <div className="transfer-line">
-                        <span className="meta-key">Tên thụ hưởng:</span>
+                        <span className="meta-key">Chủ tài khoản:</span>
                         <strong className="meta-val">{activeDeposit.bank_info.account_name}</strong>
                       </div>
                       <div className="transfer-line">
-                        <span className="meta-key">Số tiền nạp:</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <strong className="meta-val" style={{ color: 'var(--primary)', fontSize: 16 }}>
+                        <span className="meta-key">Số tiền:</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <strong className="meta-val">
                             {money.format(activeDeposit.expected_amount_vnd)}
                           </strong>
                           <button
@@ -268,7 +267,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                       </div>
                       <div className="transfer-line">
                         <span className="meta-key">Nội dung chuyển:</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <div className="code-badge-highlight">
                             <code>{activeDeposit.deposit_code}</code>
                           </div>
@@ -284,24 +283,23 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                     </div>
                     <div className="listening-pulse">
                       <span className="pulse-dot" />
-                      <span>Đang chờ ngân hàng xác nhận giao dịch tự động…</span>
+                      <span>Đang chờ hệ thống ngân hàng xác nhận giao dịch…</span>
                     </div>
                   </>
                 ) : (
-                  <div style={{ padding: '32px 16px' }}>
-                    <div style={{ fontSize: 44, color: '#10b981', marginBottom: 12 }}>✓</div>
-                    <h4 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px' }}>
+                  <div style={{ padding: '24px 12px' }}>
+                    <div style={{ fontSize: 36, color: '#16a34a', marginBottom: 8 }}>✓</div>
+                    <h4 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 6px' }}>
                       Nạp tiền thành công!
                     </h4>
-                    <p style={{ color: 'var(--muted)', fontSize: 14 }}>
+                    <p style={{ color: 'var(--muted)', fontSize: 13, margin: '0 0 16px' }}>
                       Số tiền {money.format(activeDeposit.actual_amount_vnd || activeDeposit.expected_amount_vnd)} đã được cộng vào ví của bạn.
                     </p>
                     <button
                       className="btn-primary"
-                      style={{ marginTop: 16 }}
                       onClick={() => setShowDeposit(false)}
                     >
-                      Đóng cửa sổ
+                      Đóng
                     </button>
                   </div>
                 )}
@@ -313,7 +311,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
       {/* Lịch sử giao dịch */}
       <div className="history-section">
-        <h3>Lịch sử giao dịch ví</h3>
+        <h3>Lịch sử giao dịch</h3>
         {wallet?.transactions.length ? (
           <ul className="tx-cards-list">
             {wallet.transactions.map((tx) => (
@@ -326,9 +324,9 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                 <div style={{ textAlign: 'right' }}>
                   <span
                     style={{
-                      fontWeight: 700,
-                      fontSize: 15,
-                      color: tx.amount_vnd > 0 ? '#059669' : '#dc2626',
+                      fontWeight: 600,
+                      fontSize: 14,
+                      color: tx.amount_vnd > 0 ? '#16a34a' : '#dc2626',
                     }}
                   >
                     {tx.amount_vnd > 0 ? '+' : ''}
@@ -340,7 +338,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
             ))}
           </ul>
         ) : (
-          <p style={{ color: 'var(--muted)', fontSize: 14 }}>Chưa có biến động số dư nào phát sinh.</p>
+          <p style={{ color: 'var(--muted)', fontSize: 13 }}>Chưa có giao dịch phát sinh.</p>
         )}
       </div>
     </div>
