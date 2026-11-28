@@ -62,8 +62,10 @@ class StorefrontFlow(unittest.TestCase):
                 "max_devices": 1, "is_active": True}
         result = client.post(f"/api/v1/admin/products/{product_id}/plans", headers=headers, json=plan)
         self.assertEqual(result.status_code, 201, result.text)
-        self.assertEqual(client.get("/api/v1/products?is_free=false").json()[0]["plans"][0]["price_vnd"], 49000)
-        self.assertEqual(client.get("/api/v1/products?is_free=true").json(), [])
+        paid_list = client.get("/api/v1/products?is_free=false").json()
+        self.assertTrue(any(p["slug"] == "san-pham" and p["plans"][0]["price_vnd"] == 49000 for p in paid_list))
+        free_list = client.get("/api/v1/products?is_free=true").json()
+        self.assertFalse(any(p["slug"] == "san-pham" for p in free_list))
         self.assertEqual(client.get("/api/v1/products/san-pham/download").status_code, 400)
         original = client.get("/api/v1/public/config").json()
         self.assertFalse(original["maintenance_mode"])
@@ -73,3 +75,75 @@ class StorefrontFlow(unittest.TestCase):
         self.assertEqual(client.post("/api/v1/auth/logout").status_code, 200)
         self.assertEqual(client.post("/api/v1/auth/refresh").status_code, 401)
         self.assertEqual(client.post("/api/v1/auth/login", json=account).status_code, 200)
+
+    def test_auth_edge_cases(self):
+        client = self.client
+        # Mật khẩu ngắn dưới 10 ký tự -> 422
+        bad_req = {"email": "short@example.com", "password": "123", "full_name": "Nguyen Van A"}
+        res = client.post("/api/v1/auth/register", json=bad_req)
+        self.assertEqual(res.status_code, 422)
+
+        # Đăng ký tài khoản hợp lệ
+        valid_user = {"email": "user2@example.com", "password": "SuperSecurePassword123!", "full_name": "User Hai"}
+        res = client.post("/api/v1/auth/register", json=valid_user)
+        self.assertEqual(res.status_code, 201)
+
+        # Trùng lặp email -> 409
+        dup_res = client.post("/api/v1/auth/register", json=valid_user)
+        self.assertEqual(dup_res.status_code, 409)
+
+        # Đăng nhập sai mật khẩu -> 401
+        wrong_pwd = client.post("/api/v1/auth/login", json={"email": "user2@example.com", "password": "WrongPassword"})
+        self.assertEqual(wrong_pwd.status_code, 401)
+
+        # Đăng nhập email không tồn tại -> 401
+        unknown = client.post("/api/v1/auth/login", json={"email": "nobody@example.com", "password": "SuperSecurePassword123!"})
+        self.assertEqual(unknown.status_code, 401)
+
+    def test_admin_and_catalog_validation(self):
+        client = self.client
+        admin_acc = {"email": "admin_test@example.com", "password": "AdminPassword12345!", "full_name": "Admin Tester"}
+        res = client.post("/api/v1/auth/register", json=admin_acc)
+        self.assertEqual(res.status_code, 201)
+        subprocess.run([sys.executable, "-m", "app.cli", "promote-admin", admin_acc["email"]], check=True)
+
+        token = res.json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        # Tạo sản phẩm miễn phí thành công
+        free_prod = {
+            "name": "App Mien Phi", "slug": "app-mien-phi", "short_description": "Mo ta",
+            "content_md": "## Noi dung", "is_free": True, "status": "published"
+        }
+        res_prod = client.post("/api/v1/admin/products", headers=headers, json=free_prod)
+        self.assertEqual(res_prod.status_code, 201)
+
+        # Trùng lặp slug sản phẩm -> 409
+        res_dup_slug = client.post("/api/v1/admin/products", headers=headers, json=free_prod)
+        self.assertEqual(res_dup_slug.status_code, 409)
+
+        # Tải app miễn phí khi chưa có release -> 404
+        dl_res = client.get("/api/v1/products/app-mien-phi/download")
+        self.assertEqual(dl_res.status_code, 404)
+
+        # Thêm gói bản quyền không hợp lệ (giá âm) -> 422
+        bad_plan = {"name": "Goi am", "code": "invalid_plan", "price_vnd": -1000, "duration_days": 30, "max_devices": 1, "is_active": True}
+        plan_res = client.post(f"/api/v1/admin/products/{res_prod.json()['id']}/plans", headers=headers, json=bad_plan)
+        self.assertEqual(plan_res.status_code, 422)
+
+    def test_cli_features(self):
+        # promote-admin với email không tồn tại phải báo lỗi (exit code 2)
+        res = subprocess.run([sys.executable, "-m", "app.cli", "promote-admin", "fake_email@domain.com"], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 2)
+        self.assertIn("Không tìm thấy tài khoản", res.stderr)
+
+        # seed-catalog chạy thành công
+        seed_res = subprocess.run([sys.executable, "-m", "app.cli", "seed-catalog"], capture_output=True, text=True)
+        self.assertEqual(seed_res.returncode, 0)
+
+        # settings set và get qua CLI
+        set_res = subprocess.run([sys.executable, "-m", "app.cli", "settings", "set", "support_email", '"hotro@cuahang.vn"'], capture_output=True, text=True)
+        self.assertEqual(set_res.returncode, 0)
+        get_res = subprocess.run([sys.executable, "-m", "app.cli", "settings", "get", "support_email"], capture_output=True, text=True)
+        self.assertEqual(get_res.returncode, 0)
+        self.assertIn("hotro@cuahang.vn", get_res.stdout)
