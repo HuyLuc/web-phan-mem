@@ -437,6 +437,21 @@ a {
   margin: 1.5rem 0;
 }
 
+.download-box {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin: 2rem 0;
+}
+.download-box h2 {
+  margin-top: 0;
+  color: var(--accent-hover);
+}
+.download-actions {
+  margin-top: 1rem;
+}
+
 .text-action {
   color: var(--accent);
   font-weight: 600;

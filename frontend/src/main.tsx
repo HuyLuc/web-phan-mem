@@ -71,7 +71,23 @@ function Detail({ slug }: { slug: string }) {
   return <article className="article"><a className="back" href="/">← Danh mục phần mềm</a><div className="pill">{product.is_free ? 'Miễn phí' : 'Trả phí'}</div>
     <h1>{product.name}</h1><p className="lead">{product.short_description}</p>
     <div className="prose"><Markdown>{product.content_md}</Markdown></div>
-    {!product.is_free && <section><h2>Gói bản quyền</h2>{product.plans.length ? <ul className="plans">{product.plans.map(plan => <li key={plan.id}><div><strong>{plan.name}</strong><small>{plan.duration_days === null ? 'Vĩnh viễn' : plan.duration_days + ' ngày'} · {plan.max_devices} thiết bị</small></div><b>{money.format(plan.price_vnd)}</b></li>)}</ul> : <p>Chưa có gói giá được công bố.</p>}</section>}
+    {product.is_free ? (
+      <section className="download-box">
+        <h2>Tải phần mềm miễn phí</h2>
+        <p>Phần mềm này hoàn toàn miễn phí, không yêu cầu License Key và không giới hạn số thiết bị.</p>
+        <div className="download-actions">
+          {product.releases.length ? (
+            <a className="cta" href={`/api/v1/products/${product.slug}/download`}>
+              Tải bản mới nhất ({product.releases[0].version}) ↓
+            </a>
+          ) : (
+            <p className="notice">Bản phát hành chính thức sẽ sớm được cập nhật tại đây.</p>
+          )}
+        </div>
+      </section>
+    ) : (
+      <section><h2>Gói bản quyền</h2>{product.plans.length ? <ul className="plans">{product.plans.map(plan => <li key={plan.id}><div><strong>{plan.name}</strong><small>{plan.duration_days === null ? 'Vĩnh viễn' : plan.duration_days + ' ngày'} · {plan.max_devices} thiết bị</small></div><b>{money.format(plan.price_vnd)}</b></li>)}</ul> : <p>Chưa có gói giá được công bố.</p>}</section>
+    )}
     <section><h2>Lịch sử cập nhật</h2>{product.releases.length ? product.releases.map(release => <div className="release" key={release.version}><h3>Phiên bản {release.version}</h3>{release.published_at && <time>{new Date(release.published_at).toLocaleDateString('vi-VN')}</time>}<div className="prose"><Markdown>{release.changelog_md}</Markdown></div></div>) : <p>Chưa có bản phát hành công khai.</p>}</section>
     <a className="text-action" href="/tai-lieu">Hướng dẫn cài đặt và kích hoạt →</a>
   </article>

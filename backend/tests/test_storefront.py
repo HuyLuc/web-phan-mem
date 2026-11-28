@@ -64,6 +64,7 @@ class StorefrontFlow(unittest.TestCase):
         self.assertEqual(result.status_code, 201, result.text)
         self.assertEqual(client.get("/api/v1/products?is_free=false").json()[0]["plans"][0]["price_vnd"], 49000)
         self.assertEqual(client.get("/api/v1/products?is_free=true").json(), [])
+        self.assertEqual(client.get("/api/v1/products/san-pham/download").status_code, 400)
         original = client.get("/api/v1/public/config").json()
         self.assertFalse(original["maintenance_mode"])
         saved = client.put("/api/v1/admin/settings/maintenance_mode", headers=headers, json={"value": True})

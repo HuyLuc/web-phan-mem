@@ -99,3 +99,22 @@ async def product_detail(slug: str, session: DbSession) -> ProductDetail:
         **summary.model_dump(), content_md=product.content_md,
         releases=[ReleaseView.model_validate(item) for item in releases],
     )
+
+
+@router.get("/{slug}/download")
+async def download_free_product(slug: str, session: DbSession):
+    product = await session.scalar(
+        select(Product).where(Product.slug == slug, Product.status == ProductStatus.PUBLISHED)
+    )
+    if product is None:
+        raise HTTPException(404, "Không tìm thấy phần mềm.")
+    if not product.is_free:
+        raise HTTPException(400, "Phần mềm trả phí yêu cầu kích hoạt bản quyền để tải về.")
+    release = await session.scalar(
+        select(Release)
+        .where(Release.product_id == product.id, Release.is_published.is_(True))
+        .order_by(Release.published_at.desc(), Release.id)
+    )
+    if release is None:
+        raise HTTPException(404, "Chưa có bản phát hành khả dụng cho phần mềm này.")
+    return {"slug": product.slug, "version": release.version, "status": "available"}
