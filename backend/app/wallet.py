@@ -1,0 +1,393 @@
+import re
+import secrets
+import urllib.parse
+from datetime import datetime, timedelta, timezone
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from .auth import current_user
+from .config import get_settings
+from .db import get_session
+from .enums import DepositStatus, MatchStatus, TransactionType
+from .models import DepositOrder, User, Wallet, WalletTransaction, WebhookLog
+from .settings_service import settings_service
+
+wallet_router = APIRouter(prefix="/api/v1/wallet", tags=["wallet"])
+webhook_router = APIRouter(prefix="/api/v1/webhooks", tags=["webhooks"])
+DbSession = Annotated[AsyncSession, Depends(get_session)]
+
+CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+
+class DepositRequest(BaseModel):
+    amount_vnd: int = Field(gt=0, le=10**9)
+
+
+class DepositOrderView(BaseModel):
+    id: UUID
+    deposit_code: str
+    expected_amount_vnd: int
+    actual_amount_vnd: int | None
+    status: str
+    expires_at: datetime
+    paid_at: datetime | None
+    qr_url: str
+    bank_info: dict[str, str]
+
+
+class WalletTransactionView(BaseModel):
+    id: UUID
+    tx_type: str
+    amount_vnd: int
+    balance_before_vnd: int
+    balance_after_vnd: int
+    tag: str | None
+    created_at: datetime
+
+
+class WalletView(BaseModel):
+    balance_vnd: int
+    transactions: list[WalletTransactionView]
+
+
+def build_vietqr_url(bank_id: str, account_no: str, account_name: str, amount_vnd: int, code: str) -> str:
+    if not (bank_id and account_no):
+        return ""
+    safe_name = urllib.parse.quote(account_name)
+    return (
+        f"https://img.vietqr.io/image/{bank_id}-{account_no}-compact2.png"
+        f"?amount={amount_vnd}&addInfo={code}&accountName={safe_name}"
+    )
+
+
+async def generate_deposit_code(session: AsyncSession, prefix: str = "NAP") -> str:
+    for _ in range(10):
+        random_suffix = "".join(secrets.choice(CODE_ALPHABET) for _ in range(6))
+        code = f"{prefix}{random_suffix}"
+        exists = await session.scalar(select(DepositOrder.id).where(DepositOrder.deposit_code == code))
+        if not exists:
+            return code
+    raise HTTPException(500, "Không thể sinh mã nạp tiền độc nhất. Vui lòng thử lại.")
+
+
+@wallet_router.get("", response_model=WalletView)
+async def get_wallet(user: Annotated[User, Depends(current_user)], session: DbSession):
+    wallet = await session.scalar(select(Wallet).where(Wallet.user_id == user.id))
+    if wallet is None:
+        wallet = Wallet(user_id=user.id, balance_vnd=0)
+        session.add(wallet)
+        await session.commit()
+    transactions = await session.scalars(
+        select(WalletTransaction)
+        .where(WalletTransaction.user_id == user.id)
+        .order_by(WalletTransaction.created_at.desc(), WalletTransaction.id)
+        .limit(50)
+    )
+    return WalletView(
+        balance_vnd=wallet.balance_vnd,
+        transactions=[
+            WalletTransactionView(
+                id=tx.id,
+                tx_type=tx.tx_type,
+                amount_vnd=tx.amount_vnd,
+                balance_before_vnd=tx.balance_before_vnd,
+                balance_after_vnd=tx.balance_after_vnd,
+                tag=tx.tag,
+                created_at=tx.created_at,
+            )
+            for tx in transactions
+        ],
+    )
+
+
+@wallet_router.post("/deposits", response_model=DepositOrderView, status_code=201)
+async def create_deposit(
+    body: DepositRequest,
+    user: Annotated[User, Depends(current_user)],
+    session: DbSession,
+):
+    settings = await settings_service.read(session)
+    min_amount = settings.get("min_deposit_vnd", 10000)
+    if body.amount_vnd < min_amount:
+        raise HTTPException(400, f"Số tiền nạp tối thiểu là {min_amount:,} đ.")
+
+    prefix = settings.get("deposit_code_prefix") or "NAP"
+    deposit_code = await generate_deposit_code(session, prefix)
+    expire_minutes = settings.get("qr_expire_minutes", 15)
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(minutes=expire_minutes)
+
+    order = DepositOrder(
+        user_id=user.id,
+        deposit_code=deposit_code,
+        expected_amount_vnd=body.amount_vnd,
+        status=DepositStatus.PENDING.value,
+        expires_at=expires_at,
+    )
+    session.add(order)
+    await session.commit()
+
+    bank_id = settings.get("vietqr_bank_id") or ""
+    account_no = settings.get("vietqr_account_no") or ""
+    account_name = settings.get("vietqr_account_name") or ""
+    qr_url = build_vietqr_url(bank_id, account_no, account_name, body.amount_vnd, deposit_code)
+
+    return DepositOrderView(
+        id=order.id,
+        deposit_code=order.deposit_code,
+        expected_amount_vnd=order.expected_amount_vnd,
+        actual_amount_vnd=order.actual_amount_vnd,
+        status=order.status,
+        expires_at=order.expires_at,
+        paid_at=order.paid_at,
+        qr_url=qr_url,
+        bank_info={
+            "bank_id": bank_id,
+            "account_no": account_no,
+            "account_name": account_name,
+        },
+    )
+
+
+@wallet_router.get("/deposits/{deposit_id}", response_model=DepositOrderView)
+async def get_deposit(
+    deposit_id: UUID,
+    user: Annotated[User, Depends(current_user)],
+    session: DbSession,
+):
+    order = await session.scalar(
+        select(DepositOrder).where(DepositOrder.id == deposit_id, DepositOrder.user_id == user.id)
+    )
+    if order is None:
+        raise HTTPException(404, "Không tìm thấy lệnh nạp tiền.")
+
+    settings = await settings_service.read(session)
+    bank_id = settings.get("vietqr_bank_id") or ""
+    account_no = settings.get("vietqr_account_no") or ""
+    account_name = settings.get("vietqr_account_name") or ""
+    qr_url = build_vietqr_url(bank_id, account_no, account_name, order.expected_amount_vnd, order.deposit_code)
+
+    return DepositOrderView(
+        id=order.id,
+        deposit_code=order.deposit_code,
+        expected_amount_vnd=order.expected_amount_vnd,
+        actual_amount_vnd=order.actual_amount_vnd,
+        status=order.status,
+        expires_at=order.expires_at,
+        paid_at=order.paid_at,
+        qr_url=qr_url,
+        bank_info={
+            "bank_id": bank_id,
+            "account_no": account_no,
+            "account_name": account_name,
+        },
+    )
+
+
+def verify_webhook_token(
+    authorization: Annotated[str | None, Header()] = None,
+    x_webhook_secret: Annotated[str | None, Header()] = None,
+):
+    expected_secret = get_settings().bank_webhook_secret
+    if not expected_secret:
+        return
+    token = ""
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization[7:].strip()
+    elif x_webhook_secret:
+        token = x_webhook_secret.strip()
+    if token != expected_secret:
+        raise HTTPException(401, "Mã bí mật xác thực webhook không hợp lệ.")
+
+
+@webhook_router.post("/bank")
+async def receive_bank_webhook(
+    request: Request,
+    session: DbSession,
+    _: Annotated[None, Depends(verify_webhook_token)] = None,
+):
+    try:
+        data: dict[str, Any] = await request.json()
+    except Exception:
+        raise HTTPException(400, "Dữ liệu webhook không phải JSON hợp lệ.")
+
+    # Trích xuất mã giao dịch ngân hàng
+    tx_id_raw = (
+        data.get("id")
+        or data.get("transaction_id")
+        or data.get("ref")
+        or data.get("reference")
+        or data.get("referenceCode")
+    )
+    if not tx_id_raw:
+        # Nếu payload của SePay dạng lồng nhau hoặc list
+        transactions = data.get("transactions")
+        if isinstance(transactions, list) and len(transactions) > 0:
+            tx_id_raw = transactions[0].get("id") or transactions[0].get("reference")
+    external_tx_ref = str(tx_id_raw or "")
+
+    if not external_tx_ref:
+        raise HTTPException(422, "Thiếu mã định danh giao dịch ngân hàng (id/ref).")
+
+    # Kiểm tra Idempotency (Trùng lặp giao dịch)
+    duplicate_tx = await session.scalar(
+        select(WalletTransaction.id).where(WalletTransaction.external_tx_ref == external_tx_ref)
+    )
+    if duplicate_tx:
+        log = WebhookLog(
+            provider="bank",
+            external_tx_ref=external_tx_ref,
+            raw_payload=data,
+            match_status=MatchStatus.DUPLICATE.value,
+            error_message="Giao dịch trùng lặp đã được xử lý trước đó.",
+        )
+        session.add(log)
+        await session.commit()
+        return {"status": "duplicate", "message": "Giao dịch đã được ghi nhận trước đó."}
+
+    # Trích xuất số tiền thực nhận
+    amount_raw = (
+        data.get("amount")
+        or data.get("transferAmount")
+        or data.get("amount_in")
+        or (data.get("transactions") and data["transactions"][0].get("amount"))
+        or 0
+    )
+    try:
+        actual_amount = int(amount_raw)
+    except (ValueError, TypeError):
+        actual_amount = 0
+
+    if actual_amount <= 0:
+        log = WebhookLog(
+            provider="bank",
+            external_tx_ref=external_tx_ref,
+            raw_payload=data,
+            match_status=MatchStatus.UNMATCHED.value,
+            error_message=f"Số tiền không hợp lệ: {amount_raw}",
+        )
+        session.add(log)
+        await session.commit()
+        return {"status": "unmatched", "message": "Số tiền giao dịch không hợp lệ."}
+
+    # Trích xuất nội dung chuyển khoản
+    description = (
+        data.get("content")
+        or data.get("description")
+        or data.get("orderCode")
+        or data.get("text")
+        or (data.get("transactions") and data["transactions"][0].get("description"))
+        or ""
+    )
+    match = re.search(r"\bNAP[2-9A-HJ-NP-Z]{4,10}\b", str(description), re.IGNORECASE)
+    if not match:
+        log = WebhookLog(
+            provider="bank",
+            external_tx_ref=external_tx_ref,
+            raw_payload=data,
+            match_status=MatchStatus.UNMATCHED.value,
+            error_message="Không tìm thấy mã nạp tiền NAPxxxxxx trong nội dung chuyển khoản.",
+        )
+        session.add(log)
+        await session.commit()
+        return {"status": "unmatched", "message": "Không tìm thấy mã nạp tiền trong nội dung."}
+
+    deposit_code = match.group(0).upper()
+    order = await session.scalar(select(DepositOrder).where(DepositOrder.deposit_code == deposit_code))
+    if not order:
+        log = WebhookLog(
+            provider="bank",
+            external_tx_ref=external_tx_ref,
+            raw_payload=data,
+            match_status=MatchStatus.UNMATCHED.value,
+            error_message=f"Mã nạp {deposit_code} không tồn tại trên hệ thống.",
+        )
+        session.add(log)
+        await session.commit()
+        return {"status": "unmatched", "message": "Mã nạp tiền không tồn tại."}
+
+    # Khóa dòng ví (FOR UPDATE) để đảm bảo tính nguyên tử
+    wallet = await session.scalar(
+        select(Wallet).where(Wallet.user_id == order.user_id).with_for_update()
+    )
+    if wallet is None:
+        wallet = Wallet(user_id=order.user_id, balance_vnd=0)
+        session.add(wallet)
+        await session.flush()
+
+    balance_before = wallet.balance_vnd
+    balance_after = balance_before + actual_amount
+    wallet.balance_vnd = balance_after
+
+    now = datetime.now(timezone.utc)
+
+    # Kịch bản 5: Quét lại mã QR cũ (REUSED_QR)
+    if order.status in {DepositStatus.PAID.value, DepositStatus.PAID_MISMATCH.value}:
+        tx = WalletTransaction(
+            user_id=order.user_id,
+            tx_type=TransactionType.DEPOSIT.value,
+            amount_vnd=actual_amount,
+            balance_before_vnd=balance_before,
+            balance_after_vnd=balance_after,
+            reference_id=order.id,
+            external_tx_ref=external_tx_ref,
+            tag=MatchStatus.REUSED_QR.value,
+            admin_note="Khách quét lại mã QR cũ, hệ thống tự động cộng dồn ví.",
+        )
+        session.add(tx)
+        log = WebhookLog(
+            provider="bank",
+            external_tx_ref=external_tx_ref,
+            raw_payload=data,
+            match_status=MatchStatus.REUSED_QR.value,
+            error_message=None,
+        )
+        session.add(log)
+        await session.commit()
+        return {
+            "status": "reused_qr",
+            "message": "Quét lại mã QR cũ, đã cộng đúng số tiền thực nhận vào ví.",
+            "credited_amount": actual_amount,
+        }
+
+    # Kịch bản 1: Khách sửa số tiền khi quét QR (PAID_MISMATCH vs PAID)
+    order.paid_at = now
+    order.actual_amount_vnd = actual_amount
+    if actual_amount != order.expected_amount_vnd:
+        order.status = DepositStatus.PAID_MISMATCH.value
+        match_status = MatchStatus.MISMATCH_AMOUNT.value
+    else:
+        order.status = DepositStatus.PAID.value
+        match_status = MatchStatus.MATCHED.value
+
+    tx = WalletTransaction(
+        user_id=order.user_id,
+        tx_type=TransactionType.DEPOSIT.value,
+        amount_vnd=actual_amount,
+        balance_before_vnd=balance_before,
+        balance_after_vnd=balance_after,
+        reference_id=order.id,
+        external_tx_ref=external_tx_ref,
+        tag=match_status,
+        admin_note=None if match_status == MatchStatus.MATCHED.value else f"Lệch số tiền: dự kiến {order.expected_amount_vnd:,} đ, thực nhận {actual_amount:,} đ",
+    )
+    session.add(tx)
+    log = WebhookLog(
+        provider="bank",
+        external_tx_ref=external_tx_ref,
+        raw_payload=data,
+        match_status=match_status,
+        error_message=None,
+    )
+    session.add(log)
+    await session.commit()
+    return {
+        "status": "success",
+        "match_status": match_status,
+        "credited_amount": actual_amount,
+    }

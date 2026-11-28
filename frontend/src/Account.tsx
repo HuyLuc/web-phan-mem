@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AdminPanel from './AdminPanel'
+import WalletView from './Wallet'
 import './account.css'
 
 type Session = { access_token: string; user: { email: string; full_name: string; role: string } }
@@ -113,10 +114,15 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     <h1>{session ? 'Tài khoản của bạn' : register ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
     {message && <p role="alert">{message}</p>}
     {session ? <>
-      <p>{session.user.full_name} · {session.user.email}</p>
-      {admin && <p>Tài khoản này cần quyền quản trị để truy cập.</p>}
-      {session.user.role === 'admin' && <p><a href="/quan-tri">Quản trị cửa hàng →</a></p>}
-      <button onClick={() => { auth('logout').then(() => setSession(null)).catch(e => setMessage(e.message)) }}>Đăng xuất</button>
+      <div className="account-profile-header">
+        <div>
+          <p><strong>{session.user.full_name}</strong> · {session.user.email}</p>
+          {session.user.role === 'admin' && <p><a className="text-action" href="/quan-tri">Quản trị cửa hàng →</a></p>}
+        </div>
+        <button className="secondary" onClick={() => { auth('logout').then(() => setSession(null)).catch(e => setMessage(e.message)) }}>Đăng xuất</button>
+      </div>
+      {admin && <p role="alert">Tài khoản này cần quyền quản trị để truy cập trang quản trị.</p>}
+      <WalletView token={session.access_token} renew={async () => { const next = await refresh(); setSession(next); return next.access_token }} />
     </> : <>
       <div ref={googleButton} />
       <form onSubmit={submit}>

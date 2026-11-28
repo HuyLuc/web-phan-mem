@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     jwt_secret_key: str | None = Field(default=None, repr=False)
     turnstile_secret_key: str | None = Field(default=None, repr=False)
     google_client_id: str | None = None
+    bank_webhook_secret: str | None = Field(default=None, repr=False)
 
     @model_validator(mode="after")
     def check_auth_secrets(self):

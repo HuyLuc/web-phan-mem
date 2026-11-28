@@ -15,13 +15,14 @@ class StorefrontFlow(unittest.TestCase):
     def setUpClass(cls):
         from fastapi.testclient import TestClient
 
-        temp = tempfile.TemporaryDirectory()
+        temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         cls.addClassCleanup(temp.cleanup)
         from loguru import logger
         cls.addClassCleanup(logger.remove)
+        db_url = f"sqlite+aiosqlite:///{Path(temp.name).as_posix()}/store.db"
         env = patch.dict(os.environ, {
             "APP_ENV": "development",
-            "DATABASE_URL": f"sqlite+aiosqlite:///{Path(temp.name).as_posix()}/store.db",
+            "DATABASE_URL": db_url,
             "LOG_DIR": temp.name,
             "JWT_SECRET_KEY": secrets.token_hex(32),
             "TURNSTILE_SECRET_KEY": "",
@@ -29,6 +30,9 @@ class StorefrontFlow(unittest.TestCase):
         env.start()
         cls.addClassCleanup(env.stop)
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], check=True)
+        from app.db import configure_db
+        new_engine = configure_db(db_url)
+        cls.addClassCleanup(new_engine.sync_engine.dispose)
         from app.main import app
 
         cls.client = TestClient(app)

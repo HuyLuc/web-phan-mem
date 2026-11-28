@@ -10,13 +10,14 @@ from loguru import logger
 from sqlalchemy import text
 from starlette.exceptions import HTTPException
 
-from .catalog import DbSession, router as catalog
 from .admin import router as admin
 from .auth import router as auth
+from .catalog import DbSession, router as catalog
 from .config import get_settings
 from .db import engine
 from .observability import configure_logging
 from .settings_service import PUBLIC_KEYS, settings_service
+from .wallet import wallet_router, webhook_router
 
 config = get_settings()
 configure_logging(config.log_dir)
@@ -39,6 +40,8 @@ app = FastAPI(
 app.include_router(catalog, prefix="/api/v1")
 app.include_router(auth)
 app.include_router(admin)
+app.include_router(wallet_router)
+app.include_router(webhook_router)
 
 
 def error_response(request: Request, status: int, detail: str, headers=None) -> JSONResponse:
