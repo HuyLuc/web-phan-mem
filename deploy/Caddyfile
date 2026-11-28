@@ -1,0 +1,51 @@
+# =========================================================================
+# CADDY REVERSE PROXY CONFIGURATION (PRODUCTION)
+# Domain: software.vn / api.software.vn
+# =========================================================================
+
+{$DOMAIN:software.vn} {
+    # Tự động cấp phát chứng chỉ SSL/TLS qua Let's Encrypt / ZeroSSL
+    encode gzip zstd
+
+    # Phục vụ Frontend Static Files (Vite SPA Build)
+    root * /srv/frontend/dist
+    file_server
+
+    # Fallback cho Client-Side Routing (React Router / SPA)
+    try_files {path} /index.html
+
+    # Security Headers chuẩn OWASP & Production Checklist
+    header {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com https://accounts.google.com;"
+        -Server
+    }
+
+    # Chuyển tiếp API Request sang FastAPI Backend
+    handle /api/* {
+        reverse_proxy backend:8000 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Forwarded-Proto {scheme}
+        }
+    }
+
+    # Giới hạn kích thước body upload tối đa 100MB
+    request_body {
+        max_size 100MB
+    }
+
+    # Ghi log truy cập định dạng JSON
+    log {
+        output file /var/log/caddy/access.log {
+            roll_size 50mb
+            roll_keep 14
+        }
+        format json
+    }
+}

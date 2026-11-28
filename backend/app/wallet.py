@@ -1,3 +1,4 @@
+import asyncio
 import re
 import secrets
 import urllib.parse
@@ -17,6 +18,7 @@ from .email_service import email_service
 from .enums import DepositStatus, MatchStatus, TransactionType
 from .models import DepositOrder, User, Wallet, WalletTransaction, WebhookLog
 from .settings_service import settings_service
+from .telegram_service import telegram_service
 
 wallet_router = APIRouter(prefix="/api/v1/wallet", tags=["wallet"])
 webhook_router = APIRouter(prefix="/api/v1/webhooks", tags=["webhooks"])
@@ -296,6 +298,14 @@ async def receive_bank_webhook(
         )
         session.add(log)
         await session.commit()
+        asyncio.create_task(
+            telegram_service.alert_webhook_unmatched(
+                provider="bank",
+                external_tx_ref=external_tx_ref,
+                amount=actual_amount,
+                raw_content=str(description)[:150],
+            )
+        )
         return {"status": "unmatched", "message": "Không tìm thấy mã nạp tiền trong nội dung."}
 
     deposit_code = match.group(0).upper()
@@ -310,6 +320,14 @@ async def receive_bank_webhook(
         )
         session.add(log)
         await session.commit()
+        asyncio.create_task(
+            telegram_service.alert_webhook_unmatched(
+                provider="bank",
+                external_tx_ref=external_tx_ref,
+                amount=actual_amount,
+                raw_content=str(description)[:150],
+            )
+        )
         return {"status": "unmatched", "message": "Mã nạp tiền không tồn tại."}
 
     # Khóa dòng ví (FOR UPDATE) để đảm bảo tính nguyên tử

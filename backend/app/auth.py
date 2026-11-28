@@ -118,6 +118,21 @@ async def current_user(credentials: HTTPAuthorizationCredentials | None = Depend
     return user
 
 
+async def optional_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+                                session: AsyncSession = Depends(get_session)) -> User | None:
+    if not credentials:
+        return None
+    try:
+        claims = jwt.decode(credentials.credentials, signature_key(),
+                            algorithms=["HS256"], issuer="storefront", options={"require": ["exp", "sub"]})
+        user = await session.get(User, UUID(claims["sub"]))
+        if user and user.is_active:
+            return user
+    except Exception:
+        pass
+    return None
+
+
 async def admin_user(user: User = Depends(current_user)):
     if user.role != "admin":
         raise HTTPException(403, "Yêu cầu quyền quản trị.")

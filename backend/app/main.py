@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+import asyncio
 from time import perf_counter
 from typing import Any
 from uuid import uuid4
@@ -21,6 +22,8 @@ from .observability import configure_logging
 from .orders import licenses_router, orders_router
 from .releases import releases_router
 from .settings_service import PUBLIC_KEYS, settings_service
+from .telegram_service import telegram_service
+from .telemetry import telemetry_router
 from .wallet import wallet_router, webhook_router
 
 config = get_settings()
@@ -50,6 +53,7 @@ app.include_router(orders_router)
 app.include_router(licenses_router)
 app.include_router(license_server_router)
 app.include_router(releases_router)
+app.include_router(telemetry_router)
 
 
 def error_response(request: Request, status: int, detail: Any, headers=None) -> JSONResponse:
@@ -75,8 +79,18 @@ async def trace_request(request: Request, call_next):
     with logger.contextualize(trace_id=request.state.trace_id):
         try:
             response = await call_next(request)
-        except Exception:
+        except Exception as exc:
             logger.exception("request_failed")
+            endpoint = getattr(request.scope.get("route"), "path", request.url.path)
+            asyncio.create_task(
+                telegram_service.alert_server_error(
+                    trace_id=request.state.trace_id,
+                    method=request.method,
+                    path=endpoint,
+                    error_msg=str(exc),
+                    client_ip=request.client.host if request.client else "Unknown",
+                )
+            )
             response = error_response(request, 500, "Không thể xử lý yêu cầu.")
         endpoint = getattr(request.scope.get("route"), "path", "<unknown>")
         logger.bind(
@@ -84,6 +98,9 @@ async def trace_request(request: Request, call_next):
             duration_ms=round((perf_counter() - start) * 1000, 2),
         ).info("request_completed")
     response.headers["X-Trace-ID"] = request.state.trace_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
 
