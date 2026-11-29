@@ -9,6 +9,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.enums import (
     DepositStatus,
+    DiscountType,
     FileType,
     LicenseStatus,
     MatchStatus,
@@ -235,6 +236,30 @@ class License(Base):
     created_at: Mapped[CreatedAt]
 
 
+class Coupon(Base):
+    __tablename__ = "coupons"
+    __table_args__ = (
+        allowed("discount_type", DiscountType),
+        sa.CheckConstraint("discount_value > 0", name="positive_discount_value"),
+        sa.CheckConstraint("max_uses >= 0", name="nonnegative_max_uses"),
+        sa.CheckConstraint("used_count >= 0", name="nonnegative_used_count"),
+        sa.CheckConstraint("min_order_amount_vnd >= 0", name="nonnegative_min_order"),
+    )
+
+    id: Mapped[PrimaryId]
+    code: Mapped[str] = mapped_column(sa.String(50), unique=True, index=True)
+    discount_type: Mapped[str] = mapped_column(sa.String(20))
+    discount_value: Mapped[int] = mapped_column(sa.BigInteger)
+    max_discount_vnd: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
+    min_order_amount_vnd: Mapped[int] = mapped_column(sa.BigInteger, default=0, server_default="0")
+    max_uses: Mapped[int] = mapped_column(sa.Integer, default=0, server_default="0")
+    used_count: Mapped[int] = mapped_column(sa.Integer, default=0, server_default="0")
+    expires_at: Mapped[Timestamp | None] = mapped_column(nullable=True)
+    is_active: Mapped[bool] = mapped_column(sa.Boolean, default=True, server_default="true")
+    product_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("products.id"), nullable=True)
+    created_at: Mapped[CreatedAt]
+
+
 class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
@@ -253,6 +278,11 @@ class Order(Base):
     target_license_id: Mapped[UUID | None] = mapped_column(
         sa.ForeignKey("licenses.id"), index=True
     )
+    coupon_id: Mapped[UUID | None] = mapped_column(
+        sa.ForeignKey("coupons.id"), nullable=True, index=True
+    )
+    discount_amount_vnd: Mapped[int] = mapped_column(sa.BigInteger, default=0, server_default="0")
+    original_amount_vnd: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
     amount_vnd: Mapped[Money]
     status: Mapped[str] = mapped_column(
         sa.String(20), server_default=OrderStatus.COMPLETED.value

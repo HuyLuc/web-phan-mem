@@ -57,10 +57,25 @@ type ReleaseItem = {
   assets: ReleaseAsset[]
 }
 
+type CouponItem = {
+  id: string
+  code: string
+  discount_type: string
+  discount_value: number
+  max_discount_vnd: number | null
+  min_order_amount_vnd: number
+  max_uses: number
+  used_count: number
+  expires_at: string | null
+  is_active: boolean
+  product_id: string | null
+  created_at: string
+}
+
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function AdminPanel({ token, renew }: { token: string; renew: () => Promise<string> }) {
-  const [tab, setTab] = useState<'catalog' | 'orders' | 'webhooks' | 'releases' | 'settings'>('catalog')
+  const [tab, setTab] = useState<'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'settings'>('catalog')
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
   const [plans, setPlans] = useState<Plan[]>([])
@@ -75,6 +90,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [releases, setReleases] = useState<ReleaseItem[]>([])
   const [selectedRelId, setSelectedRelId] = useState<string>('')
   const [uploadUrlInfo, setUploadUrlInfo] = useState<{ object_key: string; upload_url: string } | null>(null)
+  const [coupons, setCoupons] = useState<CouponItem[]>([])
+  const [couponLoading, setCouponLoading] = useState(false)
+  const [couponDiscountType, setCouponDiscountType] = useState<'PERCENT' | 'FIXED_VND'>('PERCENT')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const product = products.find(item => item.id === current)
@@ -179,6 +197,83 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     }
   }
 
+  async function loadCoupons() {
+    setCouponLoading(true)
+    try {
+      const res = await fetch('/api/v1/admin/coupons', {
+        headers: { Authorization: 'Bearer ' + token },
+      })
+      const data = await res.json()
+      if (Array.isArray(data)) setCoupons(data)
+    } catch {
+      setMessage('Không tải được danh sách mã giảm giá.')
+    } finally {
+      setCouponLoading(false)
+    }
+  }
+
+  async function handleCreateCoupon(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setBusy(true)
+    const fd = new FormData(e.currentTarget)
+    const payload = {
+      code: String(fd.get('code') || '').trim().toUpperCase(),
+      discount_type: couponDiscountType,
+      discount_value: Number(fd.get('discount_value')),
+      max_discount_vnd: fd.get('max_discount_vnd') ? Number(fd.get('max_discount_vnd')) : null,
+      min_order_amount_vnd: Number(fd.get('min_order_amount_vnd') || 0),
+      max_uses: Number(fd.get('max_uses') || 0),
+      expires_at: fd.get('expires_at') ? new Date(String(fd.get('expires_at'))).toISOString() : null,
+      is_active: true,
+      product_id: fd.get('product_id') ? String(fd.get('product_id')) : null,
+    }
+    try {
+      const res = await fetch('/api/v1/admin/coupons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Không thể tạo mã giảm giá.')
+      setMessage(`Đã tạo mã giảm giá ${payload.code} thành công!`)
+      ;(e.target as HTMLFormElement).reset()
+      loadCoupons()
+    } catch (err) {
+      alert((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function toggleCoupon(id: string, currentStatus: boolean) {
+    try {
+      const res = await fetch(`/api/v1/admin/coupons/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ is_active: !currentStatus }),
+      })
+      if (!res.ok) throw new Error('Không thể cập nhật trạng thái mã.')
+      loadCoupons()
+    } catch (err) {
+      alert((err as Error).message)
+    }
+  }
+
+  async function deleteCoupon(id: string, code: string) {
+    if (!confirm(`Xóa mã giảm giá ${code}?`)) return
+    try {
+      const res = await fetch(`/api/v1/admin/coupons/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + token },
+      })
+      if (!res.ok) throw new Error('Không thể xóa mã.')
+      setMessage(`Đã xóa mã ${code}.`)
+      loadCoupons()
+    } catch (err) {
+      alert((err as Error).message)
+    }
+  }
+
   return (
     <div className="admin-container">
       <div className="admin-header">
@@ -201,6 +296,15 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         </button>
         <button className={`admin-tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
           Đơn hàng & Hoàn tiền
+        </button>
+        <button
+          className={`admin-tab ${tab === 'coupons' ? 'active' : ''}`}
+          onClick={() => {
+            setTab('coupons')
+            loadCoupons()
+          }}
+        >
+          Mã giảm giá (Coupons)
         </button>
         <button className={`admin-tab ${tab === 'webhooks' ? 'active' : ''}`} onClick={() => setTab('webhooks')}>
           Đối soát Webhook VietQR
@@ -425,6 +529,181 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               </div>
             </div>
           )}
+        </div>
+      ) : tab === 'coupons' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: '360px 1fr', gap: 24 }}>
+          <div className="account-card" style={{ padding: 20 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>Tạo mã giảm giá mới</h2>
+            <form onSubmit={handleCreateCoupon}>
+              <label>
+                Mã giảm giá (Code)
+                <input
+                  name="code"
+                  placeholder="VD: BANMOI, SALE20, TRIAN..."
+                  required
+                  style={{ textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}
+                />
+              </label>
+
+              <label>
+                Loại chiết khấu
+                <select
+                  value={couponDiscountType}
+                  onChange={e => setCouponDiscountType(e.target.value as 'PERCENT' | 'FIXED_VND')}
+                >
+                  <option value="PERCENT">Giảm theo % (Phần trăm)</option>
+                  <option value="FIXED_VND">Giảm theo số tiền cố định (VNĐ)</option>
+                </select>
+              </label>
+
+              <label>
+                {couponDiscountType === 'PERCENT' ? 'Phần trăm giảm (%)' : 'Số tiền giảm (VNĐ)'}
+                <input
+                  name="discount_value"
+                  type="number"
+                  min="1"
+                  max={couponDiscountType === 'PERCENT' ? 100 : undefined}
+                  placeholder={couponDiscountType === 'PERCENT' ? 'VD: 20' : 'VD: 50000'}
+                  required
+                />
+              </label>
+
+              {couponDiscountType === 'PERCENT' && (
+                <label>
+                  Mức giảm tối đa (VNĐ, để trống nếu không giới hạn)
+                  <input name="max_discount_vnd" type="number" min="1000" step="1000" placeholder="VD: 100000" />
+                </label>
+              )}
+
+              <label>
+                Giá trị đơn hàng tối thiểu (VNĐ)
+                <input name="min_order_amount_vnd" type="number" min="0" defaultValue="0" step="1000" />
+              </label>
+
+              <label>
+                Giới hạn lượt dùng (0 = không giới hạn)
+                <input name="max_uses" type="number" min="0" defaultValue="0" />
+              </label>
+
+              <label>
+                Áp dụng cho sản phẩm
+                <select name="product_id" defaultValue="">
+                  <option value="">Tất cả sản phẩm</option>
+                  {products.map(p => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Ngày hết hạn (để trống nếu vĩnh viễn)
+                <input name="expires_at" type="datetime-local" />
+              </label>
+
+              <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: 12 }} disabled={busy}>
+                Tạo mã giảm giá →
+              </button>
+            </form>
+          </div>
+
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
+                Danh sách mã ưu đãi ({coupons.length})
+              </h2>
+              <button className="btn-secondary" onClick={loadCoupons} disabled={couponLoading}>
+                {couponLoading ? 'Đang tải…' : 'Làm mới ↻'}
+              </button>
+            </div>
+
+            <div className="tx-table-wrap">
+              <table className="tx-table">
+                <thead>
+                  <tr>
+                    <th>Mã code</th>
+                    <th>Ưu đãi</th>
+                    <th>Áp dụng</th>
+                    <th>Lượt dùng</th>
+                    <th>Hạn dùng</th>
+                    <th>Trạng thái</th>
+                    <th>Hành động</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {coupons.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', color: 'var(--color-fog)', padding: 32 }}>
+                        Chưa có mã giảm giá nào. Hãy tạo mã đầu tiên ở cột bên trái!
+                      </td>
+                    </tr>
+                  ) : (
+                    coupons.map(c => {
+                      const isExpired = c.expires_at && new Date(c.expires_at) < new Date()
+                      return (
+                        <tr key={c.id}>
+                          <td>
+                            <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-electric-blue)' }}>
+                              {c.code}
+                            </strong>
+                          </td>
+                          <td>
+                            <span style={{ fontWeight: 600 }}>
+                              {c.discount_type === 'PERCENT' ? `${c.discount_value}%` : money.format(c.discount_value)}
+                            </span>
+                            {c.max_discount_vnd && (
+                              <div style={{ fontSize: 11, color: 'var(--color-fog)' }}>
+                                Tối đa {money.format(c.max_discount_vnd)}
+                              </div>
+                            )}
+                          </td>
+                          <td style={{ fontSize: 12, color: 'var(--color-fog)' }}>
+                            {c.min_order_amount_vnd > 0 ? `Đơn từ ${money.format(c.min_order_amount_vnd)}` : 'Mọi đơn'}
+                          </td>
+                          <td>
+                            <span style={{ fontWeight: 500 }}>
+                              {c.used_count}/{c.max_uses === 0 ? '∞' : c.max_uses}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: 12, color: isExpired ? '#dc2626' : 'var(--color-fog)' }}>
+                            {c.expires_at ? new Date(c.expires_at).toLocaleDateString('vi-VN') : 'Vĩnh viễn'}
+                            {isExpired && <span style={{ display: 'block', fontSize: 10, color: '#dc2626' }}>Hết hạn</span>}
+                          </td>
+                          <td>
+                            <span
+                              className={`feature-pill ${c.is_active && !isExpired ? 'mint' : 'tangerine'}`}
+                              style={{ fontSize: 11, padding: '2px 8px' }}
+                            >
+                              {c.is_active && !isExpired ? 'Đang bật' : 'Tạm khóa'}
+                            </span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ fontSize: 11, padding: '2px 8px' }}
+                                onClick={() => toggleCoupon(c.id, c.is_active)}
+                              >
+                                {c.is_active ? 'Khóa' : 'Bật'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ fontSize: 11, padding: '2px 6px', color: '#dc2626' }}
+                                onClick={() => deleteCoupon(c.id, c.code)}
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       ) : tab === 'webhooks' ? (
         <div>

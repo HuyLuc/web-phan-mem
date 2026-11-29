@@ -260,6 +260,11 @@ function ProductDetailView({ slug }: { slug: string }) {
   const [errorMsg, setErrorMsg] = useState('')
   const [successKey, setSuccessKey] = useState('')
   const [downloadingPlatform, setDownloadingPlatform] = useState<string | null>(null)
+  const [couponCode, setCouponCode] = useState('')
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null)
+  const [couponDiscount, setCouponDiscount] = useState(0)
+  const [couponMsg, setCouponMsg] = useState<{ text: string; error?: boolean } | null>(null)
+  const [checkingCoupon, setCheckingCoupon] = useState(false)
 
   async function handleDownload(platform: 'windows' | 'macos' | 'linux') {
     setDownloadingPlatform(platform)
@@ -296,6 +301,41 @@ function ProductDetailView({ slug }: { slug: string }) {
   const p = result.value
   const activePlan = p.plans.find(x => x.id === selectedPlanId) || p.plans[0]
 
+  async function handleApplyCoupon() {
+    if (!couponCode.trim()) return
+    setCheckingCoupon(true)
+    setCouponMsg(null)
+    try {
+      const targetPlanId = activePlan ? activePlan.id : p.plans[0]?.id
+      const res = await fetch('/api/v1/orders/validate-coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: couponCode.trim(), plan_id: targetPlanId }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.is_valid) {
+        setAppliedCoupon(null)
+        setCouponDiscount(0)
+        setCouponMsg({ text: data.message || 'Mã giảm giá không hợp lệ.', error: true })
+      } else {
+        setAppliedCoupon(data.coupon_code)
+        setCouponDiscount(data.discount_amount_vnd)
+        setCouponMsg({ text: data.message, error: false })
+      }
+    } catch {
+      setCouponMsg({ text: 'Lỗi kiểm tra mã giảm giá.', error: true })
+    } finally {
+      setCheckingCoupon(false)
+    }
+  }
+
+  function handleRemoveCoupon() {
+    setCouponCode('')
+    setAppliedCoupon(null)
+    setCouponDiscount(0)
+    setCouponMsg(null)
+  }
+
   async function handleOrder() {
     setBusy(true)
     setErrorMsg('')
@@ -309,6 +349,7 @@ function ProductDetailView({ slug }: { slug: string }) {
         body: JSON.stringify({
           plan_id: targetPlanId,
           order_type: 'NEW',
+          coupon_code: appliedCoupon || undefined,
         }),
       })
       const data = await res.json()
@@ -424,9 +465,87 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             )}
 
-            <div className="checkout-total-row">
-              <span>Tổng thanh toán</span>
-              <span>{activePlan ? (activePlan.price_vnd === 0 ? '0 đ' : money.format(activePlan.price_vnd)) : '0 đ'}</span>
+            {!p.is_free && (
+              <div style={{ marginTop: 16, marginBottom: 16, borderTop: '1px solid var(--color-ash)', paddingTop: 14 }}>
+                <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-midnight-ink)', marginBottom: 6 }}>
+                  Mã ưu đãi / Giảm giá (Coupon):
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    type="text"
+                    placeholder="VD: GIAM20, TRIAN..."
+                    value={couponCode}
+                    onChange={e => setCouponCode(e.target.value.toUpperCase())}
+                    disabled={!!appliedCoupon || checkingCoupon}
+                    style={{
+                      flex: 1,
+                      padding: '6px 10px',
+                      fontSize: 13,
+                      border: '1px solid var(--color-ash)',
+                      borderRadius: 6,
+                      textTransform: 'uppercase',
+                      fontFamily: 'var(--font-mono)',
+                    }}
+                  />
+                  {appliedCoupon ? (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ fontSize: 12, padding: '6px 10px', color: '#b91c1c' }}
+                      onClick={handleRemoveCoupon}
+                    >
+                      Bỏ mã
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ fontSize: 12, padding: '6px 12px' }}
+                      disabled={checkingCoupon || !couponCode.trim()}
+                      onClick={handleApplyCoupon}
+                    >
+                      {checkingCoupon ? '...' : 'Áp dụng'}
+                    </button>
+                  )}
+                </div>
+                {couponMsg && (
+                  <div
+                    style={{
+                      fontSize: 12,
+                      marginTop: 6,
+                      color: couponMsg.error ? '#b91c1c' : '#15803d',
+                      background: couponMsg.error ? '#fef2f2' : '#f0fdf4',
+                      padding: '4px 8px',
+                      borderRadius: 4,
+                    }}
+                  >
+                    {couponMsg.text}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div style={{ borderTop: '1px solid var(--color-ash)', paddingTop: 12, marginBottom: 16 }}>
+              {couponDiscount > 0 && (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--color-fog)', marginBottom: 4 }}>
+                    <span>Giá niêm yết:</span>
+                    <span>{activePlan ? money.format(activePlan.price_vnd) : '0 đ'}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#15803d', marginBottom: 6 }}>
+                    <span>Ưu đãi mã giảm giá:</span>
+                    <span>-{money.format(couponDiscount)}</span>
+                  </div>
+                </>
+              )}
+              <div className="checkout-total-row" style={{ marginTop: 0 }}>
+                <span>Tổng thanh toán</span>
+                <span style={{ color: couponDiscount > 0 ? '#2563eb' : 'inherit' }}>
+                  {activePlan
+                    ? (activePlan.price_vnd === 0 ? '0 đ' : money.format(Math.max(0, activePlan.price_vnd - couponDiscount)))
+                    : '0 đ'}
+                </span>
+              </div>
             </div>
 
             {errorMsg && (

@@ -28,6 +28,7 @@ class TransactionType(StrEnum):
     DEPOSIT = "DEPOSIT"
     PURCHASE = "PURCHASE"
     RENEWAL = "RENEWAL"
+    UPGRADE = "UPGRADE"
     REFUND_TO_WALLET = "REFUND_TO_WALLET"
     ADMIN_ADJUST = "ADMIN_ADJUST"
 
@@ -35,6 +36,12 @@ class TransactionType(StrEnum):
 class OrderType(StrEnum):
     NEW = "NEW"
     RENEWAL = "RENEWAL"
+    UPGRADE = "UPGRADE"
+
+
+class DiscountType(StrEnum):
+    PERCENT = "PERCENT"
+    FIXED_VND = "FIXED_VND"
 
 
 class OrderStatus(StrEnum):

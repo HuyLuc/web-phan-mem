@@ -71,7 +71,7 @@ def rate_limit(request: Request):
 
 async def check_challenge(token: str):
     secret = get_settings().turnstile_secret_key
-    if not secret and get_settings().app_env == "development":
+    if not secret and get_settings().app_env in ("development", "test"):
         return
     if not secret:
         raise HTTPException(503, "Chưa cấu hình xác minh chống spam.")

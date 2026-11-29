@@ -484,7 +484,7 @@ def upgrade():
             nullable=False,
         ),
         sa.CheckConstraint(
-            "order_type IN ('NEW', 'RENEWAL')", name=op.f("ck_orders_order_type_values")
+            "order_type IN ('NEW', 'RENEWAL', 'UPGRADE')", name=op.f("ck_orders_order_type_values")
         ),
         sa.CheckConstraint(
             "refund_method IN ('WALLET', 'BANK_TRANSFER')",

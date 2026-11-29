@@ -56,6 +56,19 @@ type OrderItem = {
   created_at: string
 }
 
+type UpgradeOption = {
+  current_plan_id: string
+  current_plan_name: string
+  days_remaining: number
+  credit_vnd: number
+  target_plan_id: string
+  target_plan_name: string
+  target_plan_price_vnd: number
+  target_plan_duration_days: number | null
+  target_plan_max_devices: number
+  amount_to_pay_vnd: number
+}
+
 const scripts = new Map<string, Promise<void>>()
 function loadScript(url: string) {
   if (!scripts.has(url)) {
@@ -101,6 +114,11 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const [loadingDevices, setLoadingDevices] = useState<string | null>(null)
   const [deactivatingId, setDeactivatingId] = useState<string | null>(null)
   const [deviceMsg, setDeviceMsg] = useState<{ licId: string; text: string; error?: boolean } | null>(null)
+  const [upgradingLicId, setUpgradingLicId] = useState<string | null>(null)
+  const [upgradeOptions, setUpgradeOptions] = useState<Record<string, UpgradeOption[]>>({})
+  const [loadingUpgrade, setLoadingUpgrade] = useState<string | null>(null)
+  const [upgradeMsg, setUpgradeMsg] = useState<{ licId: string; text: string; error?: boolean } | null>(null)
+  const [upgradeBusy, setUpgradeBusy] = useState(false)
 
   const googleButton = useRef<HTMLDivElement>(null)
   const challengeBox = useRef<HTMLDivElement>(null)
@@ -250,6 +268,71 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     }
   }
 
+  async function loadUpgradeOptions(licId: string) {
+    if (!session) return
+    setLoadingUpgrade(licId)
+    setUpgradeMsg(null)
+    try {
+      const res = await fetch(`/api/v1/licenses/${licId}/upgrade-options`, {
+        headers: { Authorization: 'Bearer ' + session.access_token },
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.detail || 'Không tải được gói nâng cấp.')
+      setUpgradeOptions(prev => ({ ...prev, [licId]: data }))
+    } catch (e) {
+      setUpgradeMsg({ licId, text: (e as Error).message, error: true })
+    } finally {
+      setLoadingUpgrade(null)
+    }
+  }
+
+  function toggleUpgrade(licId: string) {
+    if (upgradingLicId === licId) {
+      setUpgradingLicId(null)
+    } else {
+      setUpgradingLicId(licId)
+      if (!upgradeOptions[licId]) {
+        loadUpgradeOptions(licId)
+      }
+    }
+  }
+
+  async function handleExecuteUpgrade(licId: string, targetPlanId: string) {
+    if (!session) return
+    if (!window.confirm('Xác nhận thanh toán số dư ví để nâng cấp lên gói này?')) return
+    setUpgradeBusy(true)
+    setUpgradeMsg(null)
+    try {
+      const res = await fetch('/api/v1/orders/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({
+          plan_id: targetPlanId,
+          order_type: 'UPGRADE',
+          target_license_id: licId,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        if (res.status === 402 && typeof data.detail === 'object') {
+          const needed = data.detail.needed_amount_vnd
+          throw new Error(`Ví không đủ số dư (cần thêm ${money.format(needed)}). Vui lòng nạp thêm tiền.`)
+        }
+        throw new Error(data.detail || 'Không thể nâng cấp gói.')
+      }
+      setUpgradeMsg({ licId, text: '✓ Nâng cấp bản quyền thành công!', error: false })
+      // Refresh licenses
+      fetch('/api/v1/licenses/my-licenses', { headers: { Authorization: 'Bearer ' + session.access_token } })
+        .then(r => r.json())
+        .then(d => Array.isArray(d) && setLicenses(d))
+      loadUpgradeOptions(licId)
+    } catch (e) {
+      setUpgradeMsg({ licId, text: (e as Error).message, error: true })
+    } finally {
+      setUpgradeBusy(false)
+    }
+  }
+
   if (loading) {
     return (
       <section className="account-wrap">
@@ -370,22 +453,115 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                           <span>Hạn dùng: {lic.expires_at ? new Date(lic.expires_at).toLocaleDateString('vi-VN') : 'Vĩnh viễn'}</span>
                         </div>
 
-                        <div style={{ marginTop: 12, borderTop: '1px solid var(--color-ash)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6 }}
-                            onClick={() => toggleDevices(lic.id)}
-                          >
-                            <span>🖥️ Quản lý thiết bị ({lic.active_devices_count}/{lic.max_devices})</span>
-                            <span style={{ fontSize: 10, color: 'var(--color-fog)' }}>
-                              {expandedLicId === lic.id ? '▲ Thu gọn' : '▼ Chi tiết'}
-                            </span>
-                          </button>
+                        <div style={{ marginTop: 12, borderTop: '1px solid var(--color-ash)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6 }}
+                              onClick={() => toggleDevices(lic.id)}
+                            >
+                              <span>🖥️ Quản lý thiết bị ({lic.active_devices_count}/{lic.max_devices})</span>
+                              <span style={{ fontSize: 10, color: 'var(--color-fog)' }}>
+                                {expandedLicId === lic.id ? '▲' : '▼'}
+                              </span>
+                            </button>
+                            {lic.expires_at && lic.status === 'active' && (
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6, color: '#2563eb' }}
+                                onClick={() => toggleUpgrade(lic.id)}
+                              >
+                                <span>⚡ Nâng cấp gói</span>
+                                <span style={{ fontSize: 10 }}>
+                                  {upgradingLicId === lic.id ? '▲' : '▼'}
+                                </span>
+                              </button>
+                            )}
+                          </div>
                           {lic.active_devices_count >= lic.max_devices && (
                             <span style={{ fontSize: 11, color: '#dc2626', fontWeight: 500 }}>Đã dùng hết số máy</span>
                           )}
                         </div>
+
+                        {upgradingLicId === lic.id && (
+                          <div style={{ marginTop: 12, padding: 12, background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                              <strong style={{ fontSize: 13, color: 'var(--color-midnight-ink)' }}>
+                                ⚡ Nâng cấp gói bản quyền (Tự động bù trừ giá gói cũ)
+                              </strong>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                style={{ fontSize: 11, padding: '2px 8px' }}
+                                onClick={() => loadUpgradeOptions(lic.id)}
+                                disabled={loadingUpgrade === lic.id}
+                              >
+                                {loadingUpgrade === lic.id ? 'Đang tính…' : 'Tính lại'}
+                              </button>
+                            </div>
+
+                            {upgradeMsg?.licId === lic.id && (
+                              <div style={{ fontSize: 12, padding: '6px 10px', borderRadius: 4, marginBottom: 8, background: upgradeMsg.error ? '#fef2f2' : '#f0fdf4', color: upgradeMsg.error ? '#dc2626' : '#16a34a' }}>
+                                {upgradeMsg.text}
+                              </div>
+                            )}
+
+                            {loadingUpgrade === lic.id && !upgradeOptions[lic.id] ? (
+                              <div style={{ fontSize: 12, color: 'var(--color-fog)', textAlign: 'center', padding: '12px 0' }}>
+                                Đang tính toán giá trị hoàn bù từ số ngày còn lại…
+                              </div>
+                            ) : (upgradeOptions[lic.id] || []).length === 0 ? (
+                              <div style={{ fontSize: 12, color: 'var(--color-fog)', textAlign: 'center', padding: '12px 0' }}>
+                                Hiện không có gói nào cao hơn gói hiện tại để nâng cấp.
+                              </div>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                {(upgradeOptions[lic.id] || []).map(opt => (
+                                  <div
+                                    key={opt.target_plan_id}
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      padding: '10px 12px',
+                                      borderRadius: 6,
+                                      border: '1px solid var(--color-ash)',
+                                      background: '#ffffff',
+                                    }}
+                                  >
+                                    <div>
+                                      <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--color-midnight-ink)' }}>
+                                        {opt.target_plan_name} ({opt.target_plan_duration_days ? `${opt.target_plan_duration_days} ngày` : 'Vĩnh viễn'}, {opt.target_plan_max_devices} máy)
+                                      </div>
+                                      <div style={{ fontSize: 11, color: 'var(--color-fog)', marginTop: 2 }}>
+                                        Giá niêm yết: {money.format(opt.target_plan_price_vnd)} · Đã bù trừ {opt.days_remaining} ngày cũ: <span style={{ color: '#16a34a' }}>-{money.format(opt.credit_vnd)}</span>
+                                      </div>
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                      <div style={{ textAlign: 'right' }}>
+                                        <div style={{ fontSize: 11, color: 'var(--color-fog)' }}>Cần thanh toán:</div>
+                                        <div style={{ fontSize: 14, fontWeight: 700, color: '#2563eb' }}>
+                                          {money.format(opt.amount_to_pay_vnd)}
+                                        </div>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        className="btn-primary"
+                                        style={{ fontSize: 12, padding: '6px 12px' }}
+                                        disabled={upgradeBusy}
+                                        onClick={() => handleExecuteUpgrade(lic.id, opt.target_plan_id)}
+                                      >
+                                        {upgradeBusy ? '...' : 'Nâng cấp →'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
 
                         {expandedLicId === lic.id && (
                           <div style={{ marginTop: 12, padding: 12, background: '#ffffff', border: '1px solid var(--color-ash)', borderRadius: 8 }}>

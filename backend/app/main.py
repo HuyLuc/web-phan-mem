@@ -16,6 +16,7 @@ from .admin import router as admin
 from .auth import router as auth
 from .catalog import DbSession, router as catalog
 from .config import get_settings
+from .coupons import coupons_router
 from .db import engine
 from .license_server import license_server_router
 from .observability import configure_logging
@@ -54,6 +55,7 @@ app.include_router(licenses_router)
 app.include_router(license_server_router)
 app.include_router(releases_router)
 app.include_router(telemetry_router)
+app.include_router(coupons_router)
 
 
 def error_response(request: Request, status: int, detail: Any, headers=None) -> JSONResponse:
