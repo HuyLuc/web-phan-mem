@@ -37,10 +37,10 @@ Write-Host "  Backend API Docs   : http://localhost:8001/docs" -ForegroundColor 
 Write-Host ""
 Write-Host "  [TAI KHOAN TRAI NGHIEM]" -ForegroundColor Yellow
 Write-Host "  1. Quan Tri Vien (Admin Panel):" -ForegroundColor Cyan
-Write-Host "     - Email    : admin@storefront.local" -ForegroundColor White
+Write-Host "     - Email    : admin@example.com" -ForegroundColor White
 Write-Host "     - Password : Admin@123456" -ForegroundColor White
 Write-Host ""
 Write-Host "  2. Khach Hang (Co san 500.000d trong vi de test Mua App / Gia han):" -ForegroundColor Cyan
-Write-Host "     - Email    : khachhang@storefront.local" -ForegroundColor White
-Write-Host "     - Password : Khach@123456" -ForegroundColor White
+Write-Host "     - Email    : khachhang@example.com" -ForegroundColor White
+Write-Host "     - Password : Khachhang@123456" -ForegroundColor White
 Write-Host "=================================================================" -ForegroundColor Green
