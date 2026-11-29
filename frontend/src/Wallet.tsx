@@ -42,6 +42,23 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
   const [activeDeposit, setActiveDeposit] = useState<DepositOrder | null>(null)
   const [busy, setBusy] = useState(false)
   const [copiedKey, setCopiedKey] = useState('')
+  const [promoConfig, setPromoConfig] = useState<{ enabled?: boolean; percent?: number; min_vnd?: number; title?: string } | null>(null)
+
+  useEffect(() => {
+    fetch('/api/v1/public/config')
+      .then(r => r.json())
+      .then(c => {
+        if (c.deposit_promo_enabled) {
+          setPromoConfig({
+            enabled: c.deposit_promo_enabled,
+            percent: c.deposit_promo_percent,
+            min_vnd: c.deposit_promo_min_vnd,
+            title: c.deposit_promo_title,
+          })
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   // Hỗ trợ preview modal cho chụp ảnh/test
   useEffect(() => {
@@ -188,8 +205,8 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                     <tr key={tx.id}>
                       <td style={{ color: 'var(--color-fog)' }}>{new Date(tx.created_at).toLocaleString('vi-VN')}</td>
                       <td>
-                        <span className={`tx-type-badge ${tx.tx_type === 'DEPOSIT' ? 'deposit' : 'purchase'}`}>
-                          {tx.tx_type === 'DEPOSIT' ? 'Nạp tiền' : 'Mua bản quyền'}
+                        <span className={`tx-type-badge ${tx.tx_type === 'DEPOSIT' || tx.tx_type === 'BONUS' || tx.tx_type === 'AFFILIATE_COMMISSION' ? 'deposit' : 'purchase'}`}>
+                          {tx.tx_type === 'DEPOSIT' ? 'Nạp tiền' : tx.tx_type === 'BONUS' ? '🎁 Thưởng nạp' : tx.tx_type === 'AFFILIATE_COMMISSION' ? '🤝 Hoa hồng CTV' : tx.tx_type === 'REFUND_TO_WALLET' ? '↩ Hoàn tiền' : tx.tx_type === 'RENEWAL' ? 'Gia hạn' : tx.tx_type === 'UPGRADE' ? 'Nâng cấp' : 'Mua bản quyền'}
                         </span>
                       </td>
                       <td style={{ fontWeight: 600, color: tx.amount_vnd > 0 ? 'var(--color-mint-text)' : 'var(--color-midnight-ink)' }}>
@@ -232,6 +249,14 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
             {!activeDeposit ? (
               <form onSubmit={handleCreateDeposit} style={{ display: 'grid', gap: 16 }}>
+                {promoConfig?.enabled && (
+                  <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#166534', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 16 }}>🎁</span>
+                    <div>
+                      <strong>Ưu đãi nạp tiền:</strong> {promoConfig.title || `Tặng ngay ${promoConfig.percent}% khi nạp từ ${money.format(promoConfig.min_vnd || 0)}`}
+                    </div>
+                  </div>
+                )}
                 <p style={{ fontSize: 13, color: 'var(--color-steel)', margin: 0 }}>
                   Chọn nhanh hạn mức nạp tiền tự động:
                 </p>
@@ -260,6 +285,11 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                     required
                     style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--color-ash)', borderRadius: 6, fontSize: 13 }}
                   />
+                  {promoConfig?.enabled && amount >= (promoConfig.min_vnd || 0) && (
+                    <div style={{ marginTop: 6, fontSize: 12, color: 'var(--color-mint-text)', fontWeight: 600 }}>
+                      ✨ Thưởng thêm: +{money.format(Math.floor(amount * (promoConfig.percent || 0) / 100))} (Tổng vào ví: {money.format(amount + Math.floor(amount * (promoConfig.percent || 0) / 100))})
+                    </div>
+                  )}
                 </div>
                 <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '9px 0' }} disabled={busy}>
                   {busy ? 'Đang tạo mã VietQR…' : 'Khởi tạo mã VietQR →'}

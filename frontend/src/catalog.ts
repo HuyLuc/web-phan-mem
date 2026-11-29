@@ -26,6 +26,13 @@ export type ProductDetail = Product & {
 export type PublicConfig = {
   support_email: string | null
   support_contact_url: string | null
+  min_deposit_vnd?: number
+  deposit_promo_enabled?: boolean
+  deposit_promo_percent?: number
+  deposit_promo_min_vnd?: number
+  deposit_promo_title?: string
+  affiliate_enabled?: boolean
+  affiliate_commission_percent?: number
 }
 
 type Result<T> = { state: 'loading' } | { state: 'error'; code: number } | { state: 'ready'; value: T }

@@ -6,6 +6,10 @@ import Account, { Admin } from './Account'
 import './style.css'
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'
+const refParam = new URLSearchParams(window.location.search).get('ref')
+if (refParam) {
+  try { localStorage.setItem('affiliate_ref', refParam.trim().toUpperCase()) } catch {}
+}
 const detailLink = (slug: string) => '/san-pham/' + encodeURIComponent(slug)
 const legal = {
   '/dieu-khoan': ['Điều khoản dịch vụ', 'Quy định sử dụng & Bản quyền phần mềm', 'Gói bản quyền quy định rõ thời hạn sử dụng và số thiết bị tối đa được phép kích hoạt. Mọi giấy phép được cấp phát đều có chữ ký số điện tử Ed25519 chống làm giả và bảo đảm quyền lợi chính chủ.'],

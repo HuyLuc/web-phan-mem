@@ -31,6 +31,8 @@ class TransactionType(StrEnum):
     UPGRADE = "UPGRADE"
     REFUND_TO_WALLET = "REFUND_TO_WALLET"
     ADMIN_ADJUST = "ADMIN_ADJUST"
+    BONUS = "BONUS"
+    AFFILIATE_COMMISSION = "AFFILIATE_COMMISSION"
 
 
 class OrderType(StrEnum):

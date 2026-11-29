@@ -69,6 +69,27 @@ type UpgradeOption = {
   amount_to_pay_vnd: number
 }
 
+type CommissionItem = {
+  id: string
+  order_id: string
+  order_amount_vnd: number
+  commission_rate_percent: number
+  commission_amount_vnd: number
+  status: string
+  created_at: string
+  referred_user_email?: string
+}
+
+type AffiliateDashboard = {
+  referral_code: string
+  referral_link_path: string
+  is_enabled: boolean
+  commission_rate_percent: number
+  total_referred_users: number
+  total_commission_earned_vnd: number
+  recent_commissions: CommissionItem[]
+}
+
 const scripts = new Map<string, Promise<void>>()
 function loadScript(url: string) {
   if (!scripts.has(url)) {
@@ -105,9 +126,10 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [register, setRegister] = useState(false)
   const [message, setMessage] = useState('')
-  const [activeTab, setActiveTab] = useState<'wallet' | 'licenses' | 'orders'>('wallet')
+  const [activeTab, setActiveTab] = useState<'wallet' | 'licenses' | 'orders' | 'affiliate'>('wallet')
   const [licenses, setLicenses] = useState<LicenseItem[]>([])
   const [orders, setOrders] = useState<OrderItem[]>([])
+  const [affiliateData, setAffiliateData] = useState<AffiliateDashboard | null>(null)
   const [copiedKey, setCopiedKey] = useState('')
   const [expandedLicId, setExpandedLicId] = useState<string | null>(null)
   const [licenseDevices, setLicenseDevices] = useState<Record<string, DeviceItem[]>>({})
@@ -137,6 +159,10 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     }
     if (params.get('tab') === 'licenses') setActiveTab('licenses')
     if (params.get('tab') === 'orders') setActiveTab('orders')
+    if (params.get('tab') === 'affiliate') setActiveTab('affiliate')
+    if (params.get('ref')) {
+      try { localStorage.setItem('affiliate_ref', params.get('ref')!.trim().toUpperCase()) } catch {}
+    }
     if (params.get('register') === '1') setRegister(true)
   }, [])
 
@@ -168,6 +194,11 @@ function AccountView({ admin = false }: { admin?: boolean }) {
         .then(res => res.json())
         .then(data => Array.isArray(data) && setOrders(data))
         .catch(() => {})
+    } else if (activeTab === 'affiliate') {
+      fetch('/api/v1/affiliate/me', { headers: { Authorization: 'Bearer ' + session.access_token } })
+        .then(res => res.json())
+        .then(data => data && setAffiliateData(data))
+        .catch(() => {})
     }
   }, [session, activeTab])
 
@@ -198,7 +229,8 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     setMessage('')
     try {
       const data = Object.fromEntries(new FormData(event.currentTarget))
-      accept(await auth(register ? 'register' : 'login', { ...data, challenge: challenge.current }))
+      const refCode = localStorage.getItem('affiliate_ref') || undefined
+      accept(await auth(register ? 'register' : 'login', { ...data, challenge: challenge.current, referral_code: register ? refCode : undefined }))
     } catch (error) {
       setMessage((error as Error).message)
       if (widget.current) { challenge.current = ''; window.turnstile?.reset(widget.current) }
@@ -405,6 +437,12 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 onClick={() => setActiveTab('orders')}
               >
                 Lịch sử đơn hàng
+              </button>
+              <button
+                className={`category-pill ${activeTab === 'affiliate' ? 'active' : ''}`}
+                onClick={() => setActiveTab('affiliate')}
+              >
+                🤝 Tiếp thị liên kết (Affiliate)
               </button>
             </div>
 
@@ -652,7 +690,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                   </div>
                 )}
               </div>
-            ) : (
+            ) : activeTab === 'orders' ? (
               <div>
                 <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 16px 0' }}>
                   Lịch sử giao dịch mua hàng
@@ -691,6 +729,130 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 ) : (
                   <div style={{ textAlign: 'center', padding: 32, color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
                     Chưa có đơn hàng nào được ghi nhận.
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+                  <div>
+                    <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: 0 }}>
+                      Chương trình Cộng tác viên (Affiliate)
+                    </h3>
+                    <p style={{ fontSize: 13, color: 'var(--color-steel)', margin: '4px 0 0' }}>
+                      Chia sẻ link giới thiệu để nhận hoa hồng tự động vào ví khi khách mua bản quyền.
+                    </p>
+                  </div>
+                </div>
+
+                {affiliateData ? (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginBottom: 24 }}>
+                      <div style={{ background: '#f8fafc', border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16 }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-fog)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>
+                          Mã giới thiệu của bạn
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 18, fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--color-midnight-ink)', letterSpacing: '0.05em' }}>
+                            {affiliateData.referral_code}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ fontSize: 11, padding: '3px 8px' }}
+                            onClick={() => copy(affiliateData.referral_code, 'ref_code')}
+                          >
+                            {copiedKey === 'ref_code' ? '✓ Đã chép' : 'Sao chép'}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div style={{ background: '#f8fafc', border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16 }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-fog)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>
+                          Link giới thiệu trực tiếp
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <input
+                            readOnly
+                            value={`${window.location.origin}/?ref=${affiliateData.referral_code}`}
+                            style={{ flex: 1, padding: '4px 8px', fontSize: 12, border: '1px solid var(--color-ash)', borderRadius: 6, background: '#ffffff', color: 'var(--color-slate)' }}
+                          />
+                          <button
+                            type="button"
+                            className="btn-primary"
+                            style={{ fontSize: 11, padding: '4px 10px', whiteSpace: 'nowrap' }}
+                            onClick={() => copy(`${window.location.origin}/?ref=${affiliateData.referral_code}`, 'ref_link')}
+                          >
+                            {copiedKey === 'ref_link' ? '✓ Đã chép' : 'Sao chép link'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 24 }}>
+                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Mức hoa hồng hiện tại</div>
+                        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-midnight-ink)', marginTop: 4 }}>
+                          {affiliateData.commission_rate_percent}%
+                        </div>
+                      </div>
+                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Khách hàng đã giới thiệu</div>
+                        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-midnight-ink)', marginTop: 4 }}>
+                          {affiliateData.total_referred_users} <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--color-fog)' }}>người</span>
+                        </div>
+                      </div>
+                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+                        <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Tổng hoa hồng tích lũy</div>
+                        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-mint-text)', marginTop: 4 }}>
+                          {money.format(affiliateData.total_commission_earned_vnd)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 12px 0' }}>
+                      Lịch sử nhận hoa hồng
+                    </h4>
+                    {affiliateData.recent_commissions.length > 0 ? (
+                      <div className="tx-table-wrap">
+                        <table className="tx-table">
+                          <thead>
+                            <tr>
+                              <th>Thời gian</th>
+                              <th>Khách hàng</th>
+                              <th>Giá trị đơn</th>
+                              <th>Tỷ lệ</th>
+                              <th>Tiền hoa hồng</th>
+                              <th>Trạng thái</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {affiliateData.recent_commissions.map((comm) => (
+                              <tr key={comm.id}>
+                                <td style={{ color: 'var(--color-fog)' }}>{new Date(comm.created_at).toLocaleString('vi-VN')}</td>
+                                <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{comm.referred_user_email || 'Khách giới thiệu'}</td>
+                                <td>{money.format(comm.order_amount_vnd)}</td>
+                                <td>{comm.commission_rate_percent}%</td>
+                                <td style={{ fontWeight: 600, color: 'var(--color-mint-text)' }}>+{money.format(comm.commission_amount_vnd)}</td>
+                                <td>
+                                  <span className="feature-pill mint" style={{ padding: '2px 6px', fontSize: 11 }}>
+                                    Đã cộng vào ví
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <div style={{ textAlign: 'center', padding: 24, color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
+                        Chưa phát sinh hoa hồng nào. Hãy chia sẻ link giới thiệu của bạn ngay hôm nay!
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div style={{ textAlign: 'center', padding: 32, color: 'var(--color-fog)' }}>
+                    Đang tải dữ liệu tiếp thị liên kết…
                   </div>
                 )}
               </div>

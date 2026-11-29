@@ -36,6 +36,7 @@ class DepositOrderView(BaseModel):
     deposit_code: str
     expected_amount_vnd: int
     actual_amount_vnd: int | None
+    bonus_amount_vnd: int = 0
     status: str
     expires_at: datetime
     paid_at: datetime | None
@@ -145,6 +146,7 @@ async def create_deposit(
         deposit_code=order.deposit_code,
         expected_amount_vnd=order.expected_amount_vnd,
         actual_amount_vnd=order.actual_amount_vnd,
+        bonus_amount_vnd=order.bonus_amount_vnd or 0,
         status=order.status,
         expires_at=order.expires_at,
         paid_at=order.paid_at,
@@ -180,6 +182,7 @@ async def get_deposit(
         deposit_code=order.deposit_code,
         expected_amount_vnd=order.expected_amount_vnd,
         actual_amount_vnd=order.actual_amount_vnd,
+        bonus_amount_vnd=order.bonus_amount_vnd or 0,
         status=order.status,
         expires_at=order.expires_at,
         paid_at=order.paid_at,
@@ -396,6 +399,35 @@ async def receive_bank_webhook(
         admin_note=None if match_status == MatchStatus.MATCHED.value else f"Lệch số tiền: dự kiến {order.expected_amount_vnd:,} đ, thực nhận {actual_amount:,} đ",
     )
     session.add(tx)
+
+    # Tính thưởng khuyến mãi nạp ví (xét trên actual_amount thực nhận)
+    bonus_amount = 0
+    settings = await settings_service.read(session)
+    if settings.get("deposit_promo_enabled"):
+        promo_percent = int(settings.get("deposit_promo_percent") or 0)
+        promo_min_vnd = int(settings.get("deposit_promo_min_vnd") or 0)
+        if promo_percent > 0 and actual_amount >= promo_min_vnd:
+            bonus_amount = int(actual_amount * promo_percent / 100)
+            if bonus_amount > 0:
+                order.bonus_amount_vnd = bonus_amount
+                bonus_before = balance_after
+                bonus_after = bonus_before + bonus_amount
+                wallet.balance_vnd = bonus_after
+                balance_after = bonus_after
+
+                bonus_tx = WalletTransaction(
+                    user_id=order.user_id,
+                    tx_type=TransactionType.BONUS.value,
+                    amount_vnd=bonus_amount,
+                    balance_before_vnd=bonus_before,
+                    balance_after_vnd=bonus_after,
+                    reference_id=order.id,
+                    external_tx_ref=f"BONUS_{external_tx_ref}",
+                    tag="DEPOSIT_PROMO",
+                    admin_note=f"Thưởng khuyến mãi nạp ví {promo_percent}% cho số tiền {actual_amount:,} đ",
+                )
+                session.add(bonus_tx)
+
     log = WebhookLog(
         provider="bank",
         external_tx_ref=external_tx_ref,
@@ -423,4 +455,5 @@ async def receive_bank_webhook(
         "status": "success",
         "match_status": match_status,
         "credited_amount": actual_amount,
+        "bonus_amount": bonus_amount,
     }

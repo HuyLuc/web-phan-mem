@@ -72,10 +72,33 @@ type CouponItem = {
   created_at: string
 }
 
+type AdminCommissionItem = {
+  id: string
+  referrer_id: string
+  referrer_email: string
+  referrer_name: string
+  referred_user_id: string
+  referred_user_email: string
+  order_id: string
+  order_amount_vnd: number
+  commission_rate_percent: number
+  commission_amount_vnd: number
+  status: string
+  created_at: string
+}
+
+type AdminAffiliateStats = {
+  total_commissions_paid_vnd: number
+  total_referral_orders: number
+  active_referrers_count: number
+  current_commission_rate_percent: number
+  is_enabled: boolean
+}
+
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function AdminPanel({ token, renew }: { token: string; renew: () => Promise<string> }) {
-  const [tab, setTab] = useState<'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'settings'>('catalog')
+  const [tab, setTab] = useState<'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'affiliate' | 'settings'>('catalog')
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
   const [plans, setPlans] = useState<Plan[]>([])
@@ -93,6 +116,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [coupons, setCoupons] = useState<CouponItem[]>([])
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponDiscountType, setCouponDiscountType] = useState<'PERCENT' | 'FIXED_VND'>('PERCENT')
+  const [affiliateCommissions, setAffiliateCommissions] = useState<AdminCommissionItem[]>([])
+  const [affiliateStats, setAffiliateStats] = useState<AdminAffiliateStats | null>(null)
+  const [affiliateLoading, setAffiliateLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const product = products.find(item => item.id === current)
@@ -212,6 +238,28 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     }
   }
 
+  async function loadAffiliateData() {
+    setAffiliateLoading(true)
+    try {
+      const [commsRes, statsRes] = await Promise.all([
+        fetch('/api/v1/admin/affiliate/commissions', { headers: { Authorization: 'Bearer ' + token } }),
+        fetch('/api/v1/admin/affiliate/stats', { headers: { Authorization: 'Bearer ' + token } }),
+      ])
+      if (commsRes.ok) {
+        const comms = await commsRes.json()
+        if (Array.isArray(comms)) setAffiliateCommissions(comms)
+      }
+      if (statsRes.ok) {
+        const stats = await statsRes.json()
+        setAffiliateStats(stats)
+      }
+    } catch {
+      setMessage('Không tải được dữ liệu tiếp thị liên kết.')
+    } finally {
+      setAffiliateLoading(false)
+    }
+  }
+
   async function handleCreateCoupon(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setBusy(true)
@@ -321,6 +369,15 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           }}
         >
           Phiên bản & File cài (R2)
+        </button>
+        <button
+          className={`admin-tab ${tab === 'affiliate' ? 'active' : ''}`}
+          onClick={() => {
+            setTab('affiliate')
+            loadAffiliateData()
+          }}
+        >
+          Tiếp thị liên kết (Affiliate)
         </button>
         <button className={`admin-tab ${tab === 'settings' ? 'active' : ''}`} onClick={() => setTab('settings')}>
           Cấu hình hệ thống
@@ -988,6 +1045,92 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             </div>
           </div>
         </div>
+      ) : tab === 'affiliate' ? (
+        <div style={{ display: 'grid', gap: 20 }}>
+          {/* Stats row */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+            <div className="account-card" style={{ padding: 16 }}>
+              <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Tổng hoa hồng đã chi trả</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-mint-text)', marginTop: 4 }}>
+                {affiliateStats ? money.format(affiliateStats.total_commissions_paid_vnd) : '0 ₫'}
+              </div>
+            </div>
+            <div className="account-card" style={{ padding: 16 }}>
+              <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Số đơn hàng qua giới thiệu</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-midnight-ink)', marginTop: 4 }}>
+                {affiliateStats ? affiliateStats.total_referral_orders : 0} <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--color-fog)' }}>đơn</span>
+              </div>
+            </div>
+            <div className="account-card" style={{ padding: 16 }}>
+              <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Cộng tác viên đang hoạt động</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-electric-blue)', marginTop: 4 }}>
+                {affiliateStats ? affiliateStats.active_referrers_count : 0} <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--color-fog)' }}>CTV</span>
+              </div>
+            </div>
+            <div className="account-card" style={{ padding: 16 }}>
+              <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Tỷ lệ hoa hồng trích thưởng</div>
+              <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-midnight-ink)', marginTop: 4 }}>
+                {affiliateStats ? affiliateStats.current_commission_rate_percent : 10}%
+              </div>
+            </div>
+          </div>
+
+          {/* Commissions table */}
+          <div className="account-card" style={{ padding: 20 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
+                Nhật ký trích thưởng hoa hồng Tiếp thị liên kết
+              </h2>
+              <button className="btn-secondary" onClick={loadAffiliateData} style={{ fontSize: 12, padding: '4px 10px' }}>
+                ↻ Tải lại
+              </button>
+            </div>
+
+            {affiliateLoading ? (
+              <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-fog)' }}>Đang tải dữ liệu…</div>
+            ) : affiliateCommissions.length > 0 ? (
+              <div className="tx-table-wrap">
+                <table className="tx-table">
+                  <thead>
+                    <tr>
+                      <th>Thời gian</th>
+                      <th>Người giới thiệu (CTV)</th>
+                      <th>Khách hàng mua</th>
+                      <th>Giá trị đơn hàng</th>
+                      <th>Tỷ lệ</th>
+                      <th>Hoa hồng trích</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {affiliateCommissions.map(comm => (
+                      <tr key={comm.id}>
+                        <td style={{ color: 'var(--color-fog)' }}>{new Date(comm.created_at).toLocaleString('vi-VN')}</td>
+                        <td>
+                          <strong>{comm.referrer_name}</strong>
+                          <div style={{ fontSize: 11, color: 'var(--color-fog)', fontFamily: 'var(--font-mono)' }}>{comm.referrer_email}</div>
+                        </td>
+                        <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{comm.referred_user_email}</td>
+                        <td>{money.format(comm.order_amount_vnd)}</td>
+                        <td>{comm.commission_rate_percent}%</td>
+                        <td style={{ fontWeight: 600, color: 'var(--color-mint-text)' }}>+{money.format(comm.commission_amount_vnd)}</td>
+                        <td>
+                          <span className="feature-pill mint" style={{ padding: '2px 6px', fontSize: 11 }}>
+                            Đã cộng ví CTV
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
+                Chưa có giao dịch hoa hồng tiếp thị liên kết nào được ghi nhận.
+              </div>
+            )}
+          </div>
+        </div>
       ) : (
         <div className="account-card" style={{ maxWidth: 540 }}>
           <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>Cấu hình tham số hệ thống</h2>
@@ -1000,8 +1143,13 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               Tham số
               <select value={key} onChange={e => setKey(e.target.value)}>
                 <option value="maintenance_mode">Chế độ bảo trì hệ thống</option>
-                <option value="min_deposit_vnd">Hạn mức nạp tối thiểu</option>
-                <option value="vietqr_template">Mẫu giao diện VietQR</option>
+                <option value="min_deposit_vnd">Hạn mức nạp tối thiểu (VNĐ)</option>
+                <option value="deposit_promo_enabled">Khuyến mãi nạp ví: Kích hoạt (true/false)</option>
+                <option value="deposit_promo_percent">Khuyến mãi nạp ví: Tỷ lệ thưởng % (vd: 10)</option>
+                <option value="deposit_promo_min_vnd">Khuyến mãi nạp ví: Mức nạp tối thiểu (VNĐ)</option>
+                <option value="deposit_promo_title">Khuyến mãi nạp ví: Tiêu đề hiển thị</option>
+                <option value="affiliate_enabled">Tiếp thị liên kết: Kích hoạt (true/false)</option>
+                <option value="affiliate_commission_percent">Tiếp thị liên kết: Tỷ lệ hoa hồng % (vd: 10)</option>
               </select>
             </label>
             <label>

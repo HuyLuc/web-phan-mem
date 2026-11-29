@@ -13,7 +13,8 @@ from .coupons import calculate_discount
 from .db import get_session
 from .email_service import email_service
 from .enums import LicenseStatus, OrderStatus, OrderType, TransactionType
-from .models import Coupon, License, LicenseActivation, Order, Product, ProductPlan, User, Wallet, WalletTransaction
+from .models import Coupon, License, LicenseActivation, Order, Product, ProductPlan, ReferralCommission, User, Wallet, WalletTransaction
+from .settings_service import settings_service
 
 orders_router = APIRouter(prefix="/api/v1/orders", tags=["orders"])
 licenses_router = APIRouter(prefix="/api/v1/licenses", tags=["licenses"])
@@ -338,6 +339,49 @@ async def checkout(
     )
     session.add(order)
     tx.reference_id = order.id
+
+    # 7.5 Trích hoa hồng cho người giới thiệu (Affiliate Referral)
+    if user.referred_by_id and final_price > 0:
+        settings = await settings_service.read(session)
+        if settings.get("affiliate_enabled"):
+            rate_percent = int(settings.get("affiliate_commission_percent") or 0)
+            if rate_percent > 0:
+                commission_vnd = int(final_price * rate_percent / 100)
+                if commission_vnd > 0:
+                    ref_wallet = await session.scalar(
+                        select(Wallet).where(Wallet.user_id == user.referred_by_id).with_for_update()
+                    )
+                    if not ref_wallet:
+                        ref_wallet = Wallet(user_id=user.referred_by_id, balance_vnd=0)
+                        session.add(ref_wallet)
+                        await session.flush()
+                    ref_before = ref_wallet.balance_vnd
+                    ref_after = ref_before + commission_vnd
+                    ref_wallet.balance_vnd = ref_after
+
+                    ref_tx = WalletTransaction(
+                        user_id=user.referred_by_id,
+                        tx_type=TransactionType.AFFILIATE_COMMISSION.value,
+                        amount_vnd=commission_vnd,
+                        balance_before_vnd=ref_before,
+                        balance_after_vnd=ref_after,
+                        reference_id=order.id,
+                        tag="AFFILIATE",
+                        admin_note=f"Hoa hồng {rate_percent}% từ đơn hàng {order.order_code} của khách {user.email}",
+                    )
+                    session.add(ref_tx)
+
+                    comm = ReferralCommission(
+                        referrer_id=user.referred_by_id,
+                        referred_user_id=user.id,
+                        order_id=order.id,
+                        order_amount_vnd=final_price,
+                        commission_rate_percent=rate_percent,
+                        commission_amount_vnd=commission_vnd,
+                        status="PAID",
+                    )
+                    session.add(comm)
+
     await session.commit()
     await session.refresh(order)
 

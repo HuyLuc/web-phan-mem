@@ -40,6 +40,7 @@ class Credentials(BaseModel):
 class Registration(Credentials):
     full_name: str = Field(min_length=1, max_length=150, pattern=r".*\S.*")
     password: str = Field(min_length=10, max_length=128)
+    referral_code: str | None = Field(default=None, max_length=32)
 
 
 class GoogleCredential(BaseModel):
@@ -88,7 +89,12 @@ async def check_challenge(token: str):
 
 
 def profile(user: User):
-    return {"email": user.email, "full_name": user.full_name, "role": user.role}
+    return {
+        "email": user.email,
+        "full_name": user.full_name,
+        "role": user.role,
+        "referral_code": getattr(user, "referral_code", None),
+    }
 
 
 async def issue(session, user, response):
@@ -140,7 +146,15 @@ async def admin_user(user: User = Depends(current_user)):
 
 
 async def create_user(session, **values):
-    user = User(**values, role="customer", is_active=True)
+    ref_code = values.pop("referred_by_code", None)
+    referred_by_id = None
+    if ref_code:
+        referrer = await session.scalar(select(User).where(User.referral_code == ref_code.strip().upper()))
+        if referrer:
+            referred_by_id = referrer.id
+
+    my_ref_code = secrets.token_hex(4).upper()
+    user = User(**values, referral_code=my_ref_code, referred_by_id=referred_by_id, role="customer", is_active=True)
     session.add(user)
     try:
         await session.flush()
@@ -156,7 +170,13 @@ async def register(body: Registration, request: Request, response: Response, ses
     rate_limit(request)
     await check_challenge(body.challenge)
     hashed = await run_in_threadpool(hasher.hash, body.password)
-    user = await create_user(session, email=body.email.lower(), password_hash=hashed, full_name=body.full_name.strip())
+    user = await create_user(
+        session,
+        email=body.email.lower(),
+        password_hash=hashed,
+        full_name=body.full_name.strip(),
+        referred_by_code=body.referral_code,
+    )
     return await issue(session, user, response)
 
 

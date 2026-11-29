@@ -67,6 +67,8 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(sa.String(150))
     role: Mapped[str] = mapped_column(sa.String(20), server_default=Role.CUSTOMER.value)
     is_active: Mapped[bool] = mapped_column(server_default=sa.true())
+    referral_code: Mapped[str | None] = mapped_column(sa.String(32), unique=True, index=True, nullable=True)
+    referred_by_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"), nullable=True)
     created_at: Mapped[CreatedAt]
 
 
@@ -179,6 +181,7 @@ class DepositOrder(Base):
     deposit_code: Mapped[str] = mapped_column(sa.String(30), unique=True)
     expected_amount_vnd: Mapped[Money]
     actual_amount_vnd: Mapped[Money | None]
+    bonus_amount_vnd: Mapped[Money] = mapped_column(sa.BigInteger, default=0, server_default="0")
     status: Mapped[str] = mapped_column(
         sa.String(20), server_default=DepositStatus.PENDING.value
     )
@@ -348,3 +351,18 @@ class ClientErrorReport(Base):
         sa.String(20), server_default=ReportStatus.OPEN.value
     )
     created_at: Mapped[CreatedAt]
+
+
+class ReferralCommission(Base):
+    __tablename__ = "referral_commissions"
+
+    id: Mapped[PrimaryId]
+    referrer_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True, nullable=False)
+    referred_user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True, nullable=False)
+    order_id: Mapped[UUID] = mapped_column(sa.ForeignKey("orders.id"), unique=True, nullable=False)
+    order_amount_vnd: Mapped[Money] = mapped_column(sa.BigInteger, nullable=False)
+    commission_rate_percent: Mapped[int] = mapped_column(sa.Integer, nullable=False)
+    commission_amount_vnd: Mapped[Money] = mapped_column(sa.BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(sa.String(20), default="PAID", server_default="PAID")
+    created_at: Mapped[CreatedAt]
+

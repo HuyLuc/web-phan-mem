@@ -13,6 +13,7 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException
 
 from .admin import router as admin
+from .affiliate import admin_affiliate_router, affiliate_router
 from .auth import router as auth
 from .catalog import DbSession, router as catalog
 from .config import get_settings
@@ -56,6 +57,8 @@ app.include_router(license_server_router)
 app.include_router(releases_router)
 app.include_router(telemetry_router)
 app.include_router(coupons_router)
+app.include_router(affiliate_router)
+app.include_router(admin_affiliate_router)
 
 
 def error_response(request: Request, status: int, detail: Any, headers=None) -> JSONResponse:

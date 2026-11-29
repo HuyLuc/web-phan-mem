@@ -289,7 +289,7 @@ def upgrade():
             nullable=False,
         ),
         sa.CheckConstraint(
-            "tx_type IN ('DEPOSIT', 'PURCHASE', 'RENEWAL', 'REFUND_TO_WALLET', 'ADMIN_ADJUST')",
+            "tx_type IN ('DEPOSIT', 'PURCHASE', 'RENEWAL', 'UPGRADE', 'REFUND_TO_WALLET', 'ADMIN_ADJUST', 'BONUS', 'AFFILIATE_COMMISSION')",
             name=op.f("ck_wallet_transactions_tx_type_values"),
         ),
         sa.CheckConstraint(

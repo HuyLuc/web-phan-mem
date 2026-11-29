@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .models import SystemSetting
 
 Positive = Annotated[int, Field(strict=True, gt=0, le=2**31 - 1)]
+NonNegative = Annotated[int, Field(strict=True, ge=0, le=2**31 - 1)]
+Percent = Annotated[int, Field(strict=True, ge=0, le=100)]
 Contact = Annotated[str, StringConstraints(max_length=254)]
 VALIDATORS = {
     "maintenance_mode": TypeAdapter(Annotated[bool, Field(strict=True)]),
@@ -23,8 +25,25 @@ VALIDATORS = {
     "vietqr_account_name": TypeAdapter(Contact),
     "support_contact_url": TypeAdapter(Contact),
     "support_email": TypeAdapter(Contact),
+    "deposit_promo_enabled": TypeAdapter(Annotated[bool, Field(strict=True)]),
+    "deposit_promo_percent": TypeAdapter(Percent),
+    "deposit_promo_min_vnd": TypeAdapter(NonNegative),
+    "deposit_promo_title": TypeAdapter(Contact),
+    "affiliate_enabled": TypeAdapter(Annotated[bool, Field(strict=True)]),
+    "affiliate_commission_percent": TypeAdapter(Percent),
 }
-PUBLIC_KEYS = ("maintenance_mode", "support_contact_url", "support_email", "min_deposit_vnd")
+PUBLIC_KEYS = (
+    "maintenance_mode",
+    "support_contact_url",
+    "support_email",
+    "min_deposit_vnd",
+    "deposit_promo_enabled",
+    "deposit_promo_percent",
+    "deposit_promo_min_vnd",
+    "deposit_promo_title",
+    "affiliate_enabled",
+    "affiliate_commission_percent",
+)
 
 
 class SettingsService:
