@@ -13,6 +13,7 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException
 
 from .admin import router as admin
+from .admin_ops import router as admin_ops
 from .affiliate import admin_affiliate_router, affiliate_router
 from .auth import router as auth
 from .catalog import DbSession, router as catalog
@@ -49,6 +50,7 @@ app = FastAPI(
 app.include_router(catalog, prefix="/api/v1")
 app.include_router(auth)
 app.include_router(admin)
+app.include_router(admin_ops)
 app.include_router(wallet_router)
 app.include_router(webhook_router)
 app.include_router(orders_router)

@@ -9,10 +9,6 @@
 
     # Phục vụ Frontend Static Files (Vite SPA Build)
     root * /srv/frontend/dist
-    file_server
-
-    # Fallback cho Client-Side Routing (React Router / SPA)
-    try_files {path} /index.html
 
     # Security Headers chuẩn OWASP & Production Checklist
     header {
@@ -33,6 +29,12 @@
             header_up X-Forwarded-For {remote_host}
             header_up X-Forwarded-Proto {scheme}
         }
+    }
+
+    # Fallback SPA chi ap dung ngoai API, khong rewrite API thanh index.html.
+    handle {
+        try_files {path} /index.html
+        file_server
     }
 
     # Giới hạn kích thước body upload tối đa 100MB

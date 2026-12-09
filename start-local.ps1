@@ -1,46 +1,38 @@
-# ==============================================================================
-# Script Khoi Dong Tron Goi He Thong Web Ban Phan Mem (Local Development)
-# ==============================================================================
-
+param([switch]$CheckOnly)
+$ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-
-Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host "  KHOI DONG HE THONG WEB BAN PHAN MEM (STOREFRONT & LICENSE SERVER)" -ForegroundColor Cyan
-Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host ""
-
-# 1. Kiem tra va khoi dong Database Postgres
-Write-Host "[1/4] Kiem tra Co so du lieu PostgreSQL (Docker)..." -ForegroundColor Yellow
-Set-Location $root
-docker compose up -d db
-
-# 2. Chay migration neu can
-Write-Host "[2/4] Kiem tra Database Schema (Alembic)..." -ForegroundColor Yellow
-Set-Location "$root\backend"
-& ".\.venv\Scripts\alembic.exe" upgrade head
-
-# 3. Khoi dong Backend trong cua so rieng
-Write-Host "[3/4] Khoi dong Backend FastAPI tai http://localhost:8001 ..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\backend'; Write-Host '--- FASTAPI BACKEND (Port 8001) ---' -ForegroundColor Green; & '.\.venv\Scripts\python.exe' run_server.py"
-
-# 4. Khoi dong Frontend trong cua so rieng
-Write-Host "[4/4] Khoi dong Frontend React tai http://localhost:5173 ..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "Set-Location '$root\frontend'; Write-Host '--- VITE FRONTEND (Port 5173) ---' -ForegroundColor Cyan; npm run dev -- --open"
-
-Write-Host ""
-Write-Host "=================================================================" -ForegroundColor Green
-Write-Host "  HE THONG DA KHOI DONG THANH CONG!" -ForegroundColor Green
-Write-Host "=================================================================" -ForegroundColor Green
-Write-Host ""
-Write-Host "  Storefront Website : http://localhost:5173" -ForegroundColor White
-Write-Host "  Backend API Docs   : http://localhost:8001/docs" -ForegroundColor White
-Write-Host ""
-Write-Host "  [TAI KHOAN TRAI NGHIEM]" -ForegroundColor Yellow
-Write-Host "  1. Quan Tri Vien (Admin Panel):" -ForegroundColor Cyan
-Write-Host "     - Email    : admin@example.com" -ForegroundColor White
-Write-Host "     - Password : Admin@123456" -ForegroundColor White
-Write-Host ""
-Write-Host "  2. Khach Hang (Co san 500.000d trong vi de test Mua App / Gia han):" -ForegroundColor Cyan
-Write-Host "     - Email    : khachhang@example.com" -ForegroundColor White
-Write-Host "     - Password : Khachhang@123456" -ForegroundColor White
-Write-Host "=================================================================" -ForegroundColor Green
+$python = Join-Path $root 'backend\.venv\Scripts\python.exe'
+try {
+    foreach ($command in @('docker', 'npm')) {
+        if (-not (Get-Command $command -ErrorAction SilentlyContinue)) { throw "Thieu $command trong PATH." }
+    }
+    foreach ($file in @($python, (Join-Path $root '.env'), (Join-Path $root 'frontend\node_modules\vite\bin\vite.js'))) {
+        if (-not (Test-Path -LiteralPath $file)) { throw "Thieu tep/phu thuoc: $file" }
+    }
+    try { & docker info --format '{{.ServerVersion}}' *> $null }
+    catch { throw 'Docker engine chua san sang. Hay khoi dong Docker truoc.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Docker engine chua san sang. Hay khoi dong Docker truoc.' }
+    if ($CheckOnly) { Write-Host 'Kiem tra dieu kien local dat; chua khoi dong hay migration.'; exit 0 }
+    foreach ($port in @(8001, 5173)) {
+        $listener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port)
+        try { $listener.Start() } catch { throw "Cong $port dang duoc su dung. Khong thay doi tien trinh hien tai." }
+        finally { $listener.Stop() }
+    }
+    Push-Location $root
+    try {
+        & docker compose up -d --wait --wait-timeout 60 db
+        if ($LASTEXITCODE -ne 0) { throw 'Khoi dong PostgreSQL that bai; khong chay migration.' }
+        Push-Location (Join-Path $root 'backend')
+        try {
+            & $python -m alembic upgrade head
+            if ($LASTEXITCODE -ne 0) { throw 'Migration that bai; khong khoi dong ung dung.' }
+        } finally { Pop-Location }
+    } finally { Pop-Location }
+    $backend = Start-Process -FilePath $python -ArgumentList 'run_server.py' -WorkingDirectory (Join-Path $root 'backend') -WindowStyle Hidden -PassThru
+    $frontend = Start-Process -FilePath (Get-Command cmd.exe).Source -ArgumentList '/d', '/c', 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort' -WorkingDirectory (Join-Path $root 'frontend') -WindowStyle Hidden -PassThru
+    Write-Host "Da gui lenh khoi dong (backend PID $($backend.Id), frontend PID $($frontend.Id))."
+    Write-Host 'Can xac minh http://localhost:8001/api/v1/health va http://localhost:5173 truoc khi ket luan san sang.'
+} catch {
+    Write-Error $_ -ErrorAction Continue
+    exit 1
+}

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import admin_user, optional_current_user
+from .admin_common import audit, date_filter
 from .db import get_session
 from .enums import ReportSource, ReportStatus
 from .models import ClientErrorReport, User
@@ -94,9 +95,17 @@ async def list_error_reports(
     _: User = Depends(admin_user),
     status_filter: str | None = Query(default=None, alias="status"),
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    q: str | None = Query(default=None, max_length=254),
+    from_date: datetime | None = None,
+    to_date: datetime | None = None,
 ):
     """Admin xem danh sách báo cáo lỗi gửi lên từ Desktop App."""
-    stmt = select(ClientErrorReport).order_by(ClientErrorReport.created_at.desc()).limit(limit)
+    stmt = date_filter(select(ClientErrorReport), ClientErrorReport.created_at, from_date, to_date)
+    stmt = stmt.order_by(ClientErrorReport.created_at.desc()).limit(limit).offset(offset)
+    if q:
+        from sqlalchemy import or_
+        stmt = stmt.where(or_(ClientErrorReport.trace_id == q, ClientErrorReport.error_summary.contains(q, autoescape=True)))
     if status_filter:
         stmt = stmt.where(ClientErrorReport.status == status_filter)
 
@@ -124,7 +133,7 @@ async def update_report_status(
     report_id: UUID,
     body: UpdateStatusPayload,
     session: DbSession,
-    _: User = Depends(admin_user),
+    user: User = Depends(admin_user),
 ):
     """Admin cập nhật tiến độ xử lý lỗi (investigating, resolved)."""
     report = await session.get(ClientErrorReport, report_id)
@@ -132,5 +141,14 @@ async def update_report_status(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy báo cáo lỗi.")
 
     report.status = body.status
+    audit(session, user, "telemetry.status", report.id, body.status)
     await session.commit()
     return {"status": "success", "report_id": str(report.id), "new_status": report.status}
+
+
+@telemetry_router.get("/api/v1/admin/telemetry/reports/{report_id}")
+async def get_report(report_id: UUID, session: DbSession, _: User = Depends(admin_user)):
+    report = await session.get(ClientErrorReport, report_id)
+    if not report:
+        raise HTTPException(404, "Không tìm thấy báo cáo lỗi.")
+    return report

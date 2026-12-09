@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import AdminPanel from './AdminPanel'
 import WalletView from './Wallet'
+import LibraryActions from './LibraryActions'
+import LicenseDevices from './LicenseDevices'
+import { loadLicenseDevices, type DeviceItem } from './licenseDeviceApi'
 import './account.css'
 
-type Session = { access_token: string; user: { email: string; full_name: string; role: string } }
+import { auth, refresh, type Session } from './session'
 type GoogleIdentity = {
   initialize: (options: { client_id: string; callback: (result: {credential: string}) => void }) => void
   renderButton: (element: HTMLElement, options: object) => void
@@ -33,14 +36,6 @@ type LicenseItem = {
   created_at: string
 }
 
-type DeviceItem = {
-  id: string
-  hwid: string
-  device_name: string
-  is_active: boolean
-  activated_at: string | null
-  last_seen_at: string | null
-}
 
 type OrderItem = {
   id: string
@@ -105,18 +100,6 @@ function loadScript(url: string) {
   return scripts.get(url)!
 }
 
-async function auth(path: string, body?: object) {
-  const response = await fetch('/api/v1/auth/' + path, { method: 'POST', credentials: 'include',
-    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
-  const data = await response.json()
-  if (!response.ok) throw Error(data.detail || 'Không thể kết nối tài khoản.')
-  return data
-}
-let refreshing: Promise<Session> | undefined
-function refresh() {
-  refreshing ??= auth('refresh').finally(() => { refreshing = undefined }) as Promise<Session>
-  return refreshing
-}
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
@@ -127,12 +110,17 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const [register, setRegister] = useState(false)
   const [message, setMessage] = useState('')
   const [activeTab, setActiveTab] = useState<'wallet' | 'licenses' | 'orders' | 'affiliate'>('wallet')
+  const [listLoading, setListLoading] = useState(false)
+  const [listError, setListError] = useState('')
+  const [listAttempt, setListAttempt] = useState(0)
+  const [visibleKeys, setVisibleKeys] = useState<Record<string, boolean>>({})
   const [licenses, setLicenses] = useState<LicenseItem[]>([])
   const [orders, setOrders] = useState<OrderItem[]>([])
   const [affiliateData, setAffiliateData] = useState<AffiliateDashboard | null>(null)
   const [copiedKey, setCopiedKey] = useState('')
   const [expandedLicId, setExpandedLicId] = useState<string | null>(null)
   const [licenseDevices, setLicenseDevices] = useState<Record<string, DeviceItem[]>>({})
+  const [deviceLoadErrors, setDeviceLoadErrors] = useState<Record<string, string>>({})
   const [loadingDevices, setLoadingDevices] = useState<string | null>(null)
   const [deactivatingId, setDeactivatingId] = useState<string | null>(null)
   const [deviceMsg, setDeviceMsg] = useState<{ licId: string; text: string; error?: boolean } | null>(null)
@@ -150,13 +138,6 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   // Xem trước UI nếu có param preview
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('preview') === 'wallet') {
-      setSession({
-        access_token: 'demo-token',
-        user: { email: 'khachhang@example.com', full_name: 'Nguyễn Văn A', role: 'customer' },
-      })
-      setLoading(false)
-    }
     if (params.get('tab') === 'licenses') setActiveTab('licenses')
     if (params.get('tab') === 'orders') setActiveTab('orders')
     if (params.get('tab') === 'affiliate') setActiveTab('affiliate')
@@ -171,36 +152,41 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     setMessage('')
     const target = new URLSearchParams(location.search).get('return_url')
     if (target) {
-      const url = new URL(target, location.origin)
-      if (url.origin === location.origin && url.pathname !== location.pathname) location.assign(url.href)
+      try {
+        const url = new URL(target, location.origin)
+        if (url.origin === location.origin && url.href !== location.href && !url.searchParams.has('return_url')) location.assign(url.href)
+      } catch {}
     }
   }
 
   useEffect(() => {
     let active = true
-    refresh().then(value => { if (active) setSession(value) }).catch(() => {}).finally(() => { if (active) setLoading(false) })
+    refresh().then(value => { if (active) accept(value) }).catch(() => {}).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
 
   useEffect(() => {
-    if (!session) return
-    if (activeTab === 'licenses') {
-      fetch('/api/v1/licenses/my-licenses', { headers: { Authorization: 'Bearer ' + session.access_token } })
-        .then(res => res.json())
-        .then(data => Array.isArray(data) && setLicenses(data))
-        .catch(() => {})
-    } else if (activeTab === 'orders') {
-      fetch('/api/v1/orders/my-orders', { headers: { Authorization: 'Bearer ' + session.access_token } })
-        .then(res => res.json())
-        .then(data => Array.isArray(data) && setOrders(data))
-        .catch(() => {})
-    } else if (activeTab === 'affiliate') {
-      fetch('/api/v1/affiliate/me', { headers: { Authorization: 'Bearer ' + session.access_token } })
-        .then(res => res.json())
-        .then(data => data && setAffiliateData(data))
-        .catch(() => {})
+    if (!session || activeTab === 'wallet' || admin) return
+    let active = true
+    setListLoading(true); setListError('')
+    const endpoint = activeTab === 'licenses' ? 'licenses/my-licenses' : activeTab === 'orders' ? 'orders/my-orders' : 'affiliate/me'
+    async function load() {
+      try {
+        const send = (access: string) => fetch('/api/v1/' + endpoint, { headers: { Authorization: 'Bearer ' + access } })
+        let res = await send(session!.access_token)
+        if (res.status === 401) res = await send((await refresh()).access_token)
+        const data = await res.json()
+        if (!res.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Chưa tải được dữ liệu tài khoản.')
+        if (!active) return
+        if (activeTab === 'licenses') setLicenses(data)
+        else if (activeTab === 'orders') setOrders(data)
+        else setAffiliateData(data)
+      } catch (e) { if (active) setListError((e as Error).message) }
+      finally { if (active) setListLoading(false) }
     }
-  }, [session, activeTab])
+    void load()
+    return () => { active = false }
+  }, [session, activeTab, listAttempt, admin])
 
   useEffect(() => {
     if (loading || session) return
@@ -246,18 +232,14 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   async function loadDevices(licId: string) {
     if (!session) return
     setLoadingDevices(licId)
+    setDeviceLoadErrors(previous => ({ ...previous, [licId]: '' }))
     try {
-      const res = await fetch(`/api/v1/licenses/${licId}/devices`, {
-        headers: { Authorization: 'Bearer ' + session.access_token },
-      })
-      const data = await res.json()
-      if (Array.isArray(data)) {
-        setLicenseDevices(prev => ({ ...prev, [licId]: data }))
-      }
-    } catch {
-      setDeviceMsg({ licId, text: 'Không thể tải danh sách thiết bị.', error: true })
+      const devices = await loadLicenseDevices(licId, session.access_token)
+      setLicenseDevices(previous => ({ ...previous, [licId]: devices }))
+    } catch (error) {
+      setDeviceLoadErrors(previous => ({ ...previous, [licId]: (error as Error).message }))
     } finally {
-      setLoadingDevices(null)
+      setLoadingDevices(previous => previous === licId ? null : previous)
     }
   }
 
@@ -460,7 +442,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 16px 0' }}>
                   Danh sách Giấy phép Bản quyền (Ed25519)
                 </h3>
-                {licenses.length > 0 ? (
+                {listLoading ? <p role="status">Đang tải thư viện…</p> : listError ? <p role="alert">{listError} <button onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : licenses.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {licenses.map(lic => (
                       <div key={lic.id} style={{ border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16, background: '#fafafa' }}>
@@ -475,8 +457,9 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#ffffff', border: '1px solid var(--color-ash)', padding: '8px 12px', borderRadius: 6, margin: '8px 0' }}>
                           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--color-electric-blue)', flex: 1 }}>
-                            {lic.license_key}
+                            {visibleKeys[lic.id] ? lic.license_key : '••••-••••-••••-' + lic.license_key.slice(-4)}
                           </span>
+                          <button type="button" className="btn-secondary" aria-pressed={!!visibleKeys[lic.id]} onClick={() => setVisibleKeys(keys => ({ ...keys, [lic.id]: !keys[lic.id] }))}>{visibleKeys[lic.id] ? 'Ẩn' : 'Hiện'}</button>
                           <button
                             type="button"
                             className="btn-secondary"
@@ -523,6 +506,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                           )}
                         </div>
 
+                        <LibraryActions license={lic} />
                         {upgradingLicId === lic.id && (
                           <div style={{ marginTop: 12, padding: 12, background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -601,86 +585,18 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                           </div>
                         )}
 
-                        {expandedLicId === lic.id && (
-                          <div style={{ marginTop: 12, padding: 12, background: '#ffffff', border: '1px solid var(--color-ash)', borderRadius: 8 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                              <h4 style={{ margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--color-midnight-ink)' }}>
-                                Thiết bị đang liên kết ({lic.active_devices_count}/{lic.max_devices})
-                              </h4>
-                              <button
-                                type="button"
-                                className="btn-secondary"
-                                style={{ fontSize: 11, padding: '2px 8px' }}
-                                onClick={() => loadDevices(lic.id)}
-                                disabled={loadingDevices === lic.id}
-                              >
-                                {loadingDevices === lic.id ? 'Đang làm mới…' : 'Làm mới'}
-                              </button>
-                            </div>
+                        {expandedLicId === lic.id && <LicenseDevices
+                          devices={licenseDevices[lic.id]}
+                          loading={loadingDevices === lic.id}
+                          error={deviceLoadErrors[lic.id]}
+                          notice={deviceMsg?.licId === lic.id ? deviceMsg : undefined}
+                          removingId={deactivatingId}
+                          activeCount={lic.active_devices_count}
+                          maxDevices={lic.max_devices}
+                          onRetry={() => loadDevices(lic.id)}
+                          onDeactivate={deviceId => deactivateDevice(lic.id, deviceId)}
+                        />}
 
-                            {deviceMsg?.licId === lic.id && (
-                              <div style={{ fontSize: 12, padding: '6px 10px', borderRadius: 4, marginBottom: 8, background: deviceMsg.error ? '#fef2f2' : '#f0fdf4', color: deviceMsg.error ? '#dc2626' : '#16a34a' }}>
-                                {deviceMsg.text}
-                              </div>
-                            )}
-
-                            {loadingDevices === lic.id && !licenseDevices[lic.id] ? (
-                              <div style={{ fontSize: 12, color: 'var(--color-fog)', textAlign: 'center', padding: '12px 0' }}>
-                                Đang tải danh sách thiết bị…
-                              </div>
-                            ) : (licenseDevices[lic.id] || []).length === 0 ? (
-                              <div style={{ fontSize: 12, color: 'var(--color-fog)', textAlign: 'center', padding: '12px 0' }}>
-                                Chưa có thiết bị nào kích hoạt bằng mã bản quyền này. Mở ứng dụng Desktop và nhập License Key để kích hoạt máy.
-                              </div>
-                            ) : (
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                {(licenseDevices[lic.id] || []).map(dev => (
-                                  <div
-                                    key={dev.id}
-                                    style={{
-                                      display: 'flex',
-                                      justifyContent: 'space-between',
-                                      alignItems: 'center',
-                                      padding: '8px 12px',
-                                      borderRadius: 6,
-                                      border: '1px solid var(--color-ash)',
-                                      background: dev.is_active ? '#fafafa' : '#f5f5f5',
-                                    }}
-                                  >
-                                    <div>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                        <strong style={{ fontSize: 13, color: dev.is_active ? 'var(--color-midnight-ink)' : 'var(--color-fog)' }}>
-                                          {dev.device_name || 'Thiết bị không tên'}
-                                        </strong>
-                                        <span className={`feature-pill ${dev.is_active ? 'mint' : 'tangerine'}`} style={{ fontSize: 10, padding: '1px 6px' }}>
-                                          {dev.is_active ? 'Online / Hoạt động' : 'Đã gỡ'}
-                                        </span>
-                                      </div>
-                                      <div style={{ fontSize: 11, color: 'var(--color-fog)', marginTop: 2, fontFamily: 'var(--font-mono)' }}>
-                                        HWID: {dev.hwid.slice(0, 16)}...
-                                      </div>
-                                      <div style={{ fontSize: 11, color: 'var(--color-fog)', marginTop: 2 }}>
-                                        Kích hoạt: {dev.activated_at ? new Date(dev.activated_at).toLocaleDateString('vi-VN') : '—'} · Lần cuối: {dev.last_seen_at ? new Date(dev.last_seen_at).toLocaleString('vi-VN') : '—'}
-                                      </div>
-                                    </div>
-
-                                    {dev.is_active && (
-                                      <button
-                                        type="button"
-                                        className="btn-secondary"
-                                        style={{ color: '#dc2626', fontSize: 11, padding: '4px 10px', borderColor: '#fca5a5' }}
-                                        disabled={deactivatingId === dev.id}
-                                        onClick={() => deactivateDevice(lic.id, dev.id)}
-                                      >
-                                        {deactivatingId === dev.id ? 'Đang gỡ…' : 'Gỡ máy này'}
-                                      </button>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
@@ -695,7 +611,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 16px 0' }}>
                   Lịch sử giao dịch mua hàng
                 </h3>
-                {orders.length > 0 ? (
+                {listLoading ? <p role="status">Đang tải đơn hàng…</p> : listError ? <p role="alert">{listError} <button onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : orders.length > 0 ? (
                   <div className="tx-table-wrap">
                     <table className="tx-table">
                       <thead>

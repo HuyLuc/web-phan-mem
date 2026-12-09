@@ -1,16 +1,14 @@
-import csv
-import io
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .admin_common import date_filter
 from .auth import admin_user
 from .db import get_session
 from .email_service import email_service
@@ -117,9 +115,9 @@ async def update_plan(plan_id: UUID, body: PlanFields, session: AsyncSession = D
     return await persist(session, await existing(session, ProductPlan, plan_id), body)
 
 
-@router.get("/settings")
-async def list_settings():
-    return await settings_service.all()
+@router.get("/settings", response_model=dict[str, Any])
+async def list_settings(session: AsyncSession = Depends(get_session)):
+    return await settings_service.read(session)
 
 
 @router.put("/settings/{key}")
@@ -162,47 +160,45 @@ async def manual_credit_webhook(
     user: User = Depends(admin_user),
     session: AsyncSession = Depends(get_session),
 ):
-    webhook_log = await session.get(WebhookLog, webhook_id)
+    from .admin_common import audit
+    from .bank_payload import received_amount
+    from .payment_lock import lock_bank_reference
+    webhook_log = await session.get(WebhookLog, webhook_id, with_for_update=True)
     if webhook_log is None:
         raise HTTPException(404, "Không tìm thấy nhật ký webhook.")
-
-    target_user = await session.scalar(select(User).where(User.email == body.user_email.lower()))
+    await lock_bank_reference(session, webhook_log.external_tx_ref)
+    if webhook_log.match_status != "UNMATCHED":
+        raise HTTPException(409, "Giao dịch không còn ở trạng thái chưa đối soát.")
+    amount = received_amount(webhook_log.raw_payload)
+    if amount is None or amount != body.amount_vnd:
+        raise HTTPException(400, "Số tiền phải khớp tiền vào thực nhận của giao dịch.")
+    duplicate = await session.scalar(select(WalletTransaction.id).where(
+        WalletTransaction.external_tx_ref.in_([webhook_log.external_tx_ref, f"MANUAL-{webhook_log.external_tx_ref}"])))
+    if duplicate:
+        raise HTTPException(409, "Giao dịch đã được cộng ví.")
+    target_user = await session.scalar(select(User).where(User.email == body.user_email.lower(), User.is_active.is_(True)))
     if target_user is None:
-        raise HTTPException(404, f"Không tìm thấy tài khoản với email {body.user_email}.")
-
-    wallet = await session.scalar(
-        select(Wallet).where(Wallet.user_id == target_user.id).with_for_update()
-    )
+        raise HTTPException(404, "Không tìm thấy tài khoản đang hoạt động.")
+    wallet = await session.scalar(select(Wallet).where(Wallet.user_id == target_user.id).with_for_update())
     if wallet is None:
         wallet = Wallet(user_id=target_user.id, balance_vnd=0)
         session.add(wallet)
         await session.flush()
-
-    balance_before = wallet.balance_vnd
-    balance_after = balance_before + body.amount_vnd
-    wallet.balance_vnd = balance_after
-
-    tx = WalletTransaction(
-        user_id=target_user.id,
-        tx_type=TransactionType.ADMIN_ADJUST.value,
-        amount_vnd=body.amount_vnd,
-        balance_before_vnd=balance_before,
-        balance_after_vnd=balance_after,
-        external_tx_ref=f"MANUAL-{webhook_log.external_tx_ref}",
-        tag="MANUAL_CREDIT",
-        performed_by=user.id,
-        admin_note=f"[Đối soát Webhook {webhook_id}] {body.admin_note}",
-    )
-    session.add(tx)
-    webhook_log.error_message = f"Đã xử lý thủ công bởi Admin {user.email}: {body.admin_note}"
-    await session.commit()
-
-    return {
-        "ok": True,
-        "user_email": target_user.email,
-        "amount_vnd": body.amount_vnd,
-        "new_balance_vnd": balance_after,
-    }
+    before = wallet.balance_vnd
+    wallet.balance_vnd += amount
+    session.add(WalletTransaction(user_id=target_user.id, tx_type=TransactionType.ADMIN_ADJUST.value,
+        amount_vnd=amount, balance_before_vnd=before, balance_after_vnd=wallet.balance_vnd,
+        reference_id=webhook_log.id, external_tx_ref=webhook_log.external_tx_ref,
+        tag="MANUAL_CREDIT", performed_by=user.id, admin_note=body.admin_note))
+    webhook_log.match_status = "MATCHED"
+    webhook_log.error_message = "Đã gán thủ công cho khách hàng."
+    audit(session, user, "webhook.manual_credit", webhook_log.id, body.admin_note)
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(409, "Giao dịch đã được cộng ví.") from None
+    return {"ok": True, "user_email": target_user.email, "amount_vnd": amount, "new_balance_vnd": wallet.balance_vnd}
 
 
 # =========================================================================
@@ -215,6 +211,8 @@ async def list_all_orders(
     session: AsyncSession = Depends(get_session),
     status: str | None = None,
     order_type: str | None = None,
+    from_date: datetime | None = None,
+    to_date: datetime | None = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ):
@@ -231,6 +229,7 @@ async def list_all_orders(
     if order_type:
         query = query.where(Order.order_type == order_type)
 
+    query = date_filter(query, Order.created_at, from_date, to_date)
     query = query.order_by(Order.created_at.desc()).offset(offset).limit(limit)
     records = await session.execute(query)
 
@@ -268,7 +267,7 @@ async def refund_order(
     3. Đánh dấu đơn hàng là REFUNDED kèm lý do và người thực hiện.
     4. Tự động thu hồi (REVOKE) License Key tương ứng và hủy kích hoạt các thiết bị đang active.
     """
-    order = await session.get(Order, order_id)
+    order = await session.get(Order, order_id, with_for_update=True)
     if not order:
         raise HTTPException(404, "Không tìm thấy đơn hàng.")
 
@@ -347,6 +346,7 @@ async def refund_order(
 @router.get("/reports/orders/export-csv")
 async def export_orders_csv(
     session: AsyncSession = Depends(get_session),
+    from_date: datetime | None = None, to_date: datetime | None = None,
 ):
     """Xuất toàn bộ danh sách đơn hàng ra định dạng file CSV."""
     query = (
@@ -356,43 +356,16 @@ async def export_orders_csv(
         .join(ProductPlan, Order.plan_id == ProductPlan.id)
         .order_by(Order.created_at.desc())
     )
-    records = await session.execute(query)
-
-    output = io.StringIO()
-    writer = csv.writer(output)
-    writer.writerow([
-        "Mã đơn hàng",
-        "Email khách hàng",
-        "Tên sản phẩm",
-        "Gói bản quyền",
-        "Loại đơn",
-        "Số tiền (VNĐ)",
-        "Trạng thái",
-        "Hình thức hoàn",
-        "Lý do hoàn",
-        "Thời gian tạo",
-    ])
-
-    for order, email, prod_name, plan_name in records.all():
-        writer.writerow([
-            order.order_code,
-            email,
-            prod_name,
-            plan_name,
-            order.order_type,
-            order.amount_vnd,
-            order.status,
-            order.refund_method or "",
-            order.refund_reason or "",
-            order.created_at.strftime("%Y-%m-%d %H:%M:%S") if order.created_at else "",
-        ])
-
-    csv_data = output.getvalue().encode("utf-8-sig")
-    return Response(
-        content=csv_data,
-        media_type="text/csv",
-        headers={"Content-Disposition": "attachment; filename=bao_cao_don_hang.csv"},
-    )
+    query = date_filter(query, Order.created_at, from_date, to_date)
+    from .csv_export import csv_response
+    def row_values(row):
+        order, email, product_name, plan_name = row
+        return [order.order_code, email, product_name, plan_name, order.order_type, order.amount_vnd,
+            order.status, order.refund_method or "", order.refund_reason or "",
+            order.created_at.isoformat() if order.created_at else ""]
+    return csv_response(query,
+        ["Mã đơn hàng", "Email khách hàng", "Tên sản phẩm", "Gói bản quyền", "Loại đơn", "Số tiền (VNĐ)", "Trạng thái", "Hình thức hoàn", "Lý do hoàn", "Thời gian tạo"],
+        row_values, "bao_cao_don_hang.csv")
 
 
 @router.get("/reports/revenue")
@@ -424,7 +397,7 @@ async def get_revenue_report(session: AsyncSession = Depends(get_session)):
     return {
         "completed_revenue_vnd": completed_revenue,
         "refunded_amount_vnd": refunded_amount,
-        "net_revenue_vnd": completed_revenue - refunded_amount,
+        "net_revenue_vnd": completed_revenue,
         "total_orders": total_orders,
         "completed_count": completed_count,
         "refunded_count": refunded_count,
@@ -433,38 +406,5 @@ async def get_revenue_report(session: AsyncSession = Depends(get_session)):
 
 @router.post("/cron/check-expiring-licenses")
 async def check_expiring_licenses(session: AsyncSession = Depends(get_session)):
-    """
-    Cronjob quét và gửi email nhắc nhở gia hạn trước 5 ngày và 1 ngày cho các License Key sắp hết hạn.
-    """
-    now = datetime.now(timezone.utc)
-    in_5_days = now + timedelta(days=5)
-    in_1_day = now + timedelta(days=1)
-
-    # Lấy các license ACTIVE có expires_at trong vòng 5 ngày tới
-    stmt = (
-        select(License, User.email, Product.name)
-        .join(User, License.user_id == User.id)
-        .join(Product, License.product_id == Product.id)
-        .where(
-            License.status == LicenseStatus.ACTIVE.value,
-            License.expires_at.is_not(None),
-            License.expires_at > now,
-            License.expires_at <= in_5_days,
-        )
-    )
-    results = await session.execute(stmt)
-
-    reminded_count = 0
-    for lic, user_email, prod_name in results.all():
-        days_left = max(1, (lic.expires_at - now).days)
-        if days_left in (1, 5):
-            await email_service.send_renewal_reminder(
-                to_email=user_email,
-                product_name=prod_name,
-                license_key=lic.license_key,
-                days_left=days_left,
-                expires_at=lic.expires_at,
-            )
-            reminded_count += 1
-
-    return {"ok": True, "reminded_count": reminded_count}
+    from .reminders import send_expiring_reminders
+    return await send_expiring_reminders(session, now=datetime.now(timezone.utc))

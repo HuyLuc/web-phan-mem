@@ -22,8 +22,24 @@ class Settings(BaseSettings):
     turnstile_secret_key: str | None = Field(default=None, repr=False)
     google_client_id: str | None = None
     bank_webhook_secret: str | None = Field(default=None, repr=False)
+    ed25519_private_key_hex: str | None = Field(default=None, repr=False)
     telegram_bot_token: str | None = Field(default=None, repr=False)
     telegram_chat_id: str | None = None
+    email_provider: Literal["disabled", "memory", "resend", "brevo", "smtp"] = "disabled"
+    email_from: str | None = None
+    email_from_name: str = "Cửa hàng phần mềm"
+    resend_api_key: str | None = Field(default=None, repr=False)
+    brevo_api_key: str | None = Field(default=None, repr=False)
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: str | None = Field(default=None, repr=False)
+    smtp_security: Literal["starttls", "ssl"] = "starttls"
+    r2_endpoint_url: AnyHttpUrl | None = None
+    r2_account_id: str | None = None
+    r2_access_key_id: str | None = Field(default=None, repr=False)
+    r2_secret_access_key: str | None = Field(default=None, repr=False)
+    r2_bucket_name: str | None = None
 
     @model_validator(mode="after")
     def check_auth_secrets(self):

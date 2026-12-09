@@ -1,28 +1,36 @@
 import base64
 import json
-import os
+from functools import lru_cache
 from typing import Any
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
+from fastapi import HTTPException
 
-# Đọc Private Key từ biến môi trường hoặc sinh ngẫu nhiên khi chạy
-_ENV_KEY = os.environ.get("ED25519_PRIVATE_KEY_HEX")
-if _ENV_KEY:
-    try:
-        _PRIVATE_KEY = ed25519.Ed25519PrivateKey.from_private_bytes(bytes.fromhex(_ENV_KEY))
-    except Exception:
-        _PRIVATE_KEY = ed25519.Ed25519PrivateKey.generate()
-else:
-    _PRIVATE_KEY = ed25519.Ed25519PrivateKey.generate()
+from .config import get_settings
 
-_PUBLIC_KEY = _PRIVATE_KEY.public_key()
+
+@lru_cache(maxsize=8)
+def _load_private_key(key_hex: str | None, app_env: str):
+    if key_hex:
+        try:
+            return ed25519.Ed25519PrivateKey.from_private_bytes(bytes.fromhex(key_hex))
+        except (ValueError, TypeError):
+            raise HTTPException(503, "Khóa ký bản quyền không hợp lệ.") from None
+    if app_env not in ("development", "test"):
+        raise HTTPException(503, "Chưa cấu hình khóa ký bản quyền.")
+    return ed25519.Ed25519PrivateKey.generate()
+
+
+def _private_key():
+    settings = get_settings()
+    return _load_private_key(settings.ed25519_private_key_hex, settings.app_env)
 
 
 def get_public_key_bytes() -> bytes:
     """Trả về raw 32 bytes của Public Key Ed25519."""
-    return _PUBLIC_KEY.public_bytes(
+    return _private_key().public_key().public_bytes(
         encoding=serialization.Encoding.Raw,
         format=serialization.PublicFormat.Raw,
     )
@@ -39,7 +47,7 @@ def sign_license_payload(payload: dict[str, Any]) -> str:
     Trả về chuỗi định dạng: <base64_payload>.<base64_signature>
     """
     payload_json = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    signature = _PRIVATE_KEY.sign(payload_json)
+    signature = _private_key().sign(payload_json)
 
     b64_payload = base64.urlsafe_b64encode(payload_json).decode("utf-8").rstrip("=")
     b64_signature = base64.urlsafe_b64encode(signature).decode("utf-8").rstrip("=")
@@ -66,7 +74,7 @@ def verify_license_payload(signed_token: str) -> dict[str, Any] | None:
         payload_bytes = base64.urlsafe_b64decode(pad(b64_payload))
         signature_bytes = base64.urlsafe_b64decode(pad(b64_signature))
 
-        _PUBLIC_KEY.verify(signature_bytes, payload_bytes)
+        _private_key().public_key().verify(signature_bytes, payload_bytes)
         return json.loads(payload_bytes.decode("utf-8"))
     except (InvalidSignature, Exception):
         return None

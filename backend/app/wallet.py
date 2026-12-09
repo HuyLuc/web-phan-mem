@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
 
 from .auth import current_user
 from .config import get_settings
@@ -17,6 +18,7 @@ from .db import get_session
 from .email_service import email_service
 from .enums import DepositStatus, MatchStatus, TransactionType
 from .models import DepositOrder, User, Wallet, WalletTransaction, WebhookLog
+from .payment_lock import lock_bank_reference
 from .settings_service import settings_service
 from .telegram_service import telegram_service
 
@@ -201,6 +203,8 @@ def verify_webhook_token(
 ):
     expected_secret = get_settings().bank_webhook_secret
     if not expected_secret:
+        if get_settings().app_env not in ("development", "test"):
+            raise HTTPException(503, "Chưa cấu hình xác thực webhook ngân hàng.")
         return
     token = ""
     if authorization and authorization.startswith("Bearer "):
@@ -222,6 +226,18 @@ async def receive_bank_webhook(
     except Exception:
         raise HTTPException(400, "Dữ liệu webhook không phải JSON hợp lệ.")
 
+    if not isinstance(data, dict):
+        raise HTTPException(422, "Webhook phải là một đối tượng JSON.")
+    transactions = data.get("transactions")
+    if transactions is not None and (
+        not isinstance(transactions, list) or not transactions
+        or not all(isinstance(item, dict) for item in transactions)
+    ):
+        raise HTTPException(422, "Danh sách giao dịch không hợp lệ.")
+    # Giao dịch chi không được cộng vào ví dù có cùng nội dung mã nạp.
+    if str(data.get("transferType", "in")).lower() != "in":
+        return {"status": "ignored", "message": "Bỏ qua giao dịch không phải tiền vào."}
+
     # Trích xuất mã giao dịch ngân hàng
     tx_id_raw = (
         data.get("id")
@@ -240,21 +256,41 @@ async def receive_bank_webhook(
     if not external_tx_ref:
         raise HTTPException(422, "Thiếu mã định danh giao dịch ngân hàng (id/ref).")
 
+    if len(external_tx_ref) > 150:
+        raise HTTPException(422, "Mã giao dịch ngân hàng quá dài.")
+    await lock_bank_reference(session, external_tx_ref)
+    try:
+        return await process_bank_transfer(session, data, external_tx_ref)
+    except IntegrityError:
+        # A manual assignment or another writer may win the UNIQUE race.
+        # Roll back the complete losing credit, including wallet/bonus/deposit mutations.
+        await session.rollback()
+        credited = await session.scalar(select(WalletTransaction.id).where(
+            WalletTransaction.external_tx_ref == external_tx_ref))
+        if not credited:
+            raise
+        return await record_duplicate(session, data, external_tx_ref)
+
+
+async def record_duplicate(session, data, external_tx_ref):
+    session.add(WebhookLog(provider="bank", external_tx_ref=external_tx_ref,
+        raw_payload=data, match_status=MatchStatus.DUPLICATE.value,
+        error_message="Giao dịch ngân hàng trùng lặp."))
+    await session.commit()
+    return {"status": "duplicate", "message": "Giao dịch đã được ghi nhận trước đó."}
+
+
+async def process_bank_transfer(session, data, external_tx_ref):
     # Kiểm tra Idempotency (Trùng lặp giao dịch)
     duplicate_tx = await session.scalar(
         select(WalletTransaction.id).where(WalletTransaction.external_tx_ref == external_tx_ref)
     )
-    if duplicate_tx:
-        log = WebhookLog(
-            provider="bank",
-            external_tx_ref=external_tx_ref,
-            raw_payload=data,
-            match_status=MatchStatus.DUPLICATE.value,
-            error_message="Giao dịch trùng lặp đã được xử lý trước đó.",
-        )
-        session.add(log)
-        await session.commit()
-        return {"status": "duplicate", "message": "Giao dịch đã được ghi nhận trước đó."}
+    unmatched = await session.scalar(select(WebhookLog.id).where(
+        WebhookLog.external_tx_ref == external_tx_ref,
+        WebhookLog.match_status == MatchStatus.UNMATCHED.value,
+    ).limit(1))
+    if duplicate_tx or unmatched:
+        return await record_duplicate(session, data, external_tx_ref)
 
     # Trích xuất số tiền thực nhận
     amount_raw = (
@@ -264,10 +300,8 @@ async def receive_bank_webhook(
         or (data.get("transactions") and data["transactions"][0].get("amount"))
         or 0
     )
-    try:
-        actual_amount = int(amount_raw)
-    except (ValueError, TypeError):
-        actual_amount = 0
+    from .bank_payload import received_amount
+    actual_amount = received_amount(data) or 0
 
     if actual_amount <= 0:
         log = WebhookLog(
@@ -290,7 +324,10 @@ async def receive_bank_webhook(
         or (data.get("transactions") and data["transactions"][0].get("description"))
         or ""
     )
-    match = re.search(r"\bNAP[2-9A-HJ-NP-Z]{4,10}\b", str(description), re.IGNORECASE)
+    settings = await settings_service.read(session)
+    prefix = settings.get("deposit_code_prefix") or "NAP"
+    # Giữ nhận diện NAP cũ khi quản trị viên thay đổi tiền tố.
+    match = re.search(r"\b(?:" + re.escape(prefix) + r"|NAP)[2-9A-HJ-NP-Z]{4,10}\b", str(description), re.IGNORECASE)
     if not match:
         log = WebhookLog(
             provider="bank",
@@ -312,7 +349,7 @@ async def receive_bank_webhook(
         return {"status": "unmatched", "message": "Không tìm thấy mã nạp tiền trong nội dung."}
 
     deposit_code = match.group(0).upper()
-    order = await session.scalar(select(DepositOrder).where(DepositOrder.deposit_code == deposit_code))
+    order = await session.scalar(select(DepositOrder).where(DepositOrder.deposit_code == deposit_code).with_for_update())
     if not order:
         log = WebhookLog(
             provider="bank",

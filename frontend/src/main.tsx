@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import Markdown from 'react-markdown'
 import { money, useApi, type Product, type ProductDetail, type PublicConfig } from './catalog'
 import Account, { Admin } from './Account'
+import { refresh } from './session'
+import Checkout from './Checkout'
 import './style.css'
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'
@@ -164,7 +166,7 @@ function ProductCard({ product }: { product: Product }) {
             <span className="feature-check">✓</span> Kích hoạt tức thì qua tài khoản
           </div>
           <div className="product-feature-item">
-            <span className="feature-check">✓</span> Chữ ký Ed25519 chống thu hồi
+            <span className="feature-check">✓</span> Xác thực chữ ký Ed25519
           </div>
         </div>
       </div>
@@ -187,6 +189,7 @@ function ProductCard({ product }: { product: Product }) {
 function Catalog() {
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(0)
+  const [search, setSearch] = useState('')
   const size = 12
   const params = new URLSearchParams({ offset: String(page * size), limit: String(size + 1) })
   if (filter !== 'all') params.set('is_free', String(filter === 'free'))
@@ -204,7 +207,7 @@ function Catalog() {
             </div>
             <div className="search-input-wrapper">
               <span className="search-icon">🔍</span>
-              <input type="text" className="search-input" placeholder="Tìm tên phần mềm, công cụ..." aria-label="Tìm kiếm phần mềm" />
+              <input type="text" className="search-input" placeholder="Lọc tên trên trang này..." aria-label="Lọc phần mềm trên trang hiện tại" value={search} onChange={e => setSearch(e.target.value)} />
             </div>
           </div>
 
@@ -217,6 +220,7 @@ function Catalog() {
               <button
                 key={key}
                 className={`category-pill ${filter === key ? 'active' : ''}`}
+                aria-pressed={filter === key}
                 onClick={() => {
                   setFilter(key)
                   setPage(0)
@@ -236,8 +240,9 @@ function Catalog() {
           </div>
         ) : (
           <>
+            {!result.value.slice(0, size).some(item => (item.name + ' ' + item.short_description).toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi'))) && <p role="status">Không có phần mềm phù hợp trên trang này.</p>}
             <div className="product-grid">
-              {result.value.slice(0, size).map(item => (
+              {result.value.slice(0, size).filter(item => (item.name + ' ' + item.short_description).toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi'))).map(item => (
                 <ProductCard key={item.id} product={item} />
               ))}
             </div>
@@ -259,11 +264,10 @@ function Catalog() {
 
 function ProductDetailView({ slug }: { slug: string }) {
   const { result, retry } = useApi<ProductDetail>('products/' + encodeURIComponent(slug))
-  const [selectedPlanId, setSelectedPlanId] = useState<string>('')
-  const [busy, setBusy] = useState(false)
+  const [selectedPlanId, setSelectedPlanId] = useState<string>(() => new URLSearchParams(location.search).get('plan') || '')
   const [errorMsg, setErrorMsg] = useState('')
-  const [successKey, setSuccessKey] = useState('')
   const [downloadingPlatform, setDownloadingPlatform] = useState<string | null>(null)
+  const [downloadInfo, setDownloadInfo] = useState<{ url: string; sha: string; version: string } | null>(null)
   const [couponCode, setCouponCode] = useState('')
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null)
   const [couponDiscount, setCouponDiscount] = useState(0)
@@ -272,15 +276,19 @@ function ProductDetailView({ slug }: { slug: string }) {
 
   async function handleDownload(platform: 'windows' | 'macos' | 'linux') {
     setDownloadingPlatform(platform)
+    setDownloadInfo(null)
+    setErrorMsg('')
     try {
-      const res = await fetch(`/api/v1/products/${encodeURIComponent(slug)}/downloads/${platform}`)
+      let access = ''
+      try { access = (await refresh()).access_token } catch {}
+      const res = await fetch(`/api/v1/products/${encodeURIComponent(slug)}/downloads/${platform}`, { headers: access ? { Authorization: 'Bearer ' + access } : {} })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Chưa có bản cài đặt cho hệ điều hành này.')
       if (data.download_url) {
-        window.open(data.download_url, '_blank')
+        setDownloadInfo({ url: data.download_url, sha: data.sha256_hash, version: data.version })
       }
     } catch (e) {
-      alert((e as Error).message)
+      setErrorMsg((e as Error).message)
     } finally {
       setDownloadingPlatform(null)
     }
@@ -340,44 +348,6 @@ function ProductDetailView({ slug }: { slug: string }) {
     setCouponMsg(null)
   }
 
-  async function handleOrder() {
-    setBusy(true)
-    setErrorMsg('')
-    setSuccessKey('')
-    try {
-      const targetPlanId = activePlan ? activePlan.id : p.plans[0]?.id
-      const res = await fetch('/api/v1/orders/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          plan_id: targetPlanId,
-          order_type: 'NEW',
-          coupon_code: appliedCoupon || undefined,
-        }),
-      })
-      const data = await res.json()
-      if (!res.ok) {
-        if (res.status === 401) {
-          throw new Error('Vui lòng đăng nhập để thanh toán bản quyền phần mềm.')
-        }
-        if (res.status === 402 && typeof data.detail === 'object') {
-          const needed = data.detail.needed_amount_vnd
-          throw new Error(`Số dư ví không đủ (cần nạp thêm ${money.format(needed)}). Hãy vào mục Ví & Nạp tiền để nạp qua VietQR.`)
-        }
-        throw new Error(typeof data.detail === 'string' ? data.detail : 'Không thể khởi tạo đơn hàng.')
-      }
-      if (data.license_key) {
-        setSuccessKey(data.license_key)
-      } else {
-        alert('Tạo đơn hàng thành công! Mã đơn: ' + data.order_code)
-      }
-    } catch (e) {
-      setErrorMsg((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <div className="detail-view">
@@ -413,8 +383,8 @@ function ProductDetailView({ slug }: { slug: string }) {
             <h2 className="detail-section-title">Hướng dẫn cài đặt & Kích hoạt</h2>
             <ol style={{ paddingLeft: 20, color: 'var(--color-steel)', lineHeight: 1.8 }}>
               <li>Tải tệp cài đặt phù hợp với hệ điều hành của bạn (.dmg, .exe hoặc .AppImage).</li>
-              <li>Mở ứng dụng, vào mục <strong>Trợ giúp &gt; Kích hoạt bản quyền</strong>.</li>
-              <li>Nhập chuỗi License Key được cấp phát từ tài khoản của bạn để mở khóa toàn bộ tính năng.</li>
+              {!p.is_free && <li>Mở ứng dụng, vào mục <strong>Trợ giúp &gt; Kích hoạt bản quyền</strong>.</li>}
+              {!p.is_free && <li>Nhập chuỗi License Key được cấp phát từ tài khoản của bạn để mở khóa toàn bộ tính năng.</li>}
             </ol>
           </div>
 
@@ -454,7 +424,7 @@ function ProductDetailView({ slug }: { slug: string }) {
                     <div
                       key={plan.id}
                       className={`plan-item ${isCur ? 'selected' : ''}`}
-                      onClick={() => setSelectedPlanId(plan.id)}
+                      onClick={() => { setSelectedPlanId(plan.id); handleRemoveCoupon() }}
                     >
                       <div>
                         <div className="plan-name">{plan.name}</div>
@@ -558,32 +528,11 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             )}
 
-            <button
-              className="btn-primary"
-              style={{ width: '100%', justifyContent: 'center', padding: '10px 0', fontSize: 14 }}
-              disabled={busy}
-              onClick={handleOrder}
-            >
-              {busy ? 'Đang xử lý…' : p.is_free ? 'Tải phần mềm ngay' : 'Thanh toán & Nhận mã key →'}
-            </button>
+            {!p.is_free && activePlan && <Checkout plan={activePlan} productName={p.name} couponCode={appliedCoupon || undefined} discount={couponDiscount} returnUrl={detailLink(p.slug) + '?plan=' + activePlan.id} />}
+            {!p.is_free && !activePlan && <p role="status">Chưa có gói giá đang bán.</p>}
 
-            {successKey && (
-              <div className="license-key-box">
-                <span style={{ fontSize: 12, color: 'var(--color-fog)' }}>Mã kích hoạt của bạn:</span>
-                <div className="license-key-code">{successKey}</div>
-                <button
-                  className="btn-secondary"
-                  style={{ fontSize: 11, padding: '4px 10px' }}
-                  onClick={() => {
-                    navigator.clipboard.writeText(successKey)
-                    alert('Đã sao chép License Key vào Clipboard!')
-                  }}
-                >
-                  Sao chép mã
-                </button>
-              </div>
-            )}
 
+            {downloadInfo && <div role="status" style={{ overflowWrap: 'anywhere' }}><a className="btn-primary" href={downloadInfo.url} rel="noreferrer">Tải phiên bản {downloadInfo.version}</a><p>SHA-256: <code>{downloadInfo.sha}</code></p></div>}
             <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-ash)' }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-midnight-ink)', marginBottom: 8 }}>
                 Tải bản cài đặt chính thức:

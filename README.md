@@ -14,7 +14,7 @@ python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
 .\.venv\Scripts\python -m alembic upgrade head
 .\.venv\Scripts\python -m app.cli seed-catalog
-.\.venv\Scripts\python -m uvicorn app.main:app --reload
+.\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8001
 ```
 
 Mở terminal thứ hai tại thư mục dự án.
@@ -25,7 +25,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Mở [cửa hàng](http://localhost:5173) hoặc [tài liệu API phát triển](http://127.0.0.1:8000/docs). Ba ứng dụng do lệnh seed tạo là dữ liệu minh họa. Bạn có thể bỏ qua bước seed để dùng danh mục trống.
+Mở [cửa hàng](http://localhost:5173) hoặc [tài liệu API phát triển](http://127.0.0.1:8001/docs). Ba ứng dụng do lệnh seed tạo là dữ liệu minh họa. Bạn có thể bỏ qua bước seed để dùng danh mục trống.
 
 ## Tài khoản quản trị
 
@@ -43,4 +43,26 @@ Mở [cửa hàng](http://localhost:5173) hoặc [tài liệu API phát triển]
 
 ## Tiến độ
 
-Nền tảng gồm migration, mô hình dữ liệu, cấu hình động và log JSON có mã truy vết. Luồng tài khoản, quản trị danh mục và storefront là phần đầu của Phase 1. Lộ trình tiếp tục với phân phối bộ cài, ví VietQR, checkout, gia hạn, hoàn tiền và cấp license Tauri. Đối chiếu tiêu chí nghiệm thu từng giai đoạn trong [lộ trình triển khai](11_lo_trinh_trien_khai_theo_phase.md).
+Mã nguồn đã có các luồng thuộc Phase 0–6: tài khoản/danh mục, ví/webhook, mua/gia hạn/hoàn tiền, license Ed25519, coupon/nâng cấp/affiliate và khung triển khai. Có mã nguồn chưa đồng nghĩa đã đạt tiêu chí nghiệm thu từng phase.
+
+Đợt hoàn thiện ngày 08/12/2026 đã sửa checkout/gia hạn, webhook, khóa ký license và nạp bù; bổ sung adapter email Resend/Brevo/SMTP, URL R2 ký S3, upload file từ admin, quản trị license/đối soát/telemetry và ba báo cáo CSV. Nhắc hạn có trạng thái bền vững, claim/retry và CLI. Backup/restore mã hóa xác thực và retention 30 bản đã có mã và kiểm thử dữ liệu tạm.
+
+Tauri là module mẫu tái sử dụng đúng tài liệu 11, gồm core Rust, UI và mã đăng ký vào host; core đã compile/test, mã lệnh Tauri chưa compile cùng host. Không tạo ứng dụng desktop độc lập trong đợt này. Updater/log/restart và gói cài đặt ký cần kiểm trong host thực.
+
+Chưa xác minh PostgreSQL đồng thời, gửi email/R2/CORS thật, backup/restore PostgreSQL thật, OAuth/Turnstile, ngân hàng, Telegram và môi trường production. Lịch vận hành được hướng dẫn, chưa cài trên máy này. Chính sách đảo hoa hồng khi hoàn tiền chờ chủ sản phẩm quyết định; chưa sửa số dư theo chính sách mới. Chưa nghiệm thu Go-Live.
+
+Xem [báo cáo kiểm tra tích hợp](INTEGRATION-REVIEW-2026-12-08.md), [hướng dẫn vận hành](deploy/OPERATIONS.md) và [tiêu chí nghiệm thu từng phase](11_lo_trinh_trien_khai_theo_phase.md).
+
+## Kiểm tra local
+
+```powershell
+cd backend
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python -m pytest -q
+cd ..
+.\backend\.venv\Scripts\python -m unittest discover -s scripts -p test_backup_postgres_r2.py -v
+cd frontend
+npm.cmd run build
+```
+
+Các test dùng cơ sở dữ liệu tạm và dịch vụ giả lập. Chúng không xác nhận thanh toán, email, lưu trữ R2 hoặc khóa dòng PostgreSQL thật. Launcher `.\start-local.ps1 -CheckOnly` kiểm điều kiện trước khi chạy; frontend dev proxy API đến cổng backend 8001. Khi chạy uvicorn thủ công để dùng frontend dev, thêm `--port 8001`.

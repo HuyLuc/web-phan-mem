@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export type Transaction = {
   id: string
@@ -34,11 +34,20 @@ export type DepositOrder = {
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function WalletView({ token, renew }: { token: string; renew: () => Promise<string> }) {
+  const modal = useRef<HTMLDivElement>(null)
   const [wallet, setWallet] = useState<WalletData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [showDeposit, setShowDeposit] = useState(false)
-  const [amount, setAmount] = useState(50000)
+  const [showDeposit, setShowDeposit] = useState(() => new URLSearchParams(location.search).has('return_checkout'))
+  const [minDeposit, setMinDeposit] = useState(10000)
+  const [now, setNow] = useState(Date.now())
+  const checkoutTarget = new URLSearchParams(location.search).get('return_checkout')
+  let checkoutUrl = ''
+  try {
+    const url = new URL(checkoutTarget || '', location.origin)
+    if (checkoutTarget && url.origin === location.origin) checkoutUrl = url.pathname + url.search
+  } catch {}
+  const [amount, setAmount] = useState(() => Math.max(10000, Number(new URLSearchParams(location.search).get('amount')) || 50000))
   const [activeDeposit, setActiveDeposit] = useState<DepositOrder | null>(null)
   const [busy, setBusy] = useState(false)
   const [copiedKey, setCopiedKey] = useState('')
@@ -48,6 +57,9 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
     fetch('/api/v1/public/config')
       .then(r => r.json())
       .then(c => {
+        const minimum = Number(c.min_deposit_vnd) || 10000
+        setMinDeposit(minimum)
+        setAmount(value => Math.max(value, minimum))
         if (c.deposit_promo_enabled) {
           setPromoConfig({
             enabled: c.deposit_promo_enabled,
@@ -60,28 +72,28 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
       .catch(() => {})
   }, [])
 
-  // Hỗ trợ preview modal cho chụp ảnh/test
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('preview_qr') === '1') {
-      setShowDeposit(true)
-      setActiveDeposit({
-        id: 'demo-order-id',
-        deposit_code: 'NAP998877',
-        expected_amount_vnd: 50000,
-        actual_amount_vnd: null,
-        status: 'PENDING',
-        expires_at: new Date(Date.now() + 900000).toISOString(),
-        paid_at: null,
-        qr_url: 'https://img.vietqr.io/image/970422-0987654321-compact2.png?amount=50000&addInfo=NAP998877&accountName=KHO%20PHAN%20MEM%20DESKTOP',
-        bank_info: {
-          bank_id: 'MBBANK (Quân Đội)',
-          account_no: '0987654321',
-          account_name: 'KHO PHAN MEM DESKTOP',
-        },
-      })
+    if (!activeDeposit || activeDeposit.status !== 'PENDING') return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [activeDeposit])
+  const remaining = activeDeposit ? Math.max(0, Math.ceil((Date.parse(activeDeposit.expires_at) - now) / 1000)) : 0
+
+  useEffect(() => {
+    if (!showDeposit) return
+    const previous = document.activeElement as HTMLElement | null
+    const focusable = () => Array.from(modal.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href]') || [])
+    focusable()[0]?.focus()
+    const keydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setShowDeposit(false); return }
+      if (event.key !== 'Tab') return
+      const items = focusable(), first = items[0], last = items[items.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
     }
-  }, [])
+    document.addEventListener('keydown', keydown)
+    return () => { document.removeEventListener('keydown', keydown); previous?.focus() }
+  }, [showDeposit])
 
   async function api(path: string, method = 'GET', data?: object) {
     const send = (access: string) =>
@@ -124,6 +136,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
         if (order.status !== 'PENDING') {
           setActiveDeposit(order)
           await loadWallet()
+          if (checkoutUrl && ['PAID', 'PAID_MISMATCH'].includes(order.status)) location.assign(checkoutUrl)
         }
       } catch {
         // bỏ qua lỗi polling
@@ -134,6 +147,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
   async function handleCreateDeposit(e: React.FormEvent) {
     e.preventDefault()
+    if (!Number.isSafeInteger(amount) || amount < minDeposit) { setError('Số tiền nạp tối thiểu là ' + money.format(minDeposit)); return }
     setBusy(true)
     setError('')
     try {
@@ -146,10 +160,23 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
     }
   }
 
-  function copy(text: string, key: string) {
-    navigator.clipboard.writeText(text)
-    setCopiedKey(key)
-    setTimeout(() => setCopiedKey(''), 2000)
+  async function copy(text: string, key: string) {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedKey(key)
+      setTimeout(() => setCopiedKey(''), 2000)
+    } catch { setError('Không thể sao chép. Vui lòng chọn và chép nội dung thủ công.') }
+  }
+  async function saveQr() {
+    if (!activeDeposit) return
+    try {
+      const response = await fetch(activeDeposit.qr_url)
+      if (!response.ok) throw Error()
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url; link.download = activeDeposit.deposit_code + '.png'; link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch { setError('Không lưu được ảnh tự động. Hãy nhấn giữ ảnh QR để lưu trên điện thoại.') }
   }
 
   return (
@@ -170,7 +197,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
           <div>
             <div className="balance-title">Số dư khả dụng</div>
             <div className="balance-amount">
-              {wallet ? money.format(wallet.balance_vnd) : '0 ₫'}
+              {wallet ? money.format(wallet.balance_vnd) : loading ? 'Đang tải…' : 'Chưa xác định'}
             </div>
           </div>
           <button
@@ -188,7 +215,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
           <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 12px 0' }}>
             Lịch sử biến động số dư
           </h3>
-          {wallet && wallet.transactions.length > 0 ? (
+          {loading ? <p role="status">Đang tải giao dịch…</p> : !wallet ? <button className="btn-secondary" onClick={loadWallet}>Thử tải lại ví</button> : wallet.transactions.length > 0 ? (
             <div className="tx-table-wrap">
               <table className="tx-table">
                 <thead>
@@ -232,7 +259,8 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
       {/* Dub VietQR Modal */}
       {showDeposit && (
         <div className="qr-modal-backdrop">
-          <div className="qr-modal-container">
+          <div ref={modal} className="qr-modal-container" role="dialog" aria-modal="true" aria-label="Nạp tiền qua VietQR">
+            {error && <p role="alert">{error}</p>}
             <div className="qr-modal-head">
               <h3 className="qr-modal-title">Nạp tiền vào ví qua VietQR</h3>
               <button
@@ -261,7 +289,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                   Chọn nhanh hạn mức nạp tiền tự động:
                 </p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {[20000, 50000, 100000, 200000, 500000].map((val) => (
+                  {[20000, 50000, 100000, 200000, 500000].filter(val => val >= minDeposit).map((val) => (
                     <button
                       type="button"
                       key={val}
@@ -278,8 +306,8 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                   </label>
                   <input
                     type="number"
-                    min="10000"
-                    step="1000"
+                    min={minDeposit}
+                    step="1"
                     value={amount}
                     onChange={(e) => setAmount(Number(e.target.value))}
                     required
@@ -297,7 +325,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
               </form>
             ) : (
               <div style={{ textAlign: 'center' }}>
-                {activeDeposit.status === 'PENDING' ? (
+                {activeDeposit.status === 'PENDING' && remaining > 0 ? (
                   <>
                     <p style={{ fontSize: 13, color: 'var(--color-steel)', margin: '0 0 12px' }}>
                       Quét mã QR dưới đây bằng bất kỳ ứng dụng ngân hàng nào
@@ -311,6 +339,8 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                         />
                       </div>
                     )}
+                    <p role="status">Mã QR còn {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</p>
+                    <button className="btn-secondary" onClick={saveQr}>Lưu ảnh mã QR</button>
                     <div className="vietqr-details-list">
                       <div className="vietqr-detail-row">
                         <span className="vietqr-detail-label">Ngân hàng:</span>
@@ -363,17 +393,17 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
                     <div className="qr-status-pill">
                       <span className="pulse-dot"></span>
-                      <span>Đang chờ chuyển khoản (tự động cộng ví trong 2s)</span>
+                      <span>Đang chờ chuyển khoản, tự động kiểm tra trạng thái</span>
                     </div>
                   </>
-                ) : (
+                ) : ['PAID', 'PAID_MISMATCH'].includes(activeDeposit.status) ? (
                   <div style={{ padding: '24px 0' }}>
                     <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
                     <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-mint-text)', margin: '0 0 8px 0' }}>
-                      Nạp tiền thành công!
+                      {activeDeposit.status === 'PAID_MISMATCH' ? 'Đã nhận số tiền khác với lệnh nạp' : 'Nạp tiền thành công!'}
                     </h4>
                     <p style={{ fontSize: 13, color: 'var(--color-fog)', margin: '0 0 16px 0' }}>
-                      Đã cộng +{money.format(activeDeposit.actual_amount_vnd || activeDeposit.expected_amount_vnd)} vào ví của bạn.
+                      Đã cộng +{money.format(activeDeposit.actual_amount_vnd ?? activeDeposit.expected_amount_vnd)} vào ví của bạn.
                     </p>
                     <button
                       className="btn-primary"
@@ -385,7 +415,8 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                       Đóng cửa sổ
                     </button>
                   </div>
-                )}
+                ) : <div role="status"><p>{activeDeposit.status === 'EXPIRED' || remaining === 0 ? 'Mã QR đã hết hạn. Chưa có xác nhận tiền vào ví.' : 'Lệnh nạp chưa được thanh toán: ' + activeDeposit.status}</p><button className="btn-secondary" onClick={() => setActiveDeposit(null)}>Tạo lệnh nạp mới</button></div>}
+                <p>Đã chuyển nhưng sau 2 phút chưa thấy tiền? <a href="/tai-lieu">Liên hệ hỗ trợ</a> kèm mã {activeDeposit.deposit_code} và biên lai.</p>
               </div>
             )}
           </div>

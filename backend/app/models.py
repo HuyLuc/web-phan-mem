@@ -58,7 +58,7 @@ def allowed(column: str, values: type[StrEnum]) -> sa.CheckConstraint:
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (allowed("role", Role),)
+    __table_args__ = (allowed("role", Role), sa.UniqueConstraint("referral_code"))
 
     id: Mapped[PrimaryId]
     email: Mapped[str] = mapped_column(sa.String(255), unique=True)
@@ -67,7 +67,7 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(sa.String(150))
     role: Mapped[str] = mapped_column(sa.String(20), server_default=Role.CUSTOMER.value)
     is_active: Mapped[bool] = mapped_column(server_default=sa.true())
-    referral_code: Mapped[str | None] = mapped_column(sa.String(32), unique=True, index=True, nullable=True)
+    referral_code: Mapped[str | None] = mapped_column(sa.String(32), index=True, nullable=True)
     referred_by_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"), nullable=True)
     created_at: Mapped[CreatedAt]
 
@@ -137,6 +137,7 @@ class Release(Base):
     changelog_md: Mapped[str] = mapped_column(sa.Text)
     is_published: Mapped[bool] = mapped_column(server_default=sa.false())
     published_at: Mapped[Timestamp | None]
+    created_at: Mapped[CreatedAt]
 
 
 class ReleaseAsset(Base):
@@ -155,6 +156,7 @@ class ReleaseAsset(Base):
     file_size_bytes: Mapped[int] = mapped_column(sa.BigInteger)
     sha256_hash: Mapped[str] = mapped_column(sa.String(64))
     tauri_signature: Mapped[str | None] = mapped_column(sa.Text)
+    created_at: Mapped[CreatedAt]
 
 
 class Wallet(Base):
@@ -242,6 +244,7 @@ class License(Base):
 class Coupon(Base):
     __tablename__ = "coupons"
     __table_args__ = (
+        sa.UniqueConstraint("code"),
         allowed("discount_type", DiscountType),
         sa.CheckConstraint("discount_value > 0", name="positive_discount_value"),
         sa.CheckConstraint("max_uses >= 0", name="nonnegative_max_uses"),
@@ -250,7 +253,7 @@ class Coupon(Base):
     )
 
     id: Mapped[PrimaryId]
-    code: Mapped[str] = mapped_column(sa.String(50), unique=True, index=True)
+    code: Mapped[str] = mapped_column(sa.String(50), index=True)
     discount_type: Mapped[str] = mapped_column(sa.String(20))
     discount_value: Mapped[int] = mapped_column(sa.BigInteger)
     max_discount_vnd: Mapped[int | None] = mapped_column(sa.BigInteger, nullable=True)
@@ -364,5 +367,36 @@ class ReferralCommission(Base):
     commission_rate_percent: Mapped[int] = mapped_column(sa.Integer, nullable=False)
     commission_amount_vnd: Mapped[Money] = mapped_column(sa.BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(sa.String(20), default="PAID", server_default="PAID")
+    created_at: Mapped[CreatedAt]
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    id: Mapped[PrimaryId]
+    actor_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    action: Mapped[str] = mapped_column(sa.String(64))
+    target_id: Mapped[UUID] = mapped_column(index=True)
+    note: Mapped[str] = mapped_column(sa.Text)
+    created_at: Mapped[CreatedAt]
+
+
+class LicenseReminder(Base):
+    __tablename__ = "license_reminders"
+    __table_args__ = (
+        sa.UniqueConstraint("license_id", "expires_at", "days_before"),
+        sa.CheckConstraint("days_before > 0", name="positive_days_before"),
+        sa.CheckConstraint("attempts >= 0", name="nonnegative_attempts"),
+        sa.CheckConstraint("status IN ('sending', 'failed', 'sent')", name="status_values"),
+    )
+    id: Mapped[PrimaryId]
+    license_id: Mapped[UUID] = mapped_column(sa.ForeignKey("licenses.id"), index=True)
+    expires_at: Mapped[Timestamp]
+    days_before: Mapped[int]
+    status: Mapped[str] = mapped_column(sa.String(20))
+    attempts: Mapped[int] = mapped_column(default=0, server_default="0")
+    claim_token: Mapped[UUID | None]
+    lease_until: Mapped[Timestamp | None]
+    sent_at: Mapped[Timestamp | None]
+    last_error: Mapped[str | None] = mapped_column(sa.String(100))
     created_at: Mapped[CreatedAt]
 

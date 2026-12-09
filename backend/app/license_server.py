@@ -12,6 +12,7 @@ from .db import get_session
 from .enums import LicenseStatus
 from .license_crypto import get_public_key_hex, sign_license_payload
 from .models import License, LicenseActivation, Product, ProductPlan, User
+from .settings_service import settings_service
 
 license_server_router = APIRouter(prefix="/api/v1/licenses", tags=["license-server"])
 DbSession = Annotated[AsyncSession, Depends(get_session)]
@@ -76,7 +77,7 @@ async def activate_license(
 
     # 1. Tìm và kiểm tra License
     license_obj = await session.scalar(
-        select(License).where(License.license_key == body.license_key.strip())
+        select(License).where(License.license_key == body.license_key.strip()).with_for_update()
     )
     if not license_obj:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Mã License Key không tồn tại trên hệ thống.")
@@ -135,10 +136,10 @@ async def activate_license(
         )
         session.add(new_activation)
 
-    await session.commit()
-
     # 3. Ký chứng chỉ Ed25519 (Signed License Token)
-    offline_grace = now + timedelta(days=7)
+    settings = await settings_service.read(session)
+    grace_days = settings.get("offline_grace_days", 7)
+    offline_grace = now + timedelta(days=grace_days)
     payload = {
         "license_key": license_obj.license_key,
         "product_slug": product.slug if product else "",
@@ -150,12 +151,13 @@ async def activate_license(
         "offline_grace_until": int(offline_grace.timestamp()),
     }
     signed_token = sign_license_payload(payload)
+    await session.commit()
 
     return {
         "status": "active",
         "signed_token": signed_token,
         "payload": payload,
-        "offline_grace_days": 7,
+        "offline_grace_days": grace_days,
     }
 
 
@@ -201,13 +203,12 @@ async def validate_heartbeat(
     activation.last_seen_at = now
     if body.app_version:
         activation.app_version = body.app_version
-    await session.commit()
-
     product = await session.get(Product, license_obj.product_id)
     plan = await session.get(ProductPlan, license_obj.plan_id)
 
     # Ký chứng chỉ mới được gia hạn offline_grace_until
-    offline_grace = now + timedelta(days=7)
+    settings = await settings_service.read(session)
+    offline_grace = now + timedelta(days=settings.get("offline_grace_days", 7))
     payload = {
         "license_key": license_obj.license_key,
         "product_slug": product.slug if product else "",
@@ -219,6 +220,7 @@ async def validate_heartbeat(
         "offline_grace_until": int(offline_grace.timestamp()),
     }
     signed_token = sign_license_payload(payload)
+    await session.commit()
 
     return {
         "status": "active",

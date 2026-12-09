@@ -199,17 +199,28 @@ class Phase5SecurityAndTelemetryTest(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         if str(root) not in sys.path:
             sys.path.insert(0, str(root))
-        from scripts.backup_postgres_r2 import cleanup_old_backups, create_backup
+        from scripts import backup_postgres_r2 as backup
+        from cryptography.fernet import Fernet
 
-        backup_file = create_backup()
-        self.assertTrue(backup_file.exists())
-        self.assertTrue(backup_file.name.endswith(".sql.gz"))
-        self.assertTrue(backup_file.stat().st_size > 0)
+        # Kiểm tra nén bằng pg_dump giả lập, không kết nối database thật.
+        def dump_result(command, **kwargs):
+            Path(command[command.index("-f") + 1]).write_text("-- regression database dump\nSELECT 1;", encoding="utf-8")
 
-        cleanup_old_backups()
+        with tempfile.TemporaryDirectory() as folder, \
+             patch.dict(os.environ, {"BACKUP_ENCRYPTION_KEY": Fernet.generate_key().decode("ascii")}), \
+             patch.object(backup, "BACKUP_DIR", Path(folder)), \
+             patch.object(backup.shutil, "which", return_value="pg_dump"), \
+             patch.object(backup.subprocess, "run", side_effect=dump_result):
+            backup_file = backup.create_backup()
+            self.assertTrue(backup_file.name.endswith(".sql.gz.fernet"))
+            self.assertIn(b"SELECT 1;", backup.decrypt_backup(backup_file))
+            self.assertNotIn(b"SELECT 1;", backup_file.read_bytes())
+            backup.cleanup_old_backups()
+            self.assertTrue(backup_file.exists())
 
-        if backup_file.exists():
-            backup_file.unlink()
+        with patch.object(backup.shutil, "which", return_value=None):
+            with self.assertRaises(RuntimeError):
+                backup.create_backup()
 
 
 if __name__ == "__main__":

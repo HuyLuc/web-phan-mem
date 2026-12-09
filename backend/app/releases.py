@@ -2,15 +2,19 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel, Field
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .auth import admin_user, current_user
+from .auth import admin_user, optional_current_user
 from .db import get_session
 from .enums import FileType, LicenseStatus
 from .models import License, Product, Release, ReleaseAsset, User
+from .storage import presign, validate_object_key
+from .admin_common import audit, utc
+from packaging.version import InvalidVersion, Version
 
 releases_router = APIRouter(tags=["releases"])
 DbSession = Annotated[AsyncSession, Depends(get_session)]
@@ -26,7 +30,7 @@ class CreateAssetRequest(BaseModel):
     platform: str = Field(min_length=2, max_length=64)  # vd: windows-x86_64, darwin-aarch64, darwin-x86_64
     file_type: Literal["installer", "updater_bundle"]
     file_size_bytes: int = Field(ge=0)
-    sha256_hash: str = Field(min_length=64, max_length=64)
+    sha256_hash: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-fA-F]{64}$")
     r2_object_key: str = Field(min_length=3, max_length=500)
     tauri_signature: str | None = Field(default=None, max_length=2000)
 
@@ -37,6 +41,65 @@ class TauriUpdateResponse(BaseModel):
     pub_date: str
     url: str
     signature: str
+
+
+class PublishReleaseRequest(BaseModel):
+    is_published: bool
+
+
+class TimestampView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("created_at", "published_at", mode="before", check_fields=False)
+    @classmethod
+    def timestamp_as_utc(cls, value):
+        return utc(value)
+
+
+class AssetView(TimestampView):
+    id: UUID
+    release_id: UUID
+    platform: str
+    file_type: str
+    file_size_bytes: int
+    sha256_hash: str
+    r2_object_key: str
+    tauri_signature: str | None
+    created_at: datetime
+
+
+class ReleaseView(TimestampView):
+    id: UUID
+    product_id: UUID
+    version: str
+    changelog_md: str
+    is_published: bool
+    published_at: datetime | None
+    created_at: datetime
+
+
+class AdminReleaseView(ReleaseView):
+    assets: list[AssetView]
+
+
+async def commit_release_change(session):
+    try:
+        await session.commit()
+    except IntegrityError:
+        await session.rollback()
+        raise HTTPException(409, "Phiên bản hoặc asset đã tồn tại hay có dữ liệu liên kết không hợp lệ.") from None
+
+
+@releases_router.patch("/api/v1/admin/releases/{release_id}", response_model=ReleaseView)
+async def publish_release(release_id: UUID, body: PublishReleaseRequest, session: DbSession, user: User = Depends(admin_user)):
+    release = await session.get(Release, release_id, with_for_update=True)
+    if not release:
+        raise HTTPException(404, "Không tìm thấy bản phát hành.")
+    release.is_published = body.is_published
+    release.published_at = datetime.now(timezone.utc) if body.is_published else None
+    audit(session, user, "release.publish", release.id, str(body.is_published))
+    await session.commit()
+    return release
 
 
 def parse_semver(ver: str) -> tuple[int, int, int]:
@@ -54,7 +117,7 @@ def parse_semver(ver: str) -> tuple[int, int, int]:
 # =========================================================================
 
 
-@releases_router.get("/api/v1/admin/products/{product_id}/releases")
+@releases_router.get("/api/v1/admin/products/{product_id}/releases", response_model=list[AdminReleaseView])
 async def list_product_releases(
     product_id: UUID,
     session: DbSession,
@@ -64,7 +127,7 @@ async def list_product_releases(
     rel_stmt = (
         select(Release)
         .where(Release.product_id == product_id)
-        .order_by(Release.created_at.desc())
+        .order_by(Release.created_at.desc(), Release.id.desc())
     )
     res = await session.execute(rel_stmt)
     releases = res.scalars().all()
@@ -74,35 +137,16 @@ async def list_product_releases(
         asset_stmt = (
             select(ReleaseAsset)
             .where(ReleaseAsset.release_id == r.id)
-            .order_by(ReleaseAsset.created_at.desc())
+            .order_by(ReleaseAsset.created_at.desc(), ReleaseAsset.id.desc())
         )
         a_res = await session.execute(asset_stmt)
         assets = a_res.scalars().all()
-        output.append({
-            "id": str(r.id),
-            "version": r.version,
-            "changelog_md": r.changelog_md,
-            "is_published": r.is_published,
-            "published_at": r.published_at.isoformat() if r.published_at else None,
-            "created_at": r.created_at.isoformat() if r.created_at else None,
-            "assets": [
-                {
-                    "id": str(a.id),
-                    "platform": a.platform,
-                    "file_type": a.file_type.value if hasattr(a.file_type, "value") else str(a.file_type),
-                    "file_size_bytes": a.file_size_bytes,
-                    "sha256_hash": a.sha256_hash,
-                    "r2_object_key": a.r2_object_key,
-                    "tauri_signature": a.tauri_signature,
-                    "created_at": a.created_at.isoformat() if a.created_at else None,
-                }
-                for a in assets
-            ],
-        })
+        output.append(AdminReleaseView(**ReleaseView.model_validate(r).model_dump(),
+            assets=[AssetView.model_validate(a) for a in assets]))
     return output
 
 
-@releases_router.post("/api/v1/admin/products/{product_id}/releases", status_code=status.HTTP_201_CREATED)
+@releases_router.post("/api/v1/admin/products/{product_id}/releases", response_model=ReleaseView, status_code=status.HTTP_201_CREATED)
 async def create_release(
     product_id: UUID,
     body: CreateReleaseRequest,
@@ -123,12 +167,12 @@ async def create_release(
         published_at=now if body.is_published else None,
     )
     session.add(rel)
-    await session.commit()
+    await commit_release_change(session)
     await session.refresh(rel)
     return rel
 
 
-@releases_router.post("/api/v1/admin/releases/{release_id}/assets", status_code=status.HTTP_201_CREATED)
+@releases_router.post("/api/v1/admin/releases/{release_id}/assets", response_model=AssetView, status_code=status.HTTP_201_CREATED)
 async def add_release_asset(
     release_id: UUID,
     body: CreateAssetRequest,
@@ -140,6 +184,10 @@ async def add_release_asset(
     if not rel:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy phiên bản phát hành.")
 
+    validate_object_key(body.r2_object_key)
+    if body.file_type == "updater_bundle" and not (body.tauri_signature or "").strip():
+        raise HTTPException(422, "Gói cập nhật phải có chữ ký Tauri.")
+
     asset = ReleaseAsset(
         release_id=rel.id,
         platform=body.platform,
@@ -150,7 +198,7 @@ async def add_release_asset(
         tauri_signature=body.tauri_signature,
     )
     session.add(asset)
-    await session.commit()
+    await commit_release_change(session)
     await session.refresh(asset)
     return asset
 
@@ -158,9 +206,9 @@ async def add_release_asset(
 @releases_router.post("/api/v1/admin/releases/{release_id}/assets/upload-url")
 async def generate_presigned_upload_url(
     release_id: UUID,
-    filename: str,
-    platform: str,
     session: DbSession,
+    filename: str = Query(min_length=1, max_length=180, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$"),
+    platform: str = Query(min_length=2, max_length=64, pattern=r"^[a-z0-9]+(?:-[a-z0-9_]+)+$"),
     _: User = Depends(admin_user),
 ):
     """
@@ -172,8 +220,7 @@ async def generate_presigned_upload_url(
     prod = await session.get(Product, rel.product_id)
 
     key = f"releases/{prod.slug}/{rel.version}/{platform}/{filename}"
-    # Giả lập Presigned S3/R2 URL (trong môi trường thật dùng boto3.generate_presigned_url)
-    upload_url = f"https://r2-upload.storage.software.vn/{key}?presigned_put=true&expires=3600"
+    upload_url = presign(key, upload=True)
     return {
         "object_key": key,
         "upload_url": upload_url,
@@ -191,14 +238,14 @@ async def get_download_link(
     product_slug: str,
     platform: str,
     session: DbSession,
-    user: User | None = Depends(current_user),
+    user: User | None = Depends(optional_current_user),
 ):
     """
     Cung cấp link tải bộ cài đặt an toàn cho người dùng:
     - Nếu app miễn phí: Cho phép tải ngay.
     - Nếu app trả phí: Kiểm tra khách hàng đã có ít nhất 1 License Key ACTIVE cho sản phẩm này.
     """
-    prod = await session.scalar(select(Product).where(Product.slug == product_slug))
+    prod = await session.scalar(select(Product).where(Product.slug == product_slug, Product.status == "published"))
     if not prod:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Sản phẩm không tồn tại.")
 
@@ -211,6 +258,7 @@ async def get_download_link(
                 License.user_id == user.id,
                 License.product_id == prod.id,
                 License.status == LicenseStatus.ACTIVE.value,
+                or_(License.expires_at.is_(None), License.expires_at > datetime.now(timezone.utc)),
             )
         )
         if not has_lic:
@@ -226,7 +274,8 @@ async def get_download_link(
             ReleaseAsset.platform == platform,
             ReleaseAsset.file_type == FileType.INSTALLER.value,
         )
-        .order_by(Release.published_at.desc())
+        .order_by(Release.published_at.desc().nulls_last(), Release.created_at.desc(), Release.id.desc(),
+                  ReleaseAsset.created_at.desc(), ReleaseAsset.id.desc())
     )
     result = (await session.execute(stmt)).first()
     if not result:
@@ -234,7 +283,7 @@ async def get_download_link(
 
     asset, rel = result
     # Sinh Presigned GET URL ngắn hạn (10 phút)
-    download_url = f"https://dl.software.vn/{asset.r2_object_key}?token=presigned_token_10m"
+    download_url = presign(asset.r2_object_key)
 
     return {
         "product_name": prod.name,
@@ -261,11 +310,14 @@ async def tauri_auto_update_check(
     - Nếu có bản mới hơn: trả về HTTP 200 JSON kèm version, notes, url, signature.
     - Nếu đang ở bản mới nhất: trả về HTTP 204 No Content.
     """
-    prod = await session.scalar(select(Product).where(Product.slug == product_slug))
+    prod = await session.scalar(select(Product).where(Product.slug == product_slug, Product.status == "published"))
     if not prod:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
-    current_semver = parse_semver(current_version)
+    try:
+        current_semver = Version(current_version)
+    except InvalidVersion:
+        raise HTTPException(422, "Phiên bản hiện tại không hợp lệ.")
 
     # Tìm các release đã published của sản phẩm này
     stmt = (
@@ -277,25 +329,29 @@ async def tauri_auto_update_check(
             ReleaseAsset.platform == target,
             ReleaseAsset.file_type == FileType.UPDATER_BUNDLE.value,
         )
-        .order_by(Release.published_at.desc())
+        .order_by(Release.published_at.desc().nulls_last(), Release.created_at.desc(), Release.id.desc(),
+                  ReleaseAsset.created_at.desc(), ReleaseAsset.id.desc())
     )
     rows = (await session.execute(stmt)).all()
 
+    candidates = []
     for rel, asset in rows:
-        rel_semver = parse_semver(rel.version)
-        if rel_semver > current_semver:
-            # Tìm thấy bản mới hơn
-            pub_date = rel.published_at.strftime("%Y-%m-%dT%H:%M:%SZ") if rel.published_at else ""
-            download_url = f"https://dl.software.vn/{asset.r2_object_key}"
-            signature = asset.tauri_signature or "untouched_signature"
+        try:
+            version = Version(rel.version)
+        except InvalidVersion:
+            continue
+        if not version.is_prerelease and version > current_semver and (asset.tauri_signature or "").strip():
+            candidates.append((version, rel, asset))
+    for _, rel, asset in sorted(candidates, key=lambda item: item[0], reverse=True):
+        return TauriUpdateResponse(
+            version=rel.version, notes=rel.changelog_md,
+            pub_date=utc(rel.published_at or rel.created_at).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            url=presign(asset.r2_object_key), signature=asset.tauri_signature,
+        )
 
-            return TauriUpdateResponse(
-                version=rel.version,
-                notes=rel.changelog_md,
-                pub_date=pub_date,
-                url=download_url,
-                signature=signature,
-            )
-
-    # Đang ở bản mới nhất
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@releases_router.get("/api/v1/releases/{product_slug}/{target}/{arch}/{current_version}", response_model=TauriUpdateResponse)
+async def tauri_auto_update_with_arch(product_slug: str, target: str, arch: str, current_version: str, session: DbSession):
+    return await tauri_auto_update_check(product_slug, f"{target}-{arch}", current_version, session)

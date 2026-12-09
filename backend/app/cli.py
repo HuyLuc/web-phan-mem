@@ -66,6 +66,12 @@ async def run(args):
                 await seed_catalog(session)
             elif args.command == "promote-admin":
                 await promote_admin(session, args.email)
+            elif args.command == "remind-expiring-licenses":
+                from .reminders import send_expiring_reminders
+                result = await send_expiring_reminders(session)
+                print(json.dumps(result))
+                if result["failed_count"]:
+                    raise ValueError("Có email nhắc hạn chưa gửi thành công; sẽ thử lại ở lần chạy sau.")
             elif args.action == "get":
                 settings = await settings_service.read(session)
                 if args.key not in settings:
@@ -82,6 +88,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("seed-catalog", help="Thêm sản phẩm minh họa trong môi trường phát triển.")
+    commands.add_parser("remind-expiring-licenses", help="Gửi nhắc hạn một lần, ghi trạng thái chống lặp trong DB.")
     promote = commands.add_parser("promote-admin", help="Cấp quyền quản trị viên cho tài khoản.")
     promote.add_argument("email", help="Email của tài khoản cần cấp quyền.")
     actions = commands.add_parser("settings").add_subparsers(dest="action", required=True)

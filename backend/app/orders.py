@@ -186,16 +186,22 @@ async def checkout(
         if not body.target_license_id:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Cần cung cấp target_license_id để nâng cấp gói.")
         target_license = await session.scalar(
-            select(License).where(License.id == body.target_license_id, License.user_id == user.id)
+            select(License).where(License.id == body.target_license_id, License.user_id == user.id).with_for_update()
         )
         if not target_license:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy License Key cần nâng cấp.")
         if target_license.status != LicenseStatus.ACTIVE.value:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Chỉ có thể nâng cấp License đang hoạt động.")
+        if target_license.product_id != plan.product_id:
+            raise HTTPException(400, "Gói nâng cấp phải thuộc cùng sản phẩm với License.")
         if target_license.plan_id == plan.id:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "License hiện tại đã thuộc gói này.")
 
         old_plan = await session.scalar(select(ProductPlan).where(ProductPlan.id == target_license.plan_id))
+        if not old_plan or old_plan.duration_days is None:
+            raise HTTPException(400, "Không thể nâng cấp gói vĩnh viễn.")
+        if plan.price_vnd < old_plan.price_vnd and plan.duration_days is not None:
+            raise HTTPException(400, "Gói được chọn không phải gói nâng cấp.")
         if old_plan and old_plan.duration_days and target_license.expires_at:
             curr_expire = ensure_utc(target_license.expires_at)
             if curr_expire and curr_expire > now:
@@ -209,10 +215,16 @@ async def checkout(
         if not body.target_license_id:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Cần cung cấp target_license_id để thực hiện gia hạn.")
         target_license = await session.scalar(
-            select(License).where(License.id == body.target_license_id, License.user_id == user.id)
+            select(License).where(License.id == body.target_license_id, License.user_id == user.id).with_for_update()
         )
         if not target_license:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy License Key cần gia hạn.")
+        if target_license.status == LicenseStatus.REVOKED.value:
+            raise HTTPException(400, "Không thể gia hạn License đã bị thu hồi.")
+        if target_license.product_id != plan.product_id:
+            raise HTTPException(400, "Gói gia hạn phải thuộc cùng sản phẩm với License.")
+        if target_license.expires_at is None:
+            raise HTTPException(400, "License vĩnh viễn không cần gia hạn.")
 
     # 3. Xử lý Mã giảm giá (Coupon) nếu có
     coupon: Coupon | None = None
@@ -224,7 +236,7 @@ async def checkout(
         )
         if not coupon or not coupon.is_active:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá không hợp lệ hoặc đã bị khóa.")
-        if coupon.expires_at and coupon.expires_at.astimezone(timezone.utc) < now:
+        if coupon.expires_at and ensure_utc(coupon.expires_at) <= now:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá đã hết hạn sử dụng.")
         if coupon.max_uses > 0 and coupon.used_count >= coupon.max_uses:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá đã hết lượt sử dụng.")
@@ -271,19 +283,6 @@ async def checkout(
     tx_tag = f"Mua: {product.name}" if body.order_type == "NEW" else (
         f"Gia hạn: {product.name}" if body.order_type == "RENEWAL" else f"Nâng cấp: {product.name} ({plan.name})"
     )
-    tx = WalletTransaction(
-        user_id=user.id,
-        tx_type=TransactionType.PURCHASE.value if body.order_type == "UPGRADE" else (
-            TransactionType.RENEWAL.value if body.order_type == "RENEWAL" else TransactionType.PURCHASE.value
-        ),
-        amount_vnd=-final_price,
-        balance_before_vnd=balance_before,
-        balance_after_vnd=balance_after,
-        tag=tx_tag,
-    )
-    session.add(tx)
-    await session.flush()
-
     # 6. Cập nhật hoặc tạo License
     if body.order_type == "UPGRADE":
         assert target_license is not None
@@ -338,7 +337,18 @@ async def checkout(
         status=OrderStatus.COMPLETED.value,
     )
     session.add(order)
-    tx.reference_id = order.id
+    await session.flush()
+    # Ledger append-only: reference phải hoàn chỉnh ngay trong INSERT đầu tiên.
+    session.add(WalletTransaction(
+        user_id=user.id,
+        tx_type=TransactionType.RENEWAL.value if body.order_type == "RENEWAL" else TransactionType.PURCHASE.value,
+        amount_vnd=-final_price,
+        balance_before_vnd=balance_before,
+        balance_after_vnd=balance_after,
+        reference_id=order.id,
+        tag=body.order_type,
+        admin_note=tx_tag,
+    ))
 
     # 7.5 Trích hoa hồng cho người giới thiệu (Affiliate Referral)
     if user.referred_by_id and final_price > 0:

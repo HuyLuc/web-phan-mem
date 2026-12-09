@@ -3,13 +3,14 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .db import get_session
 from .enums import ProductStatus
 from .models import Product, ProductPlan, Release
+from .admin_common import utc
 
 router = APIRouter(prefix="/products", tags=["catalog"])
 DbSession = Annotated[AsyncSession, Depends(get_session)]
@@ -40,6 +41,11 @@ class ReleaseView(BaseModel):
     version: str
     changelog_md: str
     published_at: datetime | None
+
+    @field_validator("published_at", mode="before")
+    @classmethod
+    def publication_as_utc(cls, value):
+        return utc(value)
 
 
 class ProductDetail(ProductView):
@@ -93,7 +99,7 @@ async def product_detail(slug: str, session: DbSession) -> ProductDetail:
     releases = await session.scalars(
         select(Release)
         .where(Release.product_id == product.id, Release.is_published.is_(True))
-        .order_by(Release.published_at.desc(), Release.id)
+        .order_by(Release.published_at.desc().nulls_last(), Release.created_at.desc(), Release.id.desc())
     )
     return ProductDetail(
         **summary.model_dump(), content_md=product.content_md,
@@ -113,7 +119,7 @@ async def download_free_product(slug: str, session: DbSession):
     release = await session.scalar(
         select(Release)
         .where(Release.product_id == product.id, Release.is_published.is_(True))
-        .order_by(Release.published_at.desc(), Release.id)
+        .order_by(Release.published_at.desc().nulls_last(), Release.created_at.desc(), Release.id.desc())
     )
     if release is None:
         raise HTTPException(404, "Chưa có bản phát hành khả dụng cho phần mềm này.")
