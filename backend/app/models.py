@@ -434,6 +434,14 @@ class ClientErrorReport(Base):
     created_at: Mapped[CreatedAt]
 
 
+class ApiRateBucket(Base):
+    __tablename__ = "api_rate_buckets"
+    key: Mapped[str] = mapped_column(sa.String(96), primary_key=True)
+    window_start: Mapped[int] = mapped_column(sa.BigInteger)
+    count: Mapped[int] = mapped_column(sa.Integer)
+    expires_at: Mapped[int] = mapped_column(sa.BigInteger, index=True)
+
+
 class ReferralCommission(Base):
     __tablename__ = "referral_commissions"
 

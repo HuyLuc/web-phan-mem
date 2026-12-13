@@ -31,6 +31,7 @@ from .wallet import wallet_router, webhook_router
 from .support import router as support_router, admin_router as admin_support_router
 from .notifications import router as notifications_router
 from .reviews import router as reviews_router
+from .telemetry_limits import TelemetryBodyLimitMiddleware
 
 config = get_settings()
 configure_logging(config.log_dir)
@@ -68,6 +69,7 @@ app.include_router(support_router)
 app.include_router(admin_support_router)
 app.include_router(notifications_router)
 app.include_router(reviews_router)
+app.add_middleware(TelemetryBodyLimitMiddleware)
 
 
 def error_response(request: Request, status: int, detail: Any, headers=None) -> JSONResponse:
@@ -101,7 +103,7 @@ async def trace_request(request: Request, call_next):
                     trace_id=request.state.trace_id,
                     method=request.method,
                     path=endpoint,
-                    error_msg=str(exc),
+                    error_msg=type(exc).__name__,
                     client_ip=request.client.host if request.client else "Unknown",
                 )
             )

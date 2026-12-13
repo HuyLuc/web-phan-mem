@@ -1,9 +1,8 @@
-import asyncio
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +13,7 @@ from .db import get_session
 from .enums import ReportSource, ReportStatus
 from .models import ClientErrorReport, User
 from .telegram_service import telegram_service
+from .telemetry_limits import admit_telemetry
 
 telemetry_router = APIRouter(tags=["telemetry"])
 DbSession = Annotated[AsyncSession, Depends(get_session)]
@@ -24,8 +24,8 @@ class ClientErrorPayload(BaseModel):
     app_version: str | None = Field(default=None, max_length=30)
     os_info: str | None = Field(default=None, max_length=100)
     license_key: str | None = Field(default=None, max_length=64)
-    error_summary: str = Field(min_length=3, max_length=10000)
-    log_payload: str | None = Field(default="", max_length=100000)
+    error_summary: str = Field(min_length=3, max_length=2000)
+    log_payload: str | None = Field(default="", max_length=16000)
 
 
 class UpdateStatusPayload(BaseModel):
@@ -41,6 +41,8 @@ def mask_license_key(key: str | None) -> str | None:
 @telemetry_router.post("/api/v1/telemetry/client-error", status_code=status.HTTP_201_CREATED)
 async def report_client_error(
     body: ClientErrorPayload,
+    request: Request,
+    tasks: BackgroundTasks,
     session: DbSession,
     user: User | None = Depends(optional_current_user),
 ):
@@ -48,6 +50,7 @@ async def report_client_error(
     Nhận báo cáo sự cố 1-click từ Desktop App Tauri hoặc Web Frontend.
     Tự động cấp mã ERR-XXXXXX và thông báo về Telegram cho đội ngũ phát triển.
     """
+    await admit_telemetry(session, request, user)
     trace_id = "ERR-" + uuid4().hex[:8].upper()
     masked_key = mask_license_key(body.license_key)
 
@@ -67,14 +70,13 @@ async def report_client_error(
     await session.refresh(report)
 
     # Gửi cảnh báo Telegram bất đồng bộ trong background
-    asyncio.create_task(
-        telegram_service.alert_client_error(
-            trace_id=trace_id,
-            source=body.source,
-            error_summary=body.error_summary,
-            os_info=body.os_info,
-            app_version=body.app_version,
-        )
+    tasks.add_task(
+        telegram_service.alert_client_error,
+        trace_id=trace_id,
+        source=body.source,
+        error_summary=body.error_summary,
+        os_info=body.os_info,
+        app_version=body.app_version,
     )
 
     return {
