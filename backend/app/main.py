@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
 
 development = config.app_env != "production"
 app = FastAPI(
-    title="Cửa hàng phần mềm", lifespan=lifespan,
+    title="NOVIX", lifespan=lifespan,
     docs_url="/docs" if development else None,
     redoc_url=None, openapi_url="/openapi.json" if development else None,
 )

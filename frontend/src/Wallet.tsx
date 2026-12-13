@@ -181,7 +181,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
   return (
     <div>
-      {/* Dub Dashboard Wallet Card */}
+      {/* NOVIX Dashboard Wallet Card */}
       <div className="dub-wallet-card">
         <div className="wallet-badge-row">
           <span className="wallet-badge">
@@ -247,16 +247,16 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
               </table>
             </div>
           ) : (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--color-fog)', background: '#fafafa', border: '1px solid var(--color-ash)', borderRadius: 8 }}>
+            <div style={{ padding: 24, textAlign: 'center', color: 'var(--color-fog)', background: 'var(--color-subtle-bg)', border: '1px solid var(--color-ash)', borderRadius: 8 }}>
               Chưa có giao dịch nào được ghi nhận.
             </div>
           )}
         </div>
       </div>
 
-      {error && <div style={{ marginTop: 16, color: '#b91c1c', fontSize: 13, background: '#fef2f2', padding: 12, borderRadius: 6, border: '1px solid #fecaca' }}>{error}</div>}
+      {error && <div style={{ marginTop: 16, color: 'var(--color-error-text)', fontSize: 13, background: 'var(--color-error-bg)', padding: 12, borderRadius: 6, border: '1px solid #fecaca' }}>{error}</div>}
 
-      {/* Dub VietQR Modal */}
+      {/* NOVIX VietQR Modal */}
       {showDeposit && (
         <div className="qr-modal-backdrop">
           <div ref={modal} className="qr-modal-container" role="dialog" aria-modal="true" aria-label="Nạp tiền qua VietQR">
@@ -278,7 +278,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
             {!activeDeposit ? (
               <form onSubmit={handleCreateDeposit} style={{ display: 'grid', gap: 16 }}>
                 {promoConfig?.enabled && (
-                  <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: '#166534', display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ background: 'var(--color-success-bg)', border: '1px solid #bbf7d0', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--color-success-text)', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 16 }}>🎁</span>
                     <div>
                       <strong>Ưu đãi nạp tiền:</strong> {promoConfig.title || `Tặng ngay ${promoConfig.percent}% khi nạp từ ${money.format(promoConfig.min_vnd || 0)}`}

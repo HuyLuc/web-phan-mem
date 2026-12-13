@@ -1,4 +1,4 @@
-# Cửa hàng phần mềm desktop
+# NOVIX — Software. Simplified.
 
 Storefront tiếng Việt với React, Vite, Tailwind CSS, FastAPI và PostgreSQL. Khách có thể duyệt danh mục, xem gói giá và đăng ký tài khoản. Quản trị viên có thể xuất bản sản phẩm, quản lý gói giá và cập nhật cấu hình nghiệp vụ.
 
@@ -36,6 +36,8 @@ Mở [cửa hàng](http://localhost:5173) hoặc [tài liệu API phát triển]
 ```
 
 ## Cấu hình dịch vụ ngoài
+
+Để dùng **MinIO local bằng Docker** cho bộ cài và file tải xuống, chạy `.\scripts\start-minio.ps1` từ thư mục gốc, rồi khởi động lại backend. Script tạo bucket riêng tư, cấu hình `.env` và kiểm upload/download thực tế. Giao diện MinIO tại `http://127.0.0.1:9001`; tài khoản nằm trong `.env`. Xem [hướng dẫn MinIO local](deploy/MINIO-LOCAL.md).
 
 - Để bật Google Identity, khai báo cùng một OAuth web client ID trong `GOOGLE_CLIENT_ID` ở tệp `.env` gốc và `VITE_GOOGLE_CLIENT_ID` ở `frontend/.env`. Thêm origin của frontend vào danh sách JavaScript origins của client.
 - Để bật Turnstile, đặt `TURNSTILE_SECRET_KEY` ở backend và `VITE_TURNSTILE_SITE_KEY` ở frontend. Môi trường development cho phép chạy form email trên máy cá nhân khi bỏ trống hai biến này. Production yêu cầu secret và HTTPS cho refresh cookie.

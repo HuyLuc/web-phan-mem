@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 112" fill="none">
+ <defs>
+  <linearGradient id="stem" x1="12" y1="16" x2="38" y2="101" gradientUnits="userSpaceOnUse"><stop stop-color="#006BFF"/><stop offset=".48" stop-color="#063AA5"/><stop offset="1" stop-color="#06164E"/></linearGradient>
+  <linearGradient id="ribbon" x1="23" y1="15" x2="93" y2="99" gradientUnits="userSpaceOnUse"><stop stop-color="#0079FF"/><stop offset=".54" stop-color="#0070FA"/><stop offset="1" stop-color="#0058E0"/></linearGradient>
+  <linearGradient id="fold" x1="78" y1="12" x2="99" y2="92" gradientUnits="userSpaceOnUse"><stop stop-color="#00BCFF"/><stop offset="1" stop-color="#0076F5"/></linearGradient>
+ </defs>
+ <path d="M12 16a4 4 0 0 1 4-4h18v78l-22 14V16Z" fill="url(#stem)"/>
+ <path d="m78 21 20-14v41L78 32V21Zm0 23 20 17v41H78V44Z" fill="url(#fold)"/>
+ <path d="M16 12h22l60 71v19H77L16 32V12Z" fill="url(#ribbon)"/>
+ <path d="m38 12 60 71v7L32 12h6Z" fill="#50B6FF" fill-opacity=".25"/>
+ <path d="M12 104V16a4 4 0 0 1 4-4" stroke="#2F8FFF" stroke-opacity=".45" stroke-width=".8"/>
+</svg>

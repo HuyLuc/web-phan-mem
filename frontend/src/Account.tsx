@@ -370,7 +370,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
           {session ? 'Quản lý số dư ví, danh sách License Key và đơn hàng đã mua.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
         </p>
 
-        {message && <div style={{ color: '#b91c1c', fontSize: 13, background: '#fef2f2', padding: 12, borderRadius: 6, marginBottom: 16 }}>{message}</div>}
+        {message && <div style={{ color: 'var(--color-error-text)', fontSize: 13, background: 'var(--color-error-bg)', padding: 12, borderRadius: 6, marginBottom: 16 }}>{message}</div>}
 
         {session ? (
           <>
@@ -400,8 +400,8 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               </button>
             </div>
 
-            {/* Dub Tab Switcher */}
-            <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid var(--color-ash)', paddingBottom: 12, marginBottom: 20 }}>
+            {/* NOVIX Tab Switcher */}
+            <div className="account-tabs">
               <button
                 className={`category-pill ${activeTab === 'wallet' ? 'active' : ''}`}
                 onClick={() => setActiveTab('wallet')}
@@ -445,7 +445,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 {listLoading ? <p role="status">Đang tải thư viện…</p> : listError ? <p role="alert">{listError} <button onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : licenses.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {licenses.map(lic => (
-                      <div key={lic.id} style={{ border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16, background: '#fafafa' }}>
+                      <div key={lic.id} style={{ border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16, background: 'var(--color-subtle-bg)' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                           <div>
                             <strong style={{ fontSize: 15, color: 'var(--color-midnight-ink)' }}>{lic.product_name}</strong>
@@ -455,7 +455,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                             {lic.status === 'active' ? 'Đang hoạt động' : lic.status === 'revoked' ? 'Đã thu hồi' : 'Hết hạn'}
                           </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#ffffff', border: '1px solid var(--color-ash)', padding: '8px 12px', borderRadius: 6, margin: '8px 0' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-canvas-white)', border: '1px solid var(--color-ash)', padding: '8px 12px', borderRadius: 6, margin: '8px 0' }}>
                           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--color-electric-blue)', flex: 1 }}>
                             {visibleKeys[lic.id] ? lic.license_key : '••••-••••-••••-' + lic.license_key.slice(-4)}
                           </span>
@@ -508,7 +508,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
                         <LibraryActions license={lic} />
                         {upgradingLicId === lic.id && (
-                          <div style={{ marginTop: 12, padding: 12, background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 8 }}>
+                          <div style={{ marginTop: 12, padding: 12, background: 'var(--color-subtle-bg)', border: '1px solid #cbd5e1', borderRadius: 8 }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                               <strong style={{ fontSize: 13, color: 'var(--color-midnight-ink)' }}>
                                 ⚡ Nâng cấp gói bản quyền (Tự động bù trừ giá gói cũ)
@@ -525,7 +525,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                             </div>
 
                             {upgradeMsg?.licId === lic.id && (
-                              <div style={{ fontSize: 12, padding: '6px 10px', borderRadius: 4, marginBottom: 8, background: upgradeMsg.error ? '#fef2f2' : '#f0fdf4', color: upgradeMsg.error ? '#dc2626' : '#16a34a' }}>
+                              <div style={{ fontSize: 12, padding: '6px 10px', borderRadius: 4, marginBottom: 8, background: upgradeMsg.error ? 'var(--color-error-bg)' : 'var(--color-success-bg)', color: upgradeMsg.error ? 'var(--color-error-text)' : 'var(--color-success-text)' }}>
                                 {upgradeMsg.text}
                               </div>
                             )}
@@ -550,7 +550,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                                       padding: '10px 12px',
                                       borderRadius: 6,
                                       border: '1px solid var(--color-ash)',
-                                      background: '#ffffff',
+                                      background: 'var(--color-canvas-white)',
                                     }}
                                   >
                                     <div>
@@ -663,12 +663,12 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
                 {affiliateData ? (
                   <>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginBottom: 24 }}>
-                      <div style={{ background: '#f8fafc', border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16 }}>
+                    <div className="affiliate-share-grid">
+                      <div style={{ background: 'var(--color-subtle-bg)', border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16 }}>
                         <div style={{ fontSize: 12, color: 'var(--color-fog)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>
                           Mã giới thiệu của bạn
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div className="affiliate-share-actions">
                           <span style={{ fontSize: 18, fontWeight: 700, fontFamily: 'var(--font-mono)', color: 'var(--color-midnight-ink)', letterSpacing: '0.05em' }}>
                             {affiliateData.referral_code}
                           </span>
@@ -683,15 +683,15 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                         </div>
                       </div>
 
-                      <div style={{ background: '#f8fafc', border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16 }}>
+                      <div style={{ background: 'var(--color-subtle-bg)', border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16 }}>
                         <div style={{ fontSize: 12, color: 'var(--color-fog)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>
                           Link giới thiệu trực tiếp
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div className="affiliate-share-actions">
                           <input
                             readOnly
                             value={`${window.location.origin}/?ref=${affiliateData.referral_code}`}
-                            style={{ flex: 1, padding: '4px 8px', fontSize: 12, border: '1px solid var(--color-ash)', borderRadius: 6, background: '#ffffff', color: 'var(--color-slate)' }}
+                            style={{ flex: 1, padding: '4px 8px', fontSize: 12, border: '1px solid var(--color-ash)', borderRadius: 6, background: 'var(--color-canvas-white)', color: 'var(--color-slate)' }}
                           />
                           <button
                             type="button"
@@ -706,19 +706,19 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 24 }}>
-                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: 'var(--color-canvas-white)' }}>
                         <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Mức hoa hồng hiện tại</div>
                         <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-midnight-ink)', marginTop: 4 }}>
                           {affiliateData.commission_rate_percent}%
                         </div>
                       </div>
-                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: 'var(--color-canvas-white)' }}>
                         <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Khách hàng đã giới thiệu</div>
                         <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-midnight-ink)', marginTop: 4 }}>
                           {affiliateData.total_referred_users} <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--color-fog)' }}>người</span>
                         </div>
                       </div>
-                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: '#ffffff' }}>
+                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: 'var(--color-canvas-white)' }}>
                         <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Tổng hoa hồng tích lũy</div>
                         <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-mint-text)', marginTop: 4 }}>
                           {money.format(affiliateData.total_commission_earned_vnd)}
@@ -815,7 +815,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
             </form>
 
             <div style={{ textAlign: 'center', margin: '20px 0', position: 'relative' }}>
-              <span style={{ background: '#ffffff', padding: '0 12px', color: 'var(--color-fog)', fontSize: 12, position: 'relative', zIndex: 1 }}>
+              <span style={{ background: 'var(--color-canvas-white)', padding: '0 12px', color: 'var(--color-fog)', fontSize: 12, position: 'relative', zIndex: 1 }}>
                 hoặc tiếp tục với
               </span>
               <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, background: 'var(--color-ash)' }} />

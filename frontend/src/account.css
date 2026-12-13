@@ -1,4 +1,4 @@
-/* Dub Style Account, Wallet & VietQR Stylesheet */
+/* NOVIX Style Account, Wallet & VietQR Stylesheet */
 
 .account-wrap {
   max-width: 680px;
@@ -7,7 +7,7 @@
 }
 
 .account-card {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
   border-radius: var(--radius-card);
@@ -51,11 +51,11 @@
   padding: 9px 12px;
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-input);
-  background: #ffffff;
+  background: var(--color-canvas-white);
   color: var(--color-midnight-ink);
   font-family: inherit;
   font-size: 13px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .account-card input:focus,
@@ -91,7 +91,7 @@
    DUB WALLET VIEW (MINIMAL DASHBOARD STYLE)
    ========================================= */
 .dub-wallet-card {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-card);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -120,7 +120,7 @@
 }
 
 .wallet-balance-box {
-  background: #fafafa;
+  background: var(--color-subtle-bg);
   border: 1px solid var(--color-ash);
   border-radius: 8px;
   padding: 20px;
@@ -147,7 +147,10 @@
 .tx-table-wrap {
   border: 1px solid var(--color-ash);
   border-radius: 8px;
-  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   margin-top: 16px;
 }
 
@@ -159,7 +162,7 @@
 }
 
 .tx-table th {
-  background: #fafafa;
+  background: var(--color-subtle-bg);
   color: var(--color-fog);
   font-weight: 500;
   padding: 10px 14px;
@@ -210,7 +213,7 @@
 }
 
 .qr-modal-container {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-mockup);
   box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.15);
@@ -238,7 +241,7 @@
 }
 
 .qr-code-wrapper {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: 12px;
   padding: 16px;
@@ -260,7 +263,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  background: #fafafa;
+  background: var(--color-subtle-bg);
   border: 1px solid var(--color-ash);
   border-radius: 8px;
   padding: 14px;
@@ -287,14 +290,14 @@
 }
 
 .copy-pill-btn {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-pill);
   padding: 2px 8px;
   font-size: 11px;
   cursor: pointer;
   color: var(--color-steel);
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .copy-pill-btn:hover {
@@ -332,10 +335,111 @@
 /* =========================================
    ADMIN PANEL (DUB DATA DASHBOARD)
    ========================================= */
+.account-tabs {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid var(--color-ash);
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+
+.release-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.affiliate-share-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.affiliate-share-grid > div,
+.affiliate-share-actions input {
+  min-width: 0;
+}
+
+.affiliate-share-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.release-product-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.release-product-picker select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.release-select {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.release-select:hover {
+  background: var(--color-paper-mist);
+}
+
 .admin-container {
   max-width: var(--max-w);
   margin: 32px auto 80px;
   padding: 0 24px;
+}
+
+.admin-grid > * {
+  min-width: 0;
+}
+
+.coupon-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 24px;
+}
+
+.coupon-table-scroll .tx-table {
+  min-width: 640px;
+}
+
+.coupon-scroll-hint {
+  display: none;
+  margin: 8px 0;
+  color: var(--color-fog);
+  font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+  .coupon-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .coupon-scroll-hint {
+    display: block;
+  }
 }
 
 .admin-header {
@@ -362,7 +466,7 @@
   cursor: pointer;
   background: transparent;
   border: none;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .admin-tab:hover {
@@ -374,4 +478,37 @@
   color: var(--color-midnight-ink);
   background: var(--color-paper-mist);
   font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .account-tabs,
+  .admin-tabs {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-top: 4px;
+    padding-inline: 4px;
+  }
+
+  .account-tabs > button,
+  .admin-tabs > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .release-toolbar,
+  .release-product-picker {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .release-toolbar > button {
+    align-self: flex-start;
+  }
+
+  .release-product-picker select {
+    width: 100%;
+  }
+
 }

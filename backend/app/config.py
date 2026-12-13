@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     telegram_chat_id: str | None = None
     email_provider: Literal["disabled", "memory", "resend", "brevo", "smtp"] = "disabled"
     email_from: str | None = None
-    email_from_name: str = "Cửa hàng phần mềm"
+    email_from_name: str = "NOVIX"
     resend_api_key: str | None = Field(default=None, repr=False)
     brevo_api_key: str | None = Field(default=None, repr=False)
     smtp_host: str | None = None
@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     r2_access_key_id: str | None = Field(default=None, repr=False)
     r2_secret_access_key: str | None = Field(default=None, repr=False)
     r2_bucket_name: str | None = None
+    r2_region: str = Field(default="auto", min_length=1)
 
     @model_validator(mode="after")
     def check_auth_secrets(self):

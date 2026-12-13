@@ -5,7 +5,7 @@ export default function LicenseDevices({ devices, loading, error, notice, removi
   removingId: string | null; activeCount: number; maxDevices: number
   onRetry: () => void; onDeactivate: (deviceId: string) => void
 }) {
-  return <section aria-label="Thiết bị của giấy phép" aria-busy={loading} style={{ marginTop: 12, padding: 12, background: '#ffffff', border: '1px solid var(--color-ash)', borderRadius: 8 }}>
+  return <section aria-label="Thiết bị của giấy phép" aria-busy={loading} style={{ marginTop: 12, padding: 12, background: 'var(--color-canvas-white)', border: '1px solid var(--color-ash)', borderRadius: 8 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', marginBottom: 10 }}>
       <h4 style={{ margin: 0, fontSize: 13 }}>Thiết bị đang liên kết ({activeCount}/{maxDevices})</h4>
       <button type="button" className="btn-secondary" disabled={loading || removingId !== null} onClick={onRetry}>
@@ -16,7 +16,7 @@ export default function LicenseDevices({ devices, loading, error, notice, removi
       {notice && <p role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
       {!devices ? <p role="status">Chưa tải được danh sách thiết bị. Bấm Thử lại để tải.</p> : devices.length === 0 ?
         <p>Chưa có thiết bị nào kích hoạt bằng mã bản quyền này. Mở ứng dụng Desktop và nhập License Key để kích hoạt máy.</p> :
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{devices.map(device => <div key={device.id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 6, border: '1px solid var(--color-ash)', background: device.is_active ? '#fafafa' : '#f5f5f5' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{devices.map(device => <div key={device.id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '8px 12px', borderRadius: 6, border: '1px solid var(--color-ash)', background: device.is_active ? 'var(--color-subtle-bg)' : 'var(--color-paper-mist)' }}>
           <div>
             <strong>{device.device_name || 'Thiết bị không tên'}</strong>{' '}
             <span className={`feature-pill ${device.is_active ? 'mint' : 'tangerine'}`}>{device.is_active ? 'Đang kích hoạt' : 'Đã gỡ'}</span>

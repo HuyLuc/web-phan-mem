@@ -331,7 +331,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       <div className="admin-header">
         <div>
           <h1 style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: 0 }}>
-            Quản trị hệ thống · Dub Console
+            Quản trị hệ thống · NOVIX Console
           </h1>
           <p style={{ fontSize: 13, color: 'var(--color-fog)', margin: '4px 0 0' }}>
             Quản lý sản phẩm, đối soát webhook, hoàn tiền đơn hàng và báo cáo doanh thu.
@@ -373,7 +373,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             }
           }}
         >
-          Phiên bản & File cài (R2)
+          Phiên bản & File cài (MinIO)
         </button>
         <button
           className={`admin-tab ${tab === 'affiliate' ? 'active' : ''}`}
@@ -389,7 +389,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         </button>
       </div>
 
-      {message && <div style={{ color: '#166534', background: '#dcfce7', border: '1px solid #bbf7d0', padding: 10, borderRadius: 6, marginBottom: 16, fontSize: 13 }}>{message}</div>}
+      {message && <div style={{ color: 'var(--color-success-text)', background: 'var(--color-success-bg)', border: '1px solid var(--color-ash)', padding: 10, borderRadius: 6, marginBottom: 16, fontSize: 13 }}>{message}</div>}
 
       {tab === 'operations' ? <AdminOperations api={api} token={token} renew={renew} products={products} /> : tab === 'catalog' ? (
         <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
@@ -466,21 +466,21 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           {/* Revenue Summary Widget */}
           {revenue && (
             <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
-              <div className="mockup-stat-box">
-                <div className="mockup-stat-label">Doanh thu thuần</div>
-                <div className="mockup-stat-val" style={{ color: 'var(--color-mint-text)' }}>{money.format(revenue.net_revenue_vnd)}</div>
+              <div className="admin-stat-card">
+                <div className="admin-stat-label">Doanh thu thuần</div>
+                <div className="admin-stat-value" style={{ color: 'var(--color-mint-text)' }}>{money.format(revenue.net_revenue_vnd)}</div>
               </div>
-              <div className="mockup-stat-box">
-                <div className="mockup-stat-label">Tổng đã thu</div>
-                <div className="mockup-stat-val">{money.format(revenue.completed_revenue_vnd)}</div>
+              <div className="admin-stat-card">
+                <div className="admin-stat-label">Tổng đã thu</div>
+                <div className="admin-stat-value">{money.format(revenue.completed_revenue_vnd)}</div>
               </div>
-              <div className="mockup-stat-box">
-                <div className="mockup-stat-label">Đã hoàn tiền</div>
-                <div className="mockup-stat-val" style={{ color: '#dc2626' }}>{money.format(revenue.refunded_amount_vnd)}</div>
+              <div className="admin-stat-card">
+                <div className="admin-stat-label">Đã hoàn tiền</div>
+                <div className="admin-stat-value" style={{ color: '#dc2626' }}>{money.format(revenue.refunded_amount_vnd)}</div>
               </div>
-              <div className="mockup-stat-box">
-                <div className="mockup-stat-label">Tổng đơn hàng</div>
-                <div className="mockup-stat-val">{revenue.total_orders} đơn</div>
+              <div className="admin-stat-card">
+                <div className="admin-stat-label">Tổng đơn hàng</div>
+                <div className="admin-stat-value">{revenue.total_orders} đơn</div>
               </div>
             </div>
           )}
@@ -587,7 +587,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                     Ghi chú quản trị
                     <input name="admin_note" placeholder="Mã giao dịch đối soát ngân hàng..." />
                   </label>
-                  <div style={{ fontSize: 12, color: '#dc2626', background: '#fef2f2', padding: 10, borderRadius: 6 }}>
+                  <div style={{ fontSize: 12, color: '#dc2626', background: 'var(--color-error-bg)', padding: 10, borderRadius: 6 }}>
                     ⚠️ Khi xác nhận, License Key tương ứng sẽ bị THU HỒI (REVOKED) ngay lập tức và các thiết bị đang active sẽ bị hủy.
                   </div>
                   <button className="btn-primary" style={{ background: '#dc2626', justifyContent: 'center' }} disabled={busy}>
@@ -599,7 +599,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           )}
         </div>
       ) : tab === 'coupons' ? (
-        <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: '360px 1fr', gap: 24 }}>
+        <div className="admin-grid coupon-layout">
           <div className="account-card" style={{ padding: 20 }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>Tạo mã giảm giá mới</h2>
             <form onSubmit={handleCreateCoupon}>
@@ -684,7 +684,8 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               </button>
             </div>
 
-            <div className="tx-table-wrap">
+            <p className="coupon-scroll-hint" id="coupon-scroll-hint">Vuốt ngang bảng để xem đủ thông tin và các nút thao tác.</p>
+            <div className="tx-table-wrap coupon-table-scroll" role="region" aria-label="Danh sách mã giảm giá" aria-describedby="coupon-scroll-hint" tabIndex={0}>
               <table className="tx-table">
                 <thead>
                   <tr>
@@ -859,9 +860,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         </div>
       ) : tab === 'releases' ? (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>Quản lý Phiên bản & Bộ cài đặt (Cloudflare R2)</h2>
+          <div className="release-toolbar">
+            <div className="release-product-picker">
+              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>Quản lý Phiên bản & Bộ cài đặt (MinIO)</h2>
               <select
                 value={current}
                 onChange={e => {
@@ -892,24 +893,21 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                         border: selectedRelId === rel.id ? '2px solid var(--color-electric-blue)' : '1px solid var(--color-ash)',
                         borderRadius: 8,
                         padding: 16,
-                        background: '#fafafa',
-                        cursor: 'pointer',
+                        background: 'var(--color-subtle-bg)',
                       }}
-                      onClick={() => setSelectedRelId(rel.id)}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <button type="button" className="release-select" aria-label={'Chọn phiên bản ' + rel.version} aria-pressed={selectedRelId === rel.id} aria-controls="release-upload-panel" onClick={() => setSelectedRelId(rel.id)}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <strong style={{ fontSize: 15, color: 'var(--color-electric-blue)' }}>v{rel.version}</strong>
                           <span className={`feature-pill ${rel.is_published ? 'mint' : 'tangerine'}`} style={{ fontSize: 10, padding: '1px 6px' }}>
                             {rel.is_published ? 'Đã phát hành' : 'Bản nháp'}
                           </span>
-                        </div>
+                        </span>
                         <span style={{ fontSize: 11, color: 'var(--color-fog)' }}>
                           {rel.published_at ? new Date(rel.published_at).toLocaleDateString('vi-VN') : '—'}
                         </span>
-                      </div>
-                      <button type="button" className="btn-secondary" disabled={busy || (!rel.is_published && (!rel.assets.some(asset => asset.file_type === 'installer') || rel.assets.some(asset => asset.file_type === 'updater_bundle' && !asset.tauri_signature)))} onClick={async e => {
-                        e.stopPropagation()
+                      </button>
+                      <button type="button" className="btn-secondary" disabled={busy || (!rel.is_published && (!rel.assets.some(asset => asset.file_type === 'installer') || rel.assets.some(asset => asset.file_type === 'updater_bundle' && !asset.tauri_signature)))} onClick={async () => {
                         if (!window.confirm(rel.is_published ? 'Ẩn phiên bản này khỏi kênh tải/cập nhật?' : 'Đã kiểm tra bộ cài, hash và chữ ký? Phát hành công khai phiên bản này?')) return
                         setBusy(true); setMessage('')
                         try { await api('releases/'+rel.id,'PATCH',{is_published:!rel.is_published}); await loadReleases(current); setMessage(rel.is_published ? 'Đã ẩn phiên bản.' : 'Đã phát hành phiên bản.') }
@@ -937,7 +935,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                                   display: 'flex',
                                   justifyContent: 'space-between',
                                   alignItems: 'center',
-                                  background: '#ffffff',
+                                  background: 'var(--color-canvas-white)',
                                   padding: '6px 10px',
                                   borderRadius: 4,
                                   border: '1px solid var(--color-ash)',
@@ -998,7 +996,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               </div>
 
               {selectedRelId && (
-                <div className="account-card" style={{ padding: 20 }}>
+                <div id="release-upload-panel" className="account-card" style={{ padding: 20 }}>
                   <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px' }}>
                     Thêm File Cài đặt vào Release đã chọn
                   </h3>

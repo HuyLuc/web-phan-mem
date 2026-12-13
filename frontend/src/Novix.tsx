@@ -1,0 +1,52 @@
+import { useState, type SVGProps } from 'react'
+
+type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid'
+const paths: Record<IconName, string> = {
+  shield: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Zm-4 9 3 3 5-6',
+  zap: 'm13 2-9 12h7l-1 8 10-13h-7l1-7Z',
+  download: 'M8 17H6a4 4 0 0 1-1-8 7 7 0 0 1 14 0 4 4 0 0 1-1 8h-2M12 12v10m-4-4 4 4 4-4',
+  support: 'M4 14v-3a8 8 0 0 1 16 0v3M4 12H2v7h4v-7H4Zm16 0h2v7h-4v-7h2Zm0 7c0 3-3 3-6 3',
+  search: 'M21 21l-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
+  arrow: 'M4 12h16m-6-6 6 6-6 6',
+  sun: 'M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.4 1.4m12.8 12.8 1.4 1.4m0-15.6-1.4 1.4M5.6 18.4l-1.4 1.4M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
+  moon: 'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
+  folder: 'M3 5h6l2 3h10v12H3V5Zm0 5h18',
+  image: 'M3 3h18v18H3V3Zm0 14 6-6 5 5 3-3 4 4M16 7h.01',
+  note: 'M5 3h14v18H5V3Zm4 5h6m-6 4h6m-6 4h4',
+  grid: 'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z',
+}
+export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconName }) {
+  return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={paths[name]} /></svg>
+}
+export function Brand() {
+  return <a className="brand novix-brand" href="/" aria-label="NOVIX — Trang chủ"><img src="/novix-mark-v2.svg" width="36" height="40" alt="" /><span>NOVIX</span></a>
+}
+export function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
+  return <button className="theme-toggle" type="button" aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} aria-pressed={dark} onClick={() => {
+    const next = !dark
+    document.documentElement.dataset.theme = next ? 'dark' : 'light'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next ? '#080f23' : '#F5F7FA')
+    setDark(next)
+    try { localStorage.setItem('novix-theme', next ? 'dark' : 'light') } catch {}
+  }}><Icon name={dark ? 'sun' : 'moon'} /></button>
+}
+export function Hero() {
+  return <>
+    <header className="novix-hero">
+      <div className="novix-hero-copy">
+        <div className="novix-eyebrow"><span /> PHẦN MỀM TỐT. TRẢI NGHIỆM TỐT HƠN.</div>
+        <h1>Mọi phần mềm bạn cần.<br /><span>Tất cả ở một nơi.</span></h1>
+        <p>Khám phá những ứng dụng giúp bạn làm việc hiệu quả hơn. Chọn phần mềm, nhận bản quyền và bắt đầu — thật đơn giản.</p>
+        <div className="novix-hero-actions"><a className="btn-primary" href="#danh-muc">Khám phá phần mềm <Icon name="arrow" /></a><a className="btn-secondary" href="/tai-lieu">Hướng dẫn sử dụng <Icon name="arrow" /></a></div>
+        <div className="novix-trust">
+          <div><Icon name="shield" /><span><strong>Bản quyền minh bạch</strong><small>Thông tin gói rõ ràng</small></span></div>
+          <div><Icon name="zap" /><span><strong>Kích hoạt thuận tiện</strong><small>Quản lý ngay tại tài khoản</small></span></div>
+          <div><Icon name="download" /><span><strong>Tải xuống an toàn</strong><small>Kiểm tra SHA-256</small></span></div>
+        </div>
+      </div>
+      <div className="novix-hero-art"><div className="novix-art-glow" /><img className="novix-hero-light" src="/novix-hero-v2-light.webp" width="1402" height="1122" alt="Biểu tượng N xanh NOVIX bằng vật liệu bóng trên bệ trắng, bao quanh bởi các thẻ phần mềm bằng kính" fetchPriority="high" /><img className="novix-hero-dark" src="/novix-hero-v2-dark.webp" width="1402" height="1122" alt="Biểu tượng N xanh NOVIX với phản chiếu ánh sáng trên bệ kính navy, bao quanh bởi các thẻ phần mềm" /><div className="novix-art-caption"><span /> SOFTWARE. <strong>SIMPLIFIED.</strong></div></div>
+    </header>
+    <div className="novix-platform-strip"><span>CHO CÔNG VIỆC. CHO SÁNG TẠO. CHO BẠN.</span><div><span>Windows</span><i /> <span>macOS</span><i /><span>Linux</span><i /><span>Desktop apps</span></div></div>
+  </>
+}

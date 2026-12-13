@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  /* Dub Style Reference Tokens */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* NOVIX Style Reference Tokens */
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 
   /* Surfaces */
@@ -93,7 +93,7 @@ a {
   top: 1rem;
 }
 
-/* Dub Frosted Sticky Header */
+/* NOVIX Frosted Sticky Header */
 .nav-wrapper {
   background: var(--color-frosted-nav);
   backdrop-filter: blur(12px);
@@ -152,7 +152,7 @@ a {
   font-size: 13px;
   padding: 6px 12px;
   border-radius: var(--radius-btn);
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .nav-link:hover,
@@ -167,7 +167,7 @@ a {
   gap: 8px;
 }
 
-/* Dub Buttons */
+/* NOVIX Buttons */
 .btn-primary {
   background: var(--color-midnight-ink);
   color: #ffffff;
@@ -181,7 +181,7 @@ a {
   gap: 6px;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-primary:hover {
@@ -190,7 +190,7 @@ a {
 }
 
 .btn-secondary {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   color: var(--color-charcoal);
   border: 1px solid var(--color-ash);
   padding: 7px 14px;
@@ -202,7 +202,7 @@ a {
   gap: 6px;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-secondary:hover {
@@ -219,7 +219,7 @@ a {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn-ghost:hover {
@@ -236,7 +236,7 @@ a {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .btn-blue:hover {
   background: var(--color-electric-blue-hover);
@@ -248,7 +248,7 @@ a {
   align-items: center;
   gap: 8px;
   padding: 4px 10px 4px 6px;
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-pill);
   font-size: 13px;
@@ -276,79 +276,6 @@ a {
   border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 600;
-}
-
-/* Hero Section: Centered Z-Pattern with Dub Floating Pills */
-.hero-section {
-  max-width: var(--max-w);
-  margin: 0 auto;
-  padding: 64px 24px 32px 24px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.hero-pill-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  background: #ffffff;
-  border: 1px solid var(--color-ash);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  margin-bottom: 24px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-steel);
-}
-
-.hero-pill-badge .pill-spark {
-  background: var(--color-soft-tangerine);
-  color: var(--color-tangerine-text);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.hero-title {
-  font-size: 46px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-  color: var(--color-midnight-ink);
-  max-width: 760px;
-  margin: 0 0 16px 0;
-}
-
-.hero-title span {
-  color: var(--color-electric-blue);
-}
-
-.hero-sub {
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--color-steel);
-  max-width: 600px;
-  margin: 0 0 28px 0;
-}
-
-.hero-ctas {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 40px;
-}
-
-.hero-feature-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 48px;
 }
 
 .feature-pill {
@@ -384,145 +311,6 @@ a {
   background: var(--color-soft-blue);
   color: var(--color-blue-text);
   border-color: #bfdbfe;
-}
-
-/* Dub Product Mockup Shell */
-.mockup-container {
-  width: 100%;
-  max-width: 980px;
-  background: #ffffff;
-  border: 1px solid var(--color-ash);
-  border-radius: var(--radius-mockup);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
-  margin-bottom: 64px;
-  text-align: left;
-}
-
-.mockup-header {
-  height: 40px;
-  background: #fafafa;
-  border-bottom: 1px solid var(--color-ash);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-}
-
-.mockup-dots {
-  display: flex;
-  gap: 6px;
-}
-
-.mockup-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #e5e5e5;
-}
-
-.mockup-dot.red { background: #fca5a5; }
-.mockup-dot.yellow { background: #fde047; }
-.mockup-dot.green { background: #86efac; }
-
-.mockup-url {
-  font-size: 11px;
-  font-family: var(--font-mono);
-  color: var(--color-fog);
-  background: #ffffff;
-  padding: 3px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--color-ash);
-}
-
-.mockup-body {
-  padding: 24px;
-  background: #ffffff;
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 20px;
-}
-
-.mockup-sidebar {
-  border-right: 1px solid var(--color-ash);
-  padding-right: 20px;
-}
-
-.mockup-sidebar-title {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-silver);
-  font-weight: 600;
-  margin-bottom: 12px;
-}
-
-.mockup-menu-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-steel);
-  margin-bottom: 4px;
-}
-
-.mockup-menu-item.active {
-  background: var(--color-paper-mist);
-  color: var(--color-midnight-ink);
-}
-
-.mockup-content {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.mockup-stat-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.mockup-stat-box {
-  background: #fafafa;
-  border: 1px solid var(--color-ash);
-  border-radius: var(--radius-card);
-  padding: 12px 14px;
-}
-
-.mockup-stat-label {
-  font-size: 11px;
-  color: var(--color-fog);
-  margin-bottom: 4px;
-}
-
-.mockup-stat-val {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--color-midnight-ink);
-}
-
-.mockup-key-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  background: #ffffff;
-  border: 1px solid var(--color-ash);
-  border-radius: 8px;
-  font-size: 12px;
-}
-
-.mockup-key-code {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--color-electric-blue);
-  background: var(--color-soft-blue);
-  padding: 2px 6px;
-  border-radius: 4px;
 }
 
 /* Catalog Filter Bar */
@@ -576,11 +364,11 @@ a {
   font-size: 13px;
   font-weight: 500;
   color: var(--color-steel);
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .category-pill:hover {
@@ -605,7 +393,7 @@ a {
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-btn);
   font-size: 13px;
-  background: #ffffff;
+  background: var(--color-canvas-white);
   color: var(--color-midnight-ink);
   outline: none;
   transition: border-color 0.15s ease;
@@ -624,22 +412,22 @@ a {
   font-size: 13px;
 }
 
-/* Product Grid: Dub Compact Editorial Cards */
+/* Product Grid: NOVIX Compact Editorial Cards */
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 16px;
 }
 
 .product-card {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-card);
   padding: 20px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
   position: relative;
 }
 
@@ -754,7 +542,7 @@ a {
   color: var(--color-mint-text);
 }
 
-/* Dub Product Detail View */
+/* NOVIX Product Detail View */
 .detail-view {
   max-width: var(--max-w);
   margin: 0 auto;
@@ -779,8 +567,34 @@ a {
 
 .detail-layout {
   display: grid;
-  grid-template-columns: 1fr 360px;
+  grid-template-columns: minmax(0, 1fr) 360px;
   gap: 28px;
+}
+
+.detail-main,
+.detail-sidebar {
+  min-width: 0;
+}
+
+.detail-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.coupon-entry {
+  display: flex;
+  gap: 6px;
+}
+
+.coupon-entry input {
+  min-width: 0;
+}
+
+.coupon-entry > button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .detail-main {
@@ -790,7 +604,7 @@ a {
 }
 
 .detail-header-card {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-card);
   padding: 24px;
@@ -831,7 +645,7 @@ a {
 }
 
 .detail-section-card {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-card);
   padding: 24px;
@@ -854,6 +668,11 @@ a {
 }
 
 .plan-item {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: 8px;
   padding: 14px 16px;
@@ -861,7 +680,7 @@ a {
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .plan-item:hover {
@@ -875,6 +694,7 @@ a {
 }
 
 .plan-name {
+  display: block;
   font-weight: 600;
   font-size: 14px;
   color: var(--color-midnight-ink);
@@ -893,7 +713,7 @@ a {
 }
 
 .checkout-card {
-  background: #ffffff;
+  background: var(--color-canvas-white);
   border: 1px solid var(--color-ash);
   border-radius: var(--radius-card);
   padding: 24px;
@@ -925,7 +745,7 @@ a {
 
 /* Key display card */
 .license-key-box {
-  background: #fafafa;
+  background: var(--color-subtle-bg);
   border: 1px dashed var(--color-ash);
   border-radius: 8px;
   padding: 16px;
@@ -943,11 +763,11 @@ a {
   margin: 8px 0;
 }
 
-/* Footer: Rice-Paper Dub Style */
+/* Footer: Rice-Paper NOVIX Style */
 .footer {
   margin-top: auto;
   border-top: 1px solid var(--color-ash);
-  background: #fafafa;
+  background: var(--color-subtle-bg);
   padding: 40px 24px 32px 24px;
 }
 
@@ -978,17 +798,8 @@ a {
 }
 
 @media (max-width: 768px) {
-  .hero-title {
-    font-size: 32px;
-  }
-  .mockup-body {
-    grid-template-columns: 1fr;
-  }
-  .mockup-sidebar {
-    display: none;
-  }
   .detail-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -997,13 +808,19 @@ a {
 .checkout-confirm { overflow-wrap: anywhere; }
 .checkout-confirm .btn-primary { white-space: normal; text-align: center; }
 .qr-modal-container { max-height: calc(100dvh - 32px); overflow-y: auto; }
+@media (max-width: 768px) {
+  .nav-wrapper { height: auto; min-height: 64px; padding: 12px 0; }
+  .navigation { flex-wrap: wrap; gap: 12px 8px; padding: 0 16px; }
+  .nav-actions { margin-left: auto; }
+  .nav-links { order: 2; flex-basis: 100%; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+  .nav-link { padding-inline: 8px; }
+}
 @media (max-width: 600px) {
-  .navigation { flex-wrap: wrap; gap: 12px; }
-  .nav-links, .footer-links { flex-wrap: wrap; gap: 12px; }
+  .footer-links { flex-wrap: wrap; gap: 12px; }
   .detail-view { padding-left: 12px; padding-right: 12px; }
 }
 
 .admin-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap: 16px; }
-.admin-metrics > div { padding: 16px; background: #fafafa; border: 1px solid #ddd; border-radius: 8px; }
+.admin-metrics > div { padding: 16px; background: var(--color-subtle-bg); border: 1px solid #ddd; border-radius: 8px; }
 .admin-metrics dd { margin: 8px 0 0; font-size: 22px; font-weight: 600; }
 @media (max-width: 768px) { .admin-grid { grid-template-columns: minmax(0, 1fr) !important; } }

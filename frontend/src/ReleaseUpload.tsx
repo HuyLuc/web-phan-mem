@@ -38,7 +38,7 @@ export default function ReleaseUpload({ api, releaseId, onSaved }: { api: Api; r
   }
   return <form onSubmit={submit} aria-busy={busy}>
     <fieldset disabled={busy}>
-      <legend>Tải file trực tiếp lên R2</legend>
+      <legend>Tải file trực tiếp lên MinIO</legend>
       <label>Tệp bộ cài / cập nhật<input type="file" required onChange={e => { setFile(e.target.files?.[0] || null); setSignature(''); setMessage('') }} /></label>
       {file && <p>{file.name} · {file.size.toLocaleString('vi-VN')} bytes</p>}
       <label>Nền tảng<select value={platform} onChange={e => setPlatform(e.target.value)}>{['windows-x86_64', 'darwin-aarch64', 'darwin-x86_64', 'linux-x86_64'].map(value => <option key={value}>{value}</option>)}</select></label>

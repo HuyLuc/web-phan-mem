@@ -24,6 +24,7 @@ os.environ.update({
     "R2_ACCESS_KEY_ID": "pytest-access-key",
     "R2_SECRET_ACCESS_KEY": "pytest-secret-key",
     "R2_BUCKET_NAME": "pytest-bucket",
+    "R2_REGION": "auto",
     "LOG_DIR": os.path.join(tempfile.gettempdir(), "storefront-pytest-logs"),
 })
 

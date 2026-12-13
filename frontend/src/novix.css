@@ -1,0 +1,212 @@
+/* NOVIX — electric blue, architectural forms and quiet surfaces. */
+:root {
+  --font-sans: 'Plus Jakarta Sans', sans-serif;
+  --color-canvas-white: #ffffff;
+  --color-paper-mist: #f0f5fc;
+  --color-subtle-bg: #f5f7fa;
+  --color-frosted-nav: rgba(255,255,255,.92);
+  --color-ash: #e3eaf4;
+  --color-smoke: #c7d8ef;
+  --color-midnight-ink: #08132f;
+  --color-charcoal: #182541;
+  --color-graphite: #243455;
+  --color-slate: #43516c;
+  --color-steel: #596781;
+  --color-fog: #68758d;
+  --color-silver: #93a0b8;
+  --color-electric-blue: #006bff;
+  --color-electric-blue-hover: #0055d4;
+  --color-deep-sapphire: #0045b0;
+  --color-soft-blue: #edf5ff;
+  --color-blue-text: #0053cd;
+  --color-error-bg: #fef2f2;
+  --color-error-text: #b91c1c;
+  --color-success-bg: #f0fdf4;
+  --color-success-text: #15803d;
+  --novix-glow: rgba(77,166,255,.17);
+  --novix-shadow: 0 12px 40px rgba(14,53,113,.055);
+  --novix-primary-shadow: 0 5px 14px rgba(0,107,255,.2);
+  --novix-primary: #006bff;
+  --radius-card: 16px;
+  --radius-btn: 9px;
+  --radius-input: 9px;
+  --max-w: 1200px;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --color-canvas-white: #080f23;
+  --color-paper-mist: #111e37;
+  --color-subtle-bg: #0b152b;
+  --color-frosted-nav: rgba(6,13,30,.94);
+  --color-ash: #20314d;
+  --color-smoke: #365077;
+  --color-midnight-ink: #f0f5ff;
+  --color-charcoal: #dce6fa;
+  --color-graphite: #c4d3ee;
+  --color-slate: #b2c2df;
+  --color-steel: #a0b1ce;
+  --color-fog: #8c9dbb;
+  --color-silver: #7486a5;
+  --color-soft-blue: #102c52;
+  --color-blue-text: #6cb3ff;
+  --color-electric-blue: #4da6ff;
+  --color-soft-mint: #0d302d;
+  --color-mint-text: #72dfb3;
+  --color-soft-tangerine: #38291d;
+  --color-tangerine-text: #ffc58a;
+  --color-soft-violet: #271c46;
+  --color-violet-text: #bca4ff;
+  --color-error-bg: #382023;
+  --color-error-text: #ffb3b8;
+  --color-success-bg: #0d302d;
+  --color-success-text: #72dfb3;
+  --novix-glow: rgba(0,107,255,.2);
+  --novix-shadow: 0 12px 40px rgba(0,0,0,.18);
+  color-scheme: dark;
+}
+html { scroll-behavior: smooth; scroll-padding-top: 130px; }
+body { background: var(--color-canvas-white); }
+.shell { background: var(--color-canvas-white); background-image: none; }
+main { flex: 1; min-width: 0; }
+.nav-wrapper { height: 82px; border-bottom-color: var(--color-ash); }
+.navigation { gap: 24px; }
+.novix-brand { flex-shrink: 0; gap: 10px; color: var(--color-midnight-ink); }
+.novix-brand img { flex-shrink: 0; }
+.novix-brand > span { font-size: 24px; font-weight: 800; letter-spacing: .17em; }
+.nav-links { gap: 10px; }
+.nav-link { font-size: 12px; font-weight: 600; padding: 9px 12px; transition: color .18s,background .18s; }
+.nav-link:hover { color: var(--color-electric-blue); background: var(--color-soft-blue); }
+.btn-primary,.btn-blue { background: var(--novix-primary); box-shadow: var(--novix-primary-shadow); color: #fff; font-weight: 600; padding: 11px 18px; transition: background .18s,box-shadow .18s,transform .18s; }
+.btn-primary:hover,.btn-blue:hover { background: var(--color-electric-blue-hover); color: #fff; box-shadow: 0 7px 20px rgba(0,107,255,.25); }
+.btn-secondary { background: var(--color-canvas-white); font-weight: 600; padding: 11px 18px; border-color: var(--color-ash); box-shadow: var(--novix-shadow); transition: border-color .18s,background .18s; }
+.btn-secondary:hover { border-color: var(--color-electric-blue); background: var(--color-soft-blue); }
+.btn-ghost { font-weight: 600; font-size: 12px; }
+.theme-toggle { width: 37px; height: 37px; display: inline-grid; place-items: center; flex: 0 0 auto; border: 1px solid var(--color-ash); border-radius: 50%; background: var(--color-canvas-white); color: var(--color-slate); cursor: pointer; }
+.theme-toggle svg { width: 17px; height: 17px; }
+.theme-toggle:hover { color: var(--color-electric-blue); border-color: var(--color-electric-blue); }
+.novix-hero { max-width: var(--max-w); margin: 0 auto; display: grid; grid-template-columns: 1.03fr 1.1fr; align-items: center; padding: 60px 24px 35px; min-height: 565px; gap: 0; position: relative; }
+.novix-hero-copy { position: relative; z-index: 1; }
+.novix-eyebrow { display: flex; align-items: center; gap: 8px; color: var(--color-electric-blue); font-size: 9px; font-weight: 800; letter-spacing: .11em; margin-bottom: 18px; }
+.novix-hero-copy > .novix-eyebrow { display: inline-flex; background: var(--color-soft-blue); border: 1px solid var(--color-ash); padding: 7px 10px; border-radius: 6px; }
+.novix-eyebrow > span { width: 5px; height: 5px; border-radius: 50%; background: var(--color-electric-blue); }
+.novix-hero h1 { font-size: clamp(34px,3.5vw,49px); font-weight: 800; letter-spacing: -.04em; line-height: 1.24; margin: 0 0 22px; color: var(--color-midnight-ink); }
+.novix-hero h1 > span { color: var(--color-electric-blue); }
+.novix-hero-copy > p { max-width: 430px; font-size: 14px; color: var(--color-steel); line-height: 1.9; margin: 0 0 27px; }
+.novix-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.novix-hero-actions a { min-height: 46px; font-size: 12px; gap: 15px; }
+.novix-hero-actions svg { width: 16px; height: 16px; }
+.novix-trust { display: flex; gap: 24px; margin-top: 40px; }
+.novix-trust > div { display: flex; gap: 8px; align-items: flex-start; }
+.novix-trust svg { color: var(--color-electric-blue); flex: 0 0 auto; width: 19px; height: 22px; }
+.novix-trust strong { display: block; font-size: 9px; line-height: 1.6; font-weight: 700; color: var(--color-charcoal); }
+.novix-trust small { display: block; color: var(--color-fog); font-size: 8px; line-height: 1.8; white-space: nowrap; }
+.novix-hero-art { position: relative; min-width: 0; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.novix-hero-art > img { position: relative; width: 108%; max-width: 650px; height: auto; margin-left: -2%; }
+.novix-hero-art > .novix-hero-dark { display: none; }
+:root[data-theme="dark"] .novix-hero-art > .novix-hero-light { display: none; }
+:root[data-theme="dark"] .novix-hero-art > .novix-hero-dark { display: block; }
+.novix-art-glow { position: absolute; inset: 0 -20px; background: radial-gradient(ellipse at 55% 55%,var(--novix-glow),transparent 67%); }
+.novix-art-caption { font-size: 9px; letter-spacing: .32em; color: var(--color-midnight-ink); position: relative; margin-top: -24px; }
+.novix-art-caption strong { color: var(--color-electric-blue); }
+.novix-art-caption > span { display: inline-block; width: 20px; height: 1px; vertical-align: middle; background: var(--color-electric-blue); margin-right: 10px; }
+.novix-platform-strip { max-width: calc(var(--max-w) - 48px); margin: 0 auto 54px; padding: 25px 0; border-block: 1px solid var(--color-ash); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.novix-platform-strip > span { color: var(--color-fog); font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+.novix-platform-strip > div { display: flex; align-items: center; gap: 24px; font-size: 13px; font-weight: 700; color: var(--color-steel); }
+.novix-platform-strip i { width: 3px; height: 3px; background: var(--color-smoke); border-radius: 50%; }
+.catalog-section { padding-bottom: 72px; scroll-margin-top: 130px; }
+.catalog-header { gap: 24px; margin-bottom: 28px; }
+.catalog-header .novix-eyebrow { margin-bottom: 8px; }
+.catalog-title { font-size: 28px; font-weight: 800; letter-spacing: -.04em; }
+.catalog-title > span { color: var(--color-electric-blue); }
+.catalog-sub { font-size: 12px; margin-top: 10px; max-width: 500px; line-height: 1.8; }
+.search-input-wrapper { width: 280px; min-width: 0; }
+.search-input { min-height: 43px; background: var(--color-canvas-white); padding-left: 38px; font-size: 12px; border-radius: 10px; }
+.search-icon { display: flex; left: 13px; }
+.category-pills { gap: 10px; }
+.category-pill { background: var(--color-canvas-white); padding: 9px 17px; font-size: 11px; font-weight: 600; transition: color .18s,background .18s,border-color .18s; }
+.category-pill.active { background: var(--novix-primary); border-color: var(--novix-primary); color: #fff; }
+.product-grid { gap: 22px; }
+.product-card { background: var(--color-canvas-white); padding: 25px; box-shadow: var(--novix-shadow); border-radius: 16px; transition: transform .2s,border-color .2s,box-shadow .2s; }
+.product-card:hover { transform: translateY(-4px); border-color: var(--color-smoke); box-shadow: 0 18px 40px rgba(0,107,255,.09); }
+.product-icon { width: 49px; height: 49px; border-radius: 13px; color: var(--color-electric-blue); background: var(--color-soft-blue); border-color: transparent; }
+.product-icon svg { width: 25px; height: 25px; }
+.product-card:nth-child(3n+2) .product-icon { color: var(--color-violet-text); background: var(--color-soft-violet); }
+.product-card:nth-child(3n+3) .product-icon { color: var(--color-mint-text); background: var(--color-soft-mint); }
+.product-name { font-weight: 800; font-size: 16px; }
+.product-name-row .os-pill { font-size: 8px; padding: 3px 6px; }
+.product-desc { font-size: 12px; line-height: 1.9; min-height: 46px; margin-top: 18px; }
+.product-feature-item { font-size: 11px; }
+.product-price-val { font-size: 20px; font-weight: 800; }
+.product-card-bottom .btn-secondary { color: var(--color-electric-blue); background: var(--color-soft-blue); box-shadow: none; border-color: transparent; }
+.feature-pill { font-size: 10px; font-weight: 600; }
+.footer { background: var(--color-subtle-bg); padding-block: 38px; border-top: 1px solid var(--color-ash); }
+.footer-inner { align-items: center; }
+.novix-footer-tagline { font-size: 9px; letter-spacing: .2em; font-weight: 700; color: var(--color-midnight-ink); margin: 12px 0 8px; }
+.novix-footer-tagline > span { color: var(--color-electric-blue); }
+.footer-inner > div > p:last-child { font-size: 11px; color: var(--color-fog); margin: 8px 0 0; }
+.footer-links { font-size: 11px; gap: 22px; }
+.account-card,.detail-header-card,.detail-section-card,.checkout-card,.qr-modal-container { background: var(--color-canvas-white); border-color: var(--color-ash); box-shadow: var(--novix-shadow); }
+.wallet-balance-box,.tx-table th,.os-pill { background: var(--color-subtle-bg); }
+.wallet-balance-box,.wallet-badge-row { flex-wrap: wrap; gap: 12px; }
+.profile-bar { flex-wrap: wrap; gap: 12px; }
+.profile-bar > div { flex: 1 1 160px; min-width: 0; }
+.profile-bar p { overflow-wrap: anywhere; }
+.profile-bar > button { flex: 0 0 auto; }
+.account-card input:not([type="checkbox"]),.account-card textarea,.account-card select { background: var(--color-canvas-white); color: var(--color-charcoal); border-color: var(--color-ash); }
+.admin-tab.active { color: var(--color-electric-blue); background: var(--color-soft-blue); }
+.admin-container h1 { letter-spacing: -.04em; }
+.admin-stat-card { background: var(--color-subtle-bg); border: 1px solid var(--color-ash); border-radius: var(--radius-card); padding: 12px 14px; }
+.admin-stat-label { font-size: 11px; color: var(--color-fog); margin-bottom: 4px; }
+.admin-stat-value { font-size: 18px; font-weight: 700; color: var(--color-midnight-ink); }
+:root[data-theme="dark"] .novix-hero { background: radial-gradient(ellipse at 80% 50%,rgba(0,107,255,.05),transparent 70%); }
+@media (max-width: 1000px) {
+ .novix-hero { padding-top: 45px; min-height: 500px; }
+ .novix-hero h1 { font-size: 37px; }
+ .novix-trust { gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+ .novix-platform-strip { margin-inline: 24px; }
+}
+@media (max-width: 768px) {
+ .nav-wrapper { height: auto; min-height: 72px; padding: 13px 0 10px; }
+ .navigation { gap: 10px 8px; padding-inline: 16px; }
+ .novix-brand > span { font-size: 21px; letter-spacing: .13em; }
+ .novix-brand img { width: 29px; height: 32px; }
+ .nav-links { gap: 4px; justify-content: space-around; }
+ .nav-link { font-size: 11px; padding: 6px 8px; }
+ .nav-actions { gap: 5px; }
+ .nav-actions .btn-primary { padding: 8px 12px; font-size: 11px; }
+ .theme-toggle { width: 32px; height: 32px; }
+ .novix-hero { grid-template-columns: minmax(0,1fr); padding: 42px 24px 24px; gap: 0; min-height: 0; }
+ .novix-hero-copy { max-width: 560px; }
+ .novix-hero h1 { font-size: clamp(30px,7vw,43px); }
+ .novix-hero-copy > p { font-size: 13px; max-width: 460px; }
+ .novix-eyebrow { font-size: 8px; letter-spacing: .06em; }
+ .novix-hero-actions { gap: 10px; }
+ .novix-hero-actions a { padding: 11px 13px; font-size: 10px; gap: 8px; }
+ .novix-trust { gap: 14px 20px; }
+ .novix-trust strong { font-size: 9px; }
+ .novix-trust small { font-size: 8px; }
+ .novix-hero-art { margin: 5px -12px 0; }
+ .novix-hero-art > img { width: 100%; max-width: 500px; margin: 0; }
+ .novix-art-glow { inset-inline: 0; }
+ .novix-art-caption { margin-top: -20px; }
+ .novix-platform-strip { margin: 20px 24px 38px; padding-block: 20px; flex-direction: column; align-items: flex-start; gap: 14px; }
+ .novix-platform-strip > span { font-size: 8px; }
+ .novix-platform-strip > div { flex-wrap: wrap; gap: 14px; font-size: 11px; }
+ .catalog-title { font-size: 25px; }
+ .catalog-sub { font-size: 11px; }
+ .search-input-wrapper { width: 100%; }
+ .catalog-header-top { align-items: stretch; }
+ .product-card { padding: 21px; }
+ .footer-inner { gap: 25px; align-items: flex-start; }
+ .footer-links { flex-wrap: wrap; gap: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+ html { scroll-behavior: auto; }
+ .product-card,.btn-primary,.btn-secondary,.btn-blue { transition: none; }
+ .product-card:hover { transform: none; }
+}
+@media (max-width: 480px) {
+ .account-wrap { padding-inline: 16px; }
+ .account-card { padding: 24px; }
+ .wallet-section { padding: 18px; }
+}
