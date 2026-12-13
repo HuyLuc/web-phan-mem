@@ -6,7 +6,7 @@ import Account, { Admin } from './Account'
 import { refresh } from './session'
 import Checkout from './Checkout'
 import { Brand, Hero, Icon, ThemeToggle } from './Novix'
-import { useReveal } from './NovixMotion'
+import { ScrollEffects, useReveal } from './NovixMotion'
 import PasswordRecovery from './PasswordRecovery'
 import SupportPage from './Support'
 import NotificationsPage from './Notifications'
@@ -553,9 +553,10 @@ function Header() {
 }
 
 function Footer() {
+  const reveal = useReveal<HTMLDivElement>()
   return (
     <footer className="footer">
-      <div className="footer-inner">
+      <div className="footer-inner" ref={reveal}>
         <div>
           <Brand />
           <p className="novix-footer-tagline">SOFTWARE. <span>SIMPLIFIED.</span></p>
@@ -597,6 +598,7 @@ function App() {
 
   return (
     <div className="shell">
+      <ScrollEffects />
       <a className="skip" href="#danh-muc">
         Chuyển đến nội dung chính
       </a>

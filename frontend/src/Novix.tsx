@@ -1,5 +1,5 @@
 import { useState, type SVGProps } from 'react'
-import { Horizon, useSceneMotion } from './NovixMotion'
+import { Horizon, useHeroLayout, useReveal } from './NovixMotion'
 
 type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid'
 const paths: Record<IconName, string> = {
@@ -33,7 +33,8 @@ export function ThemeToggle() {
   }}><Icon name={dark ? 'sun' : 'moon'} /></button>
 }
 export function Hero() {
-  const motion = useSceneMotion()
+  const motion = useHeroLayout()
+  const platformReveal = useReveal<HTMLDivElement>()
   return <>
     <div className="novix-hero-stage" ref={motion.ref}>
     <Horizon />
@@ -55,6 +56,6 @@ export function Hero() {
       <a className="novix-scroll-hint" href="#danh-muc"><span aria-hidden="true">↓</span> Cuộn để khám phá</a>
     </div>
     </div>
-    <div className="novix-platform-strip"><span>CHO CÔNG VIỆC. CHO SÁNG TẠO. CHO BẠN.</span><div><span>Windows</span><i /> <span>macOS</span><i /><span>Linux</span><i /><span>Desktop apps</span></div></div>
+    <div className="novix-platform-strip" ref={platformReveal}><span>CHO CÔNG VIỆC. CHO SÁNG TẠO. CHO BẠN.</span><div><span>Windows</span><i /> <span>macOS</span><i /><span>Linux</span><i /><span>Desktop apps</span></div></div>
   </>
 }

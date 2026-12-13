@@ -1,5 +1,51 @@
 import { useEffect, useRef, useState } from 'react'
 
+export function ScrollEffects() {
+  const progress = useRef<HTMLDivElement>(null)
+  const [away, setAway] = useState(false)
+  useEffect(() => {
+    const root = document.documentElement
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const motion = () => { root.dataset.motion = preference.matches ? 'paused' : 'on' }
+    motion()
+    preference.addEventListener('change', motion)
+    let frame = 0
+    let distance = 1
+    let wasAway = false
+    let wasScrolled = false
+    const paint = () => {
+      frame = 0
+      progress.current?.style.setProperty('--page-progress', String(distance ? Math.min(1, Math.max(0, window.scrollY / distance)) : 0))
+      const scrolled = window.scrollY > 24
+      const nextAway = window.scrollY > window.innerHeight * .8
+      if (scrolled !== wasScrolled) { root.toggleAttribute('data-scrolled', scrolled); wasScrolled = scrolled }
+      if (nextAway !== wasAway) { setAway(nextAway); wasAway = nextAway }
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(paint) }
+    const measure = () => { distance = Math.max(0, root.scrollHeight - window.innerHeight); schedule() }
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', measure)
+    const observer = new ResizeObserver(measure)
+    observer.observe(document.body)
+    measure()
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', measure)
+      preference.removeEventListener('change', motion)
+      delete root.dataset.motion
+      root.removeAttribute('data-scrolled')
+    }
+  }, [])
+  return <>
+    <div className="novix-page-progress" ref={progress} aria-hidden="true" />
+    {away && <button className="novix-back-top" type="button" aria-label="Về đầu trang" title="Về đầu trang" onClick={() => {
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    }}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg></button>}
+  </>
+}
+
 export function useReveal<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   useEffect(() => {
@@ -19,83 +65,26 @@ export function useReveal<T extends HTMLElement>() {
   return ref
 }
 
-export function useSceneMotion() {
+export function useHeroLayout() {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const stage = ref.current
     const navigation = document.querySelector<HTMLElement>('.nav-wrapper')
     if (!stage || !navigation) return
-    // The mobile navigation can wrap or change height as fonts load.
     const measure = () => stage.style.setProperty('--scene-header-height', `${navigation.getBoundingClientRect().height}px`)
     measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(navigation)
-    return () => observer.disconnect()
-  }, [])
-  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setReduced(query.matches)
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
-  const enabled = !reduced
-
-  useEffect(() => {
-    document.documentElement.dataset.motion = enabled ? 'on' : 'paused'
-    return () => { delete document.documentElement.dataset.motion }
-  }, [enabled])
-
-  useEffect(() => {
-    const stage = ref.current
-    if (!stage || !enabled) return
-    const desktop = window.matchMedia('(min-width: 769px) and (pointer: fine)')
-    let frame = 0
-    let visible = true
-    let pointerX = 0
-    let pointerY = 0
-    const paint = () => {
-      frame = 0
-      const bounds = stage.getBoundingClientRect()
-      const progress = Math.max(0, Math.min(1, -bounds.top / bounds.height))
-      stage.style.setProperty('--scene-scroll', `${progress * (desktop.matches ? 100 : 32)}px`)
-      stage.style.setProperty('--scene-x', `${pointerX}px`)
-      stage.style.setProperty('--scene-y', `${pointerY}px`)
-    }
-    const schedule = () => {
-      if (!frame && visible) frame = requestAnimationFrame(paint)
-    }
-    const move = (event: PointerEvent) => {
-      if (!desktop.matches || event.pointerType !== 'mouse') return
-      const bounds = stage.getBoundingClientRect()
-      pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 16
-      pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 10
-      schedule()
-    }
-    const reset = () => { pointerX = 0; pointerY = 0; schedule() }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting && entry.intersectionRatio >= 0.01
-      stage.classList.toggle('is-scene-visible', visible)
-      if (visible) schedule()
-    }, { threshold: [0, 0.01] })
-    observer.observe(stage)
-    stage.addEventListener('pointermove', move)
-    stage.addEventListener('pointerleave', reset)
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
-    schedule()
+    const sizeObserver = new ResizeObserver(measure)
+    sizeObserver.observe(navigation)
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      stage.classList.toggle('is-scene-visible', entry.isIntersecting)
+    })
+    visibilityObserver.observe(stage)
     return () => {
-      observer.disconnect()
-      cancelAnimationFrame(frame)
-      stage.removeEventListener('pointermove', move)
-      stage.removeEventListener('pointerleave', reset)
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
+      sizeObserver.disconnect()
+      visibilityObserver.disconnect()
       stage.classList.remove('is-scene-visible')
-      for (const name of ['--scene-scroll', '--scene-x', '--scene-y']) stage.style.removeProperty(name)
     }
-  }, [enabled])
-
+  }, [])
   return { ref }
 }
 
