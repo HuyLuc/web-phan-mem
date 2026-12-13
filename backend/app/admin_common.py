@@ -1,6 +1,16 @@
 from datetime import datetime, timezone
 from fastapi import HTTPException
 from .models import AuditLog
+from pydantic import BaseModel, ConfigDict, field_validator
+
+
+class UtcView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    @field_validator('created_at', 'updated_at', 'read_at', mode='before', check_fields=False)
+    @classmethod
+    def timestamp_as_utc(cls, value):
+        return utc(value)
 
 
 def utc(value):

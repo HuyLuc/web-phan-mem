@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     email_provider: Literal["disabled", "memory", "resend", "brevo", "smtp"] = "disabled"
     email_from: str | None = None
     email_from_name: str = "NOVIX"
+    email_logo_url: str | None = None
     resend_api_key: str | None = Field(default=None, repr=False)
     brevo_api_key: str | None = Field(default=None, repr=False)
     smtp_host: str | None = None

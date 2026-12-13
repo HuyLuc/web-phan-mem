@@ -473,6 +473,9 @@ async def process_bank_transfer(session, data, external_tx_ref):
         error_message=None,
     )
     session.add(log)
+    from .notifications import notify
+    await notify(session,order.user_id,f'deposit:{order.id}','Nạp tiền thành công',
+        f'Lệnh {order.deposit_code} đã nhận {actual_amount:,} đ. Số dư ví đã được cập nhật.')
     await session.commit()
 
     # Gửi email biên nhận nạp tiền tự động

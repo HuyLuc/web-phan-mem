@@ -28,6 +28,9 @@ from .settings_service import PUBLIC_KEYS, settings_service
 from .telegram_service import telegram_service
 from .telemetry import telemetry_router
 from .wallet import wallet_router, webhook_router
+from .support import router as support_router, admin_router as admin_support_router
+from .notifications import router as notifications_router
+from .reviews import router as reviews_router
 
 config = get_settings()
 configure_logging(config.log_dir)
@@ -61,6 +64,10 @@ app.include_router(telemetry_router)
 app.include_router(coupons_router)
 app.include_router(affiliate_router)
 app.include_router(admin_affiliate_router)
+app.include_router(support_router)
+app.include_router(admin_support_router)
+app.include_router(notifications_router)
+app.include_router(reviews_router)
 
 
 def error_response(request: Request, status: int, detail: Any, headers=None) -> JSONResponse:

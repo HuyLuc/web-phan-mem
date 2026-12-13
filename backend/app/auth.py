@@ -9,7 +9,7 @@ import httpx
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from google.auth.transport.requests import Request as GoogleRequest
@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .config import get_settings
 from .db import get_session
-from .models import RefreshSession, User, Wallet
+from .models import PasswordReset, RefreshSession, User, Wallet
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 bearer = HTTPBearer(auto_error=False)
@@ -99,7 +99,7 @@ def profile(user: User):
 
 async def issue(session, user, response):
     now = datetime.now(timezone.utc)
-    access = jwt.encode({"sub": str(user.id), "iss": "storefront", "iat": now,
+    access = jwt.encode({"sub": str(user.id), "iss": "storefront", "iat": now, "v": user.auth_version,
                          "exp": now + timedelta(minutes=15)}, signature_key(), algorithm="HS256")
     token = secrets.token_urlsafe(48)
     session.add(RefreshSession(token_hash=hashlib.sha256(token.encode()).hexdigest(),
@@ -119,7 +119,7 @@ async def current_user(credentials: HTTPAuthorizationCredentials | None = Depend
         user = await session.get(User, UUID(claims["sub"]))
     except (jwt.InvalidTokenError, ValueError):
         user = None
-    if not user or not user.is_active:
+    if not user or not user.is_active or claims.get("v", 0) != user.auth_version:
         raise HTTPException(401, "Vui lòng đăng nhập.")
     return user
 
@@ -132,7 +132,7 @@ async def optional_current_user(credentials: HTTPAuthorizationCredentials | None
         claims = jwt.decode(credentials.credentials, signature_key(),
                             algorithms=["HS256"], issuer="storefront", options={"require": ["exp", "sub"]})
         user = await session.get(User, UUID(claims["sub"]))
-        if user and user.is_active:
+        if user and user.is_active and claims.get("v", 0) == user.auth_version:
             return user
     except Exception:
         pass
@@ -239,3 +239,79 @@ async def logout(request: Request, response: Response, session: AsyncSession = D
     await session.commit()
     response.delete_cookie("refresh", path=cookie_path)
     return {"ok": True}
+
+
+class RecoveryRequest(BaseModel):
+    email: EmailStr
+    challenge: str = Field(default="", max_length=2048)
+
+
+class ResetRequest(BaseModel):
+    token: str = Field(min_length=32, max_length=256)
+    password: str = Field(min_length=10, max_length=128)
+
+
+async def deliver_recovery(email: str):
+    from . import db
+    from .admin_common import utc
+    from .email_service import email_service
+    from html import escape
+    async with db.SessionLocal() as session:
+        user = await session.scalar(select(User).where(User.email == email, User.is_active.is_(True)).with_for_update())
+        if not user or not user.password_hash:
+            return
+        now = datetime.now(timezone.utc)
+        previous = await session.get(PasswordReset, user.id)
+        if previous and utc(previous.requested_at) > now - timedelta(seconds=60):
+            return
+        token = secrets.token_urlsafe(48)
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        if previous:
+            previous.token_hash, previous.requested_at, previous.expires_at = token_hash, now, now + timedelta(minutes=30)
+        else:
+            session.add(PasswordReset(user_id=user.id, token_hash=token_hash, requested_at=now, expires_at=now + timedelta(minutes=30)))
+        await session.commit()
+        url = str(get_settings().frontend_url).rstrip('/') + '/dat-lai-mat-khau#token=' + token
+        sent = await email_service.send_email(user.email, 'Đặt lại mật khẩu NOVIX',
+            f'<p>Bạn đã yêu cầu đặt lại mật khẩu NOVIX.</p><p><a href="{escape(url, quote=True)}">Đặt mật khẩu mới</a></p><p>Liên kết dùng một lần, hết hạn sau 30 phút. Nếu không phải bạn yêu cầu, hãy bỏ qua email này.</p>',
+            f'Đặt mật khẩu mới: {url}\nLiên kết hết hạn sau 30 phút. Nếu không yêu cầu, hãy bỏ qua email này.')
+        if not sent:
+            await session.execute(delete(PasswordReset).where(PasswordReset.token_hash == token_hash))
+            await session.commit()
+
+
+@router.post('/forgot-password', status_code=202)
+async def forgot_password(body: RecoveryRequest, request: Request, response: Response, tasks: BackgroundTasks):
+    rate_limit(request)
+    await check_challenge(body.challenge)
+    response.headers['Cache-Control'] = 'no-store'
+    from .email_service import email_service
+    if not email_service.is_configured():
+        raise HTTPException(503, 'Chức năng lấy lại mật khẩu tạm thời chưa sẵn sàng. Vui lòng liên hệ hỗ trợ.')
+    tasks.add_task(deliver_recovery, body.email.lower())
+    return {'message': 'Nếu email có tài khoản dùng mật khẩu, bạn sẽ nhận được liên kết đặt lại. Vui lòng kiểm tra cả thư mục spam.'}
+
+
+@router.post('/reset-password')
+async def reset_password(body: ResetRequest, request: Request, response: Response, tasks: BackgroundTasks, session: AsyncSession = Depends(get_session)):
+    from .email_service import email_service
+    rate_limit(request)
+    hashed = await run_in_threadpool(hasher.hash, body.password)
+    token_hash = hashlib.sha256(body.token.encode()).hexdigest()
+    uid = await session.scalar(select(PasswordReset.user_id).where(PasswordReset.token_hash == token_hash))
+    user = await session.get(User, uid, with_for_update=True) if uid else None
+    if not user or not user.is_active or not user.password_hash:
+        raise HTTPException(400, 'Liên kết không hợp lệ, đã dùng hoặc hết hạn. Vui lòng yêu cầu liên kết mới.')
+    consumed = await session.scalar(delete(PasswordReset).where(PasswordReset.user_id == user.id,
+        PasswordReset.token_hash == token_hash, PasswordReset.expires_at > datetime.now(timezone.utc)).returning(PasswordReset.user_id))
+    if consumed is None:
+        raise HTTPException(400, 'Liên kết không hợp lệ, đã dùng hoặc hết hạn. Vui lòng yêu cầu liên kết mới.')
+    user.password_hash = hashed
+    user.auth_version += 1
+    await session.execute(delete(RefreshSession).where(RefreshSession.user_id == user.id))
+    await session.commit()
+    response.delete_cookie('refresh', path=cookie_path)
+    response.headers['Cache-Control'] = 'no-store'
+    tasks.add_task(email_service.send_email, user.email, 'Mật khẩu NOVIX đã được thay đổi',
+        '<p>Mật khẩu tài khoản NOVIX của bạn vừa được thay đổi và các phiên đăng nhập cũ đã được thu hồi.</p><p>Nếu không phải bạn thực hiện, hãy liên hệ hỗ trợ ngay.</p>')
+    return {'message': 'Đã đặt mật khẩu mới. Vui lòng đăng nhập lại.'}

@@ -45,6 +45,8 @@ Mở [cửa hàng](http://localhost:5173) hoặc [tài liệu API phát triển]
 
 ## Tiến độ
 
+Đã bổ sung lấy lại mật khẩu, hỗ trợ/FAQ và hội thoại khách–admin, bộ lọc hệ điều hành/nhu cầu, thông báo trong tài khoản và đánh giá từ đơn mua hợp lệ. Xem [cấu hình và sử dụng](deploy/CUSTOMER-FEATURES.md), [kế hoạch triển khai](customer-features-plan.md). Khi cập nhật mã nguồn, cần chạy migration lên head trước khi khởi động backend.
+
 Mã nguồn đã có các luồng thuộc Phase 0–6: tài khoản/danh mục, ví/webhook, mua/gia hạn/hoàn tiền, license Ed25519, coupon/nâng cấp/affiliate và khung triển khai. Có mã nguồn chưa đồng nghĩa đã đạt tiêu chí nghiệm thu từng phase.
 
 Đợt hoàn thiện ngày 08/12/2026 đã sửa checkout/gia hạn, webhook, khóa ký license và nạp bù; bổ sung adapter email Resend/Brevo/SMTP, URL R2 ký S3, upload file từ admin, quản trị license/đối soát/telemetry và ba báo cáo CSV. Nhắc hạn có trạng thái bền vững, claim/retry và CLI. Backup/restore mã hóa xác thực và retention 30 bản đã có mã và kiểm thử dữ liệu tạm.

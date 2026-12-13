@@ -2,6 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any
 from uuid import UUID, uuid4
+import unicodedata
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
@@ -67,6 +68,7 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(sa.String(150))
     role: Mapped[str] = mapped_column(sa.String(20), server_default=Role.CUSTOMER.value)
     is_active: Mapped[bool] = mapped_column(server_default=sa.true())
+    auth_version: Mapped[int] = mapped_column(sa.Integer, default=0, server_default="0")
     referral_code: Mapped[str | None] = mapped_column(sa.String(32), index=True, nullable=True)
     referred_by_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"), nullable=True)
     created_at: Mapped[CreatedAt]
@@ -82,6 +84,27 @@ class RefreshSession(Base):
     expires_at: Mapped[Timestamp] = mapped_column(index=True)
 
 
+class PasswordReset(Base):
+    __tablename__ = "password_resets"
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(sa.String(64), unique=True)
+    expires_at: Mapped[Timestamp]
+    requested_at: Mapped[Timestamp]
+
+
+class Notification(Base):
+    __tablename__ = 'notifications'
+    __table_args__ = (sa.UniqueConstraint('user_id','event_key'),)
+    id: Mapped[PrimaryId]
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    event_key: Mapped[str] = mapped_column(sa.String(180))
+    title: Mapped[str] = mapped_column(sa.String(160))
+    body: Mapped[str] = mapped_column(sa.Text)
+    href: Mapped[str] = mapped_column(sa.String(500))
+    read_at: Mapped[Timestamp | None]
+    created_at: Mapped[CreatedAt]
+
+
 class SystemSetting(Base):
     __tablename__ = "system_settings"
 
@@ -90,6 +113,29 @@ class SystemSetting(Base):
     description: Mapped[str] = mapped_column(sa.Text)
     updated_by: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"))
     updated_at: Mapped[UpdatedAt]
+
+
+class SupportTicket(Base):
+    __tablename__ = "support_tickets"
+    __table_args__ = (sa.CheckConstraint("status IN ('open','in_progress','resolved')", name="status_values"),)
+    id: Mapped[PrimaryId]
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    subject: Mapped[str] = mapped_column(sa.String(200))
+    status: Mapped[str] = mapped_column(sa.String(20), default="open", server_default="open")
+    order_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("orders.id"))
+    license_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("licenses.id"))
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
+
+
+class SupportMessage(Base):
+    __tablename__ = "support_messages"
+    id: Mapped[PrimaryId]
+    ticket_id: Mapped[UUID] = mapped_column(sa.ForeignKey("support_tickets.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    is_staff: Mapped[bool] = mapped_column(default=False)
+    body: Mapped[str] = mapped_column(sa.Text)
+    created_at: Mapped[CreatedAt]
 
 
 class Product(Base):
@@ -102,10 +148,25 @@ class Product(Base):
     short_description: Mapped[str] = mapped_column(sa.Text)
     content_md: Mapped[str] = mapped_column(sa.Text)
     is_free: Mapped[bool]
+    category: Mapped[str | None] = mapped_column(sa.String(32))
+    supports_windows: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
+    supports_macos: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
+    supports_linux: Mapped[bool] = mapped_column(default=False, server_default=sa.false())
+    search_text: Mapped[str] = mapped_column(sa.Text, default="", server_default="")
     status: Mapped[str] = mapped_column(
         sa.String(20), server_default=ProductStatus.DRAFT.value
     )
     created_at: Mapped[CreatedAt]
+
+
+def normalize_search(value):
+    return ''.join(c for c in unicodedata.normalize('NFD', value.casefold().replace('đ', 'd')) if not unicodedata.combining(c))
+
+
+@sa.event.listens_for(Product, 'before_insert')
+@sa.event.listens_for(Product, 'before_update')
+def product_search_text(mapper, connection, product):
+    product.search_text = normalize_search(product.name + ' ' + product.short_description)
 
 
 class ProductPlan(Base):
@@ -125,6 +186,23 @@ class ProductPlan(Base):
     duration_days: Mapped[int | None]
     max_devices: Mapped[int]
     is_active: Mapped[bool] = mapped_column(server_default=sa.true())
+
+
+class ProductReview(Base):
+    __tablename__ = 'product_reviews'
+    __table_args__ = (sa.UniqueConstraint('user_id','product_id'),
+        sa.CheckConstraint('rating BETWEEN 1 AND 5',name='rating_range'),
+        sa.CheckConstraint("status IN ('pending','approved','hidden')",name='status_values'))
+    id: Mapped[PrimaryId]
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey('users.id'),index=True)
+    product_id: Mapped[UUID] = mapped_column(sa.ForeignKey('products.id'),index=True)
+    rating: Mapped[int] = mapped_column(sa.Integer)
+    body: Mapped[str] = mapped_column(sa.Text)
+    status: Mapped[str] = mapped_column(sa.String(20),default='pending',server_default='pending')
+    moderated_by: Mapped[UUID | None] = mapped_column(sa.ForeignKey('users.id'))
+    moderation_note: Mapped[str | None] = mapped_column(sa.String(500))
+    created_at: Mapped[CreatedAt]
+    updated_at: Mapped[UpdatedAt]
 
 
 class Release(Base):

@@ -98,6 +98,9 @@ async def publish_release(release_id: UUID, body: PublishReleaseRequest, session
     release.is_published = body.is_published
     release.published_at = datetime.now(timezone.utc) if body.is_published else None
     audit(session, user, "release.publish", release.id, str(body.is_published))
+    if body.is_published:
+        from .notifications import notify_release
+        await notify_release(session,release,await session.get(Product,release.product_id))
     await session.commit()
     return release
 
@@ -167,6 +170,10 @@ async def create_release(
         published_at=now if body.is_published else None,
     )
     session.add(rel)
+    if body.is_published:
+        from .notifications import notify_release
+        await session.flush()
+        await notify_release(session,rel,prod)
     await commit_release_change(session)
     await session.refresh(rel)
     return rel

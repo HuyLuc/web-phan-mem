@@ -15,6 +15,7 @@ from .email_service import email_service
 from .enums import LicenseStatus, OrderStatus, OrderType, TransactionType
 from .models import Coupon, License, LicenseActivation, Order, Product, ProductPlan, ReferralCommission, User, Wallet, WalletTransaction
 from .settings_service import settings_service
+from .notifications import notify
 
 orders_router = APIRouter(prefix="/api/v1/orders", tags=["orders"])
 licenses_router = APIRouter(prefix="/api/v1/licenses", tags=["licenses"])
@@ -392,6 +393,8 @@ async def checkout(
                     )
                     session.add(comm)
 
+    await notify(session,user.id,f'order:{order.id}','Đơn hàng đã hoàn tất',
+        f'Đơn {order.order_code}: {product.name} · {plan.name}. Bản quyền đã được cập nhật trong thư viện.', '/tai-khoan?tab=orders')
     await session.commit()
     await session.refresh(order)
 

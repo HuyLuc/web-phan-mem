@@ -3,6 +3,7 @@ import AdminPanel from './AdminPanel'
 import WalletView from './Wallet'
 import LibraryActions from './LibraryActions'
 import LicenseDevices from './LicenseDevices'
+import { NotificationLink } from './Notifications'
 import { loadLicenseDevices, type DeviceItem } from './licenseDeviceApi'
 import './account.css'
 
@@ -401,6 +402,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
             </div>
 
             {/* NOVIX Tab Switcher */}
+            <div className="customer-row"><NotificationLink token={session.access_token} /><a className="btn-secondary" href="/ho-tro">Yêu cầu hỗ trợ</a></div>
             <div className="account-tabs">
               <button
                 className={`category-pill ${activeTab === 'wallet' ? 'active' : ''}`}
@@ -813,6 +815,8 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 {busy ? 'Đang xác thực…' : register ? 'Tạo tài khoản' : 'Đăng nhập'}
               </button>
             </form>
+
+            {!register && <p><a href="/quen-mat-khau">Quên mật khẩu?</a></p>}
 
             <div style={{ textAlign: 'center', margin: '20px 0', position: 'relative' }}>
               <span style={{ background: 'var(--color-canvas-white)', padding: '0 12px', color: 'var(--color-fog)', fontSize: 12, position: 'relative', zIndex: 1 }}>

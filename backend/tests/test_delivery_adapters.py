@@ -1,4 +1,5 @@
 import asyncio
+import json
 from datetime import datetime, timezone
 from unittest.mock import MagicMock
 from urllib.parse import parse_qs, urlparse
@@ -17,6 +18,7 @@ def test_email_http_adapters(monkeypatch, provider, identifier, status):
     monkeypatch.setattr(settings, "email_provider", provider)
     monkeypatch.setattr(settings, "resend_api_key", "unit-test-key")
     monkeypatch.setattr(settings, "brevo_api_key", "unit-test-key")
+    monkeypatch.setattr(settings, "email_logo_url", "https://images.example.invalid/novix.png")
     requests = []
     def handler(request):
         requests.append(request)
@@ -24,12 +26,29 @@ def test_email_http_adapters(monkeypatch, provider, identifier, status):
     original = httpx.AsyncClient
     monkeypatch.setattr(module.httpx, "AsyncClient", lambda **kwargs: original(transport=httpx.MockTransport(handler), **kwargs))
     service = module.EmailService()
-    result = asyncio.run(service.send_email("customer@example.invalid", "Subject", "<b>Body</b>", idempotency_key="unit-reminder"))
+    result = asyncio.run(service.send_email("customer@example.invalid", "Đặt lại mật khẩu NOVIX", "<p>Xin chào bạn, đây là thư kiểm tra tiếng Việt.</p>", idempotency_key="unit-reminder"))
     assert result is (status == 201)
     assert len(requests) == 1
     assert requests[0].url.host == ("api.resend.com" if provider == "resend" else "api.brevo.com")
+    delivered = json.loads(requests[0].content.decode('utf-8'))
+    assert delivered['subject'] == 'Đặt lại mật khẩu NOVIX'
+    html = delivered['html' if provider == 'resend' else 'htmlContent']
+    text = delivered['text' if provider == 'resend' else 'textContent']
+    assert 'Xin chào bạn, đây là thư kiểm tra tiếng Việt.' in html
+    assert 'Xin chào bạn, đây là thư kiểm tra tiếng Việt.' in text
+    assert '<meta charset="utf-8">' in html
+    assert 'THÔNG BÁO TỪ NOVIX' in html
+    assert 'src="https://images.example.invalid/novix.png"' in html
+    if provider == 'brevo':
+        assert 'attachment' not in delivered
     if provider == "resend":
         assert requests[0].headers["idempotency-key"] == "unit-reminder"
+    else:
+        assert requests[0].headers['api-key'] == 'unit-test-key'
+        payload = json.loads(requests[0].content)
+        assert payload['sender']['email'] == settings.email_from
+        assert payload['to'] == [{'email':'customer@example.invalid'}]
+        assert payload['headers']['IdempotencyKey'] == 'unit-reminder'
     assert service.sent_emails == []
 
 
@@ -47,6 +66,21 @@ def test_email_timeout_and_missing_configuration(monkeypatch):
     assert asyncio.run(service.send_email("customer@example.invalid", "Test", "Body")) is False
     monkeypatch.setattr(settings, "resend_api_key", None)
     assert asyncio.run(service.send_email("customer@example.invalid", "Test", "Body")) is False
+
+
+def test_brevo_readiness_requires_sender_and_api_key(monkeypatch):
+    from app.config import get_settings
+    from app.email_service import EmailService
+    settings = get_settings()
+    service = EmailService()
+    monkeypatch.setattr(settings,'email_provider','brevo')
+    monkeypatch.setattr(settings,'email_from',None)
+    monkeypatch.setattr(settings,'brevo_api_key',None)
+    assert service.is_configured() is False
+    monkeypatch.setattr(settings,'email_from','sender@example.com')
+    assert service.is_configured() is False
+    monkeypatch.setattr(settings,'brevo_api_key','unit-test-key')
+    assert service.is_configured() is True
 
 
 @pytest.mark.parametrize("security", ["ssl", "starttls"])

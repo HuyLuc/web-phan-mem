@@ -9,6 +9,8 @@ export type Plan = {
 }
 
 export type Product = {
+  category?: string | null
+  operating_systems?: string[]
   id: string
   slug: string
   name: string

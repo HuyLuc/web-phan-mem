@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .admin_common import date_filter
 from .auth import admin_user
+from .catalog import Category, OperatingSystem
 from .db import get_session
 from .email_service import email_service
 from .enums import LicenseStatus, OrderStatus, OrderType, RefundMethod, TransactionType
@@ -52,6 +53,11 @@ class SettingValue(BaseModel):
     value: Any
 
 
+class DiscoveryFields(BaseModel):
+    category: Category | None = None
+    operating_systems: list[OperatingSystem] = Field(default_factory=list, max_length=3)
+
+
 class ManualCreditRequest(BaseModel):
     user_email: EmailStr
     amount_vnd: int = Field(gt=0, le=10**9)
@@ -86,6 +92,22 @@ async def existing(session, model, record_id):
 @router.get("/products")
 async def products(session: AsyncSession = Depends(get_session)):
     return (await session.scalars(select(Product).order_by(Product.name))).all()
+
+
+@router.get('/products/{product_id}/discovery')
+async def get_discovery(product_id: UUID, session: AsyncSession = Depends(get_session)):
+    product = await existing(session, Product, product_id)
+    return {'category':product.category,'operating_systems':[system for system in ('windows','macos','linux') if getattr(product,'supports_'+system)]}
+
+
+@router.put('/products/{product_id}/discovery')
+async def update_discovery(product_id: UUID, body: DiscoveryFields, session: AsyncSession = Depends(get_session)):
+    product = await existing(session, Product, product_id)
+    product.category = body.category
+    for system in ('windows','macos','linux'):
+        setattr(product,'supports_'+system,system in body.operating_systems)
+    await session.commit()
+    return body
 
 
 @router.post("/products", status_code=201)
@@ -193,6 +215,9 @@ async def manual_credit_webhook(
     webhook_log.match_status = "MATCHED"
     webhook_log.error_message = "Đã gán thủ công cho khách hàng."
     audit(session, user, "webhook.manual_credit", webhook_log.id, body.admin_note)
+    from .notifications import notify
+    await notify(session,target_user.id,f'manual-credit:{webhook_log.id}','Ví đã được cộng tiền',
+        f'Giao dịch đã được đối soát và cộng {amount:,} đ vào ví. Vui lòng kiểm tra lịch sử giao dịch.')
     try:
         await session.commit()
     except IntegrityError:
@@ -331,6 +356,9 @@ async def refund_order(
             for device in active_devices:
                 device.revoked_at = now
 
+    from .notifications import notify
+    await notify(session,order.user_id,f'refund:{order.id}','Đơn hàng đã được hoàn tiền',
+        f'Đơn {order.order_code} đã được hoàn tiền theo phương thức {body.refund_method}. Xem chi tiết trong lịch sử đơn hàng.', '/tai-khoan?tab=orders')
     await session.commit()
 
     return {

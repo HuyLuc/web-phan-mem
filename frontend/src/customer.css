@@ -1,0 +1,46 @@
+.customer-page { width: min(960px,100%); margin: 0 auto; padding: 40px 24px 70px; }
+.customer-page h1 { color: var(--color-midnight-ink); font-size: clamp(26px,4vw,36px); font-weight: 800; letter-spacing: -.04em; margin: 14px 0; }
+.customer-page > p { color: var(--color-steel); line-height: 1.8; }
+.customer-panel { padding: 24px; border: 1px solid var(--color-ash); border-radius: 16px; background: var(--color-canvas-white); margin-top: 22px; min-width: 0; }
+.customer-panel h2 { font-size: 18px; font-weight: 700; color: var(--color-midnight-ink); margin: 0 0 16px; }
+.customer-panel > summary { font-size: 16px; font-weight: 700; cursor: pointer; }
+.customer-form { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+.customer-form label { display: flex; flex-direction: column; gap: 7px; font-size: 13px; font-weight: 600; }
+.customer-form input,.customer-form textarea,.customer-form select,.customer-row select { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--color-ash); border-radius: 9px; font: inherit; color: var(--color-charcoal); background: var(--color-canvas-white); }
+.customer-form textarea { resize: vertical; }
+.customer-form .customer-checkbox { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.customer-form .customer-checkbox input { width: 18px; min-height: 18px; }
+.catalog-filters { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.catalog-filters label { display: grid; gap: 6px; font-size: 12px; color: var(--color-steel); flex: 1 1 180px; max-width: 260px; }
+.catalog-filters select { width: 100%; min-height: 42px; padding: 9px 12px; font: inherit; color: var(--color-charcoal); border: 1px solid var(--color-ash); border-radius: 9px; background: var(--color-canvas-white); }
+.customer-form small { color: var(--color-steel); }
+.customer-form > button { align-self: flex-start; min-height: 44px; }
+.customer-form-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.customer-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-block: 14px; }
+.customer-row h2 { flex: 1 1 200px; margin: 0; }
+.customer-row select { width: auto; max-width: 100%; }
+.customer-row button { min-height: 40px; }
+.customer-ticket-list { display: grid; gap: 8px; margin-bottom: 16px; }
+.customer-ticket { text-align: left; padding: 14px; display: grid; gap: 6px; border: 1px solid var(--color-ash); border-radius: 10px; color: var(--color-charcoal); background: var(--color-canvas-white); font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.customer-ticket.selected { border-color: var(--color-electric-blue); background: var(--color-soft-blue); }
+.customer-ticket span { font-size: 12px; color: var(--color-steel); }
+.customer-message { padding: 16px; margin-block: 12px; border-radius: 12px; background: var(--color-subtle-bg); border: 1px solid var(--color-ash); overflow-wrap: anywhere; }
+.customer-message.staff { background: var(--color-soft-blue); }
+.notification-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 50%; font-size: 11px; background: var(--color-electric-blue); color: var(--color-canvas-white); margin-left: 8px; }
+.notification-item { padding: 20px; margin-block: 14px; border: 1px solid var(--color-ash); border-radius: 12px; overflow-wrap: anywhere; }
+.notification-item.unread { background: var(--color-soft-blue); border-left: 3px solid var(--color-electric-blue); }
+.notification-item p { line-height: 1.8; }
+.notification-item time { font-size: 12px; color: var(--color-steel); }
+.product-reviews { scroll-margin-top: 120px; }
+.review-stars { color: var(--color-electric-blue); letter-spacing: .12em; }
+.review-rating { display: flex; gap: 10px; flex-wrap: wrap; border: 1px solid var(--color-ash); border-radius: 9px; padding: 12px; }
+.customer-form .review-rating label { flex-direction: row; align-items: center; gap: 5px; min-height: 36px; cursor: pointer; }
+.customer-form .review-rating input { width: 18px; min-height: 18px; }
+.customer-message time { display: block; margin-top: 4px; font-size: 11px; color: var(--color-steel); }
+.customer-message p { white-space: pre-wrap; line-height: 1.8; margin-bottom: 0; }
+.customer-faq { padding-block: 18px; border-bottom: 1px solid var(--color-ash); }
+.customer-faq summary { font-weight: 600; cursor: pointer; color: var(--color-midnight-ink); }
+.customer-faq p { line-height: 1.9; color: var(--color-steel); }
+.customer-panel [role="alert"],.customer-workspace > [role="alert"] { color: var(--color-error-text); overflow-wrap: anywhere; }
+.customer-panel button:disabled,.customer-workspace button:disabled { opacity: .55; cursor: default; }
+@media(max-width:600px) { .customer-page { padding: 28px 16px 48px; } .customer-panel { padding: 18px; } .customer-form-row { grid-template-columns: minmax(0,1fr); } .customer-form input,.customer-form textarea,.customer-form select { font-size: 16px; } }

@@ -2,6 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import ReleaseUpload from './ReleaseUpload'
 import AdminOperations from './AdminOperations'
 import SystemSettingsForm from './SystemSettingsForm'
+import { SupportWorkspace } from './Support'
+import ProductDiscovery from './ProductDiscovery'
+import { AdminReviews } from './ProductReviews'
 
 type Product = { id: string; slug: string; name: string; short_description: string; content_md: string; status: 'draft' | 'published' | 'archived'; is_free: boolean }
 type Plan = { id: string; code: string; name: string; price_vnd: number; duration_days: number | null; max_devices: number; is_active: boolean }
@@ -101,7 +104,7 @@ type AdminAffiliateStats = {
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function AdminPanel({ token, renew }: { token: string; renew: () => Promise<string> }) {
-  const [tab, setTab] = useState<'operations' | 'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'affiliate' | 'settings'>('catalog')
+  const [tab, setTab] = useState<'reviews' | 'support' | 'operations' | 'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'affiliate' | 'settings'>('catalog')
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
   const [catalogSelection, setCatalogSelection] = useState(0)
@@ -343,6 +346,8 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       </div>
 
       <div className="admin-tabs">
+        <button className={`admin-tab ${tab === 'reviews' ? 'active' : ''}`} onClick={() => setTab('reviews')}>Đánh giá khách hàng</button>
+        <button className={`admin-tab ${tab === 'support' ? 'active' : ''}`} onClick={() => setTab('support')}>Yêu cầu hỗ trợ</button>
         <button className={`admin-tab ${tab === 'operations' ? 'active' : ''}`} onClick={() => setTab('operations')}>License, Hỗ trợ & Báo cáo</button>
         <button className={`admin-tab ${tab === 'catalog' ? 'active' : ''}`} onClick={() => setTab('catalog')}>
           Danh mục sản phẩm
@@ -391,7 +396,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
       {message && <div style={{ color: 'var(--color-success-text)', background: 'var(--color-success-bg)', border: '1px solid var(--color-ash)', padding: 10, borderRadius: 6, marginBottom: 16, fontSize: 13 }}>{message}</div>}
 
-      {tab === 'operations' ? <AdminOperations api={api} token={token} renew={renew} products={products} /> : tab === 'catalog' ? (
+      {tab === 'reviews' ? <AdminReviews api={api} /> : tab === 'support' ? <SupportWorkspace request={api} admin /> : tab === 'operations' ? <AdminOperations api={api} token={token} renew={renew} products={products} /> : tab === 'catalog' ? (
         <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
           <div className="account-card" style={{ padding: 24 }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>
@@ -428,6 +433,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           </div>
 
           <div>
+            {current && <ProductDiscovery key={current} productId={current} api={api} />}
             <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px' }}>Danh sách sản phẩm hiện có</h3>
             <div className="tx-table-wrap">
               <table className="tx-table">

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -9,11 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .db import get_session
 from .enums import ProductStatus
-from .models import Product, ProductPlan, Release
+from .models import Product, ProductPlan, Release, normalize_search
 from .admin_common import utc
 
 router = APIRouter(prefix="/products", tags=["catalog"])
 DbSession = Annotated[AsyncSession, Depends(get_session)]
+Category = Literal['productivity','creative','utilities','development','security']
+OperatingSystem = Literal['windows','macos','linux']
 
 
 class PlanView(BaseModel):
@@ -34,6 +36,8 @@ class ProductView(BaseModel):
     is_free: bool
     created_at: datetime
     plans: list[PlanView]
+    category: str | None = None
+    operating_systems: list[str] = []
 
 
 class ReleaseView(BaseModel):
@@ -68,6 +72,7 @@ async def with_plans(session: AsyncSession, products: list[Product]) -> list[Pro
         ProductView(
             id=p.id, slug=p.slug, name=p.name, short_description=p.short_description,
             is_free=p.is_free, created_at=p.created_at, plans=grouped[p.id],
+            category=p.category, operating_systems=[system for system in ('windows','macos','linux') if getattr(p,'supports_'+system)],
         )
         for p in products
     ]
@@ -78,10 +83,19 @@ async def list_products(
     session: DbSession, is_free: bool | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 100,
     offset: Annotated[int, Query(ge=0)] = 0,
+    category: Category | None = None,
+    operating_system: OperatingSystem | None = None,
+    q: Annotated[str, Query(max_length=200)] = '',
 ) -> list[ProductView]:
     query = select(Product).where(Product.status == ProductStatus.PUBLISHED)
     if is_free is not None:
         query = query.where(Product.is_free == is_free)
+    if category:
+        query = query.where(Product.category == category)
+    if operating_system:
+        query = query.where(getattr(Product,'supports_'+operating_system).is_(True))
+    if q.strip():
+        query = query.where(Product.search_text.contains(normalize_search(q.strip()), autoescape=True))
     products = await session.scalars(
         query.order_by(Product.created_at.desc(), Product.slug).limit(limit).offset(offset)
     )

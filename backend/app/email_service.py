@@ -1,4 +1,5 @@
 import logging
+import base64
 import smtplib
 import ssl
 from email.message import EmailMessage
@@ -10,6 +11,7 @@ from typing import Any
 import httpx
 from fastapi.concurrency import run_in_threadpool
 from .config import get_settings
+from .email_templates import email_layout, plain_text, LOGO_NAME, LOGO_PATH
 
 logger = logging.getLogger("email_service")
 
@@ -20,11 +22,33 @@ class EmailService:
     def __init__(self):
         self.sent_emails: list[dict[str, Any]] = []
 
+    def is_configured(self) -> bool:
+        settings = get_settings()
+        if settings.email_provider == 'memory':
+            return settings.app_env in ('development', 'test')
+        if not settings.email_from:
+            return False
+        if settings.email_provider == 'brevo':
+            return bool(settings.brevo_api_key)
+        if settings.email_provider == 'resend':
+            return bool(settings.resend_api_key)
+        if settings.email_provider == 'smtp':
+            return bool(settings.smtp_host)
+        return False
+
     async def send_email(self, to_email: str, subject: str, body_html: str, body_text: str | None = None, *, idempotency_key: str | None = None) -> bool:
         settings = get_settings()
         provider = settings.email_provider
         if provider == "disabled":
             return False
+        body_text = body_text or plain_text(body_html)
+        logo_url = settings.email_logo_url
+        if not logo_url or not logo_url.startswith('https://'):
+            logo_url = None
+        # Brevo does not officially support inline CID images. Use a public HTTPS asset.
+        if provider != 'brevo':
+            logo_url = logo_url or f'cid:{LOGO_NAME}'
+        body_html = email_layout(subject, body_html, logo_url)
         if provider == "memory":
             if settings.app_env not in ("development", "test"):
                 return False
@@ -44,6 +68,7 @@ class EmailService:
                     message["Message-ID"] = f"<{idempotency_key}@{settings.email_from.split('@')[-1]}>"
                 message.set_content(body_text or "Vui lòng xem phiên bản HTML của email.")
                 message.add_alternative(body_html, subtype="html")
+                message.get_payload()[-1].add_related(LOGO_PATH.read_bytes(), maintype='image', subtype='png', cid=f'<{LOGO_NAME}>', filename=LOGO_NAME, disposition='inline')
                 def smtp_send():
                     factory = smtplib.SMTP_SSL if settings.smtp_security == "ssl" else smtplib.SMTP
                     options = {"timeout": 15}
@@ -64,6 +89,7 @@ class EmailService:
                 if idempotency_key:
                     headers["Idempotency-Key"] = idempotency_key
                 payload = {"from": formataddr((settings.email_from_name, settings.email_from)), "to": [to_email], "subject": subject, "html": body_html}
+                payload['attachments'] = [{'filename': LOGO_NAME, 'content': base64.b64encode(LOGO_PATH.read_bytes()).decode('ascii'), 'content_id': LOGO_NAME}]
                 if body_text:
                     payload["text"] = body_text
                 identifier = "id"
@@ -75,6 +101,8 @@ class EmailService:
                 payload = {"sender": {"email": settings.email_from, "name": settings.email_from_name}, "to": [{"email": to_email}], "subject": subject, "htmlContent": body_html}
                 if body_text:
                     payload["textContent"] = body_text
+                if idempotency_key:
+                    payload['headers'] = {'IdempotencyKey': idempotency_key}
                 identifier = "messageId"
             async with httpx.AsyncClient(timeout=15) as client:
                 response = await client.post(url, headers=headers, json=payload)

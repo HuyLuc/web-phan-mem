@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, access } from 'node:fs/promises'
 import { JSDOM } from 'jsdom'
 import { act, createElement } from 'react'
 import ts from 'typescript'
@@ -21,8 +21,11 @@ async function compile(url) {
   let { outputText } = ts.transpileModule(source, { compilerOptions: {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, jsx: ts.JsxEmit.ReactJSX,
   } })
+  outputText = outputText.replace(/import\s+['"][^'"]+\.css['"];?/g, '')
   for (const match of [...outputText.matchAll(/\bfrom\s+(['"])(\.\/[^'"]+)\1/g)]) {
-    const dependency = await compile(new URL(match[2] + '.tsx', url))
+    let dependencyUrl = new URL(match[2] + '.tsx', url)
+    try { await access(dependencyUrl) } catch { dependencyUrl = new URL(match[2] + '.ts', url) }
+    const dependency = await compile(dependencyUrl)
     outputText = outputText.replaceAll(match[1] + match[2] + match[1], JSON.stringify(dependency))
   }
   for (const specifier of ['react', 'react/jsx-runtime']) {

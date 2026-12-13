@@ -74,6 +74,8 @@ async def send_expiring_reminders(session, *, now=None):
         record.lease_until = claim_time + timedelta(minutes=5)
         reminder_id = record.id
         license_key = license_item.license_key
+        from .notifications import notify_expiry
+        await notify_expiry(session,license_item,product_name,days_left)
         await session.commit()
         try:
             delivered = await email_service.send_renewal_reminder(

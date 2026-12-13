@@ -7,6 +7,11 @@ import { refresh } from './session'
 import Checkout from './Checkout'
 import { Brand, Hero, Icon, ThemeToggle } from './Novix'
 import { useReveal } from './NovixMotion'
+import PasswordRecovery from './PasswordRecovery'
+import SupportPage from './Support'
+import NotificationsPage from './Notifications'
+import ProductReviews from './ProductReviews'
+import { categories, operatingSystems } from './ProductDiscovery'
 import './style.css'
 import './novix.css'
 import './novix-motion.css'
@@ -47,7 +52,7 @@ function ProductCard({ product }: { product: Product }) {
           <div className="product-info">
             <div className="product-name-row">
               <h3 className="product-name">{product.name}</h3>
-              <span className="os-pill">macOS / Windows</span>
+              <span className="os-pill">{product.operating_systems?.length ? product.operating_systems.map(system => operatingSystems[system as keyof typeof operatingSystems] || system).join(' / ') : 'Xem hệ điều hành'}</span>
             </div>
             <span className={`feature-pill ${product.is_free ? 'mint' : 'blue'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
               {product.is_free ? 'Miễn phí' : 'Bản quyền'}
@@ -85,9 +90,16 @@ function Catalog() {
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('')
+  const [operatingSystem, setOperatingSystem] = useState('')
+  useEffect(() => { const timeout = setTimeout(() => setQuery(search), 250); return () => clearTimeout(timeout) }, [search])
   const size = 12
   const params = new URLSearchParams({ offset: String(page * size), limit: String(size + 1) })
   if (filter !== 'all') params.set('is_free', String(filter === 'free'))
+  if (query.trim()) params.set('q', query.trim())
+  if (category) params.set('category', category)
+  if (operatingSystem) params.set('operating_system', operatingSystem)
   const { result, retry } = useApi<Product[]>('products?' + params)
 
   return (
@@ -103,7 +115,7 @@ function Catalog() {
             </div>
             <div className="search-input-wrapper">
               <span className="search-icon"><Icon name="search" width="17" height="17" /></span>
-              <input type="text" className="search-input" placeholder="Tìm phần mềm trên trang…" aria-label="Lọc phần mềm trên trang hiện tại" value={search} onChange={e => setSearch(e.target.value)} />
+              <input type="search" maxLength={200} className="search-input" placeholder="Tìm trong tất cả phần mềm…" aria-label="Tìm phần mềm" value={search} onChange={e => { setSearch(e.target.value); setPage(0) }} />
             </div>
           </div>
 
@@ -126,6 +138,7 @@ function Catalog() {
               </button>
             ))}
           </div>
+          <div className="catalog-filters"><label>Hệ điều hành<select aria-label="Hệ điều hành" value={operatingSystem} onChange={e => { setOperatingSystem(e.target.value); setPage(0) }}><option value="">Tất cả hệ điều hành</option>{Object.entries(operatingSystems).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label><label>Nhu cầu sử dụng<select aria-label="Nhu cầu sử dụng" value={category} onChange={e => { setCategory(e.target.value); setPage(0) }}><option value="">Mọi nhu cầu</option>{Object.entries(categories).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>{(category || operatingSystem || search || filter !== 'all') && <button className="btn-secondary" onClick={() => { setCategory(''); setOperatingSystem(''); setSearch(''); setQuery(''); setFilter('all'); setPage(0) }}>Xóa bộ lọc</button>}</div>
         </div>
 
         {result.state === 'error' ? (
@@ -136,9 +149,9 @@ function Catalog() {
           </div>
         ) : (
           <>
-            {!result.value.slice(0, size).some(item => (item.name + ' ' + item.short_description).toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi'))) && <p role="status">Không có phần mềm phù hợp trên trang này.</p>}
+            {!result.value.length && <p role="status">Không tìm thấy phần mềm phù hợp. Hãy thử từ khóa hoặc bộ lọc khác.</p>}
             <div className="product-grid">
-              {result.value.slice(0, size).filter(item => (item.name + ' ' + item.short_description).toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi'))).map(item => (
+              {result.value.slice(0, size).map(item => (
                 <ProductCard key={item.id} product={item} />
               ))}
             </div>
@@ -304,6 +317,7 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             </div>
           )}
+          <ProductReviews slug={p.slug} />
         </div>
 
         <div className="detail-sidebar">
@@ -525,6 +539,7 @@ function Header() {
           <a className="nav-link" href="/tai-lieu">
             Hướng dẫn
           </a>
+          <a className="nav-link" href="/ho-tro">Hỗ trợ</a>
         </div>
         <div className="nav-actions">
           <ThemeToggle />
@@ -550,6 +565,7 @@ function Footer() {
           <a className="footer-link" href="/dieu-khoan">Điều khoản</a>
           <a className="footer-link" href="/bao-mat">Bảo mật</a>
           <a className="footer-link" href="/hoan-tien">Hoàn tiền</a>
+          <a className="footer-link" href="/ho-tro">Hỗ trợ & FAQ</a>
           <a className="footer-link" href="/quan-tri">Quản trị</a>
         </div>
       </div>
@@ -560,7 +576,13 @@ function Footer() {
 function App() {
   let content = <Catalog />
 
-  if (path === '/tai-khoan') {
+  if (path === '/thong-bao') {
+    content = <NotificationsPage />
+  } else if (path === '/ho-tro') {
+    content = <SupportPage />
+  } else if (path === '/quen-mat-khau' || path === '/dat-lai-mat-khau') {
+    content = <PasswordRecovery reset={path === '/dat-lai-mat-khau'} />
+  } else if (path === '/tai-khoan') {
     content = <Account />
   } else if (path === '/quan-tri') {
     content = <Admin />
