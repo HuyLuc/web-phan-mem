@@ -235,3 +235,15 @@ main { flex: 1; min-width: 0; }
  .account-card { padding: 24px; }
  .wallet-section { padding: 18px; }
 }
+.coupon-entry > input { font-size: 13px; }
+/* Readable form controls on touch screens, including landscape phones. */
+@media (max-width: 600px), (max-width: 1000px) and (pointer: coarse) {
+ .shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+ .shell select, .shell textarea { font-size: 16px; min-height: 44px; }
+}
+@media (max-width: 600px) {
+ .account-wrap .account-card { padding: 20px; }
+ .account-card .dub-wallet-card { padding: 16px; }
+ .account-card .account-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 0 0 16px; overflow: visible; }
+ .account-card .account-tabs > button { min-width: 0; min-height: 44px; white-space: normal; width: 100%; padding: 9px 8px; border-radius: 10px; line-height: 1.5; font-size: 11px; }
+}

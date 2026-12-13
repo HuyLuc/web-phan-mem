@@ -367,7 +367,6 @@ function ProductDetailView({ slug }: { slug: string }) {
                     style={{
                       flex: 1,
                       padding: '6px 10px',
-                      fontSize: 13,
                       border: '1px solid var(--color-ash)',
                       borderRadius: 6,
                       textTransform: 'uppercase',

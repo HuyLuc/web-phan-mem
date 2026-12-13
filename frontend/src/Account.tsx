@@ -110,6 +110,13 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const [register, setRegister] = useState(false)
   const [message, setMessage] = useState('')
   const [activeTab, setActiveTab] = useState<'wallet' | 'licenses' | 'orders' | 'affiliate'>('wallet')
+  const selectTab = (next: typeof activeTab) => {
+    setActiveTab(next)
+    const url = new URL(location.href)
+    url.searchParams.set('tab', next)
+    history.replaceState(null, '', url.pathname + url.search + url.hash)
+    window.dispatchEvent(new Event('novix-account-tab'))
+  }
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState('')
   const [listAttempt, setListAttempt] = useState(0)
@@ -405,27 +412,27 @@ function AccountView({ admin = false }: { admin?: boolean }) {
             <div className="account-tabs">
               <button
                 className={`category-pill ${activeTab === 'wallet' ? 'active' : ''}`}
-                onClick={() => setActiveTab('wallet')}
+                onClick={() => selectTab('wallet')}
               >
-                Ví & Nạp tiền VietQR
+                Ví & nạp tiền
               </button>
               <button
                 className={`category-pill ${activeTab === 'licenses' ? 'active' : ''}`}
-                onClick={() => setActiveTab('licenses')}
+                onClick={() => selectTab('licenses')}
               >
                 Bản quyền của tôi
               </button>
               <button
                 className={`category-pill ${activeTab === 'orders' ? 'active' : ''}`}
-                onClick={() => setActiveTab('orders')}
+                onClick={() => selectTab('orders')}
               >
-                Lịch sử đơn hàng
+                Đơn hàng
               </button>
               <button
                 className={`category-pill ${activeTab === 'affiliate' ? 'active' : ''}`}
-                onClick={() => setActiveTab('affiliate')}
+                onClick={() => selectTab('affiliate')}
               >
-                🤝 Tiếp thị liên kết (Affiliate)
+                Tiếp thị liên kết
               </button>
             </div>
 
@@ -796,16 +803,16 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               {register && (
                 <label>
                   Họ và tên
-                  <input name="full_name" required placeholder="Nguyễn Văn A" />
+                  <input name="full_name" autoComplete="name" maxLength={150} required placeholder="Nguyễn Văn A" />
                 </label>
               )}
               <label>
                 Địa chỉ Email
-                <input name="email" type="email" required placeholder="name@example.com" />
+                <input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="name@example.com" />
               </label>
               <label>
                 Mật khẩu
-                <input name="password" type="password" required placeholder="••••••••" />
+                <input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 10 : 1} maxLength={128} required placeholder="••••••••" />
               </label>
 
               <div ref={challengeBox} style={{ margin: '8px 0' }} />

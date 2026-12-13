@@ -45,7 +45,7 @@
   .site-header .header-help > summary > svg:last-child { display: none; }
   .site-header .nav-actions { gap: 5px; }
   .site-header .header-wallet > span { display: none; }
-  .site-header .header-tool, .site-header .theme-toggle { width: 40px; height: 44px; min-width: 40px; padding: 0; }
+  .site-header .header-tool, .site-header .theme-toggle { width: 44px; height: 44px; min-width: 44px; padding: 0; }
   .site-header .account-menu-name, .site-header .account-menu > summary > svg { display: none; }
   .site-header .account-menu > summary { width: 44px; min-height: 44px; padding: 4px; justify-content: center; }
   .site-header .account-menu-avatar { width: 32px; height: 32px; }

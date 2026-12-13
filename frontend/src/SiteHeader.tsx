@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Brand, Icon, ThemeToggle } from './Novix'
 import AccountMenu, { useMenuDismiss } from './AccountMenu'
 import { NotificationLink } from './Notifications'
@@ -9,7 +9,12 @@ export default function SiteHeader() {
   const user = useSyncExternalStore(subscribeSession, getSessionUser)
   const help = useMenuDismiss()
   const path = location.pathname
-  const tab = new URLSearchParams(location.search).get('tab')
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get('tab'))
+  useEffect(() => {
+    const update = () => setTab(new URLSearchParams(location.search).get('tab'))
+    window.addEventListener('novix-account-tab', update)
+    return () => window.removeEventListener('novix-account-tab', update)
+  }, [])
   const token = getSessionAccessToken()
   const helpActive = path === '/ho-tro' || path === '/tai-lieu'
   return <div className="nav-wrapper site-header">
@@ -30,7 +35,7 @@ export default function SiteHeader() {
         </details>
       </div>
       <div className="nav-actions">
-        {user && <a className="header-tool header-wallet" href="/tai-khoan?tab=wallet" aria-label="Ví và nạp tiền" title="Ví và nạp tiền" aria-current={path === '/tai-khoan' && tab === 'wallet' ? 'page' : undefined}><Icon name="wallet" /><span>Ví & nạp tiền</span></a>}
+        {user && <a className="header-tool header-wallet" href="/tai-khoan?tab=wallet" aria-label="Ví và nạp tiền" title="Ví và nạp tiền" aria-current={path === '/tai-khoan' && (!tab || tab === 'wallet') ? 'page' : undefined}><Icon name="wallet" /><span>Ví & nạp tiền</span></a>}
         {user && token && <NotificationLink token={token} compact />}
         <ThemeToggle />
         <AccountMenu />
