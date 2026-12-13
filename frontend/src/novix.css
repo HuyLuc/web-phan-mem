@@ -126,6 +126,14 @@ main { flex: 1; min-width: 0; }
 .category-pill { background: var(--color-canvas-white); padding: 9px 17px; font-size: 11px; font-weight: 600; transition: color .18s,background .18s,border-color .18s; }
 .category-pill.active { background: var(--novix-primary); border-color: var(--novix-primary); color: #fff; }
 .product-grid { gap: 22px; }
+.catalog-pagination { display: flex; justify-content: center; gap: 12px; margin-top: 40px; }
+.pagination-arrow { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--color-ash); border-radius: 50%; color: var(--color-electric-blue); background: var(--color-canvas-white); box-shadow: var(--novix-shadow); cursor: pointer; transition: background .18s,border-color .18s,box-shadow .18s; }
+.pagination-arrow svg { width: 20px; height: 20px; }
+.pagination-arrow-prev svg { transform: rotate(180deg); }
+.pagination-arrow:disabled { color: var(--color-silver); background: var(--color-subtle-bg); box-shadow: none; cursor: default; opacity: .6; }
+@media (hover: hover) {
+ .pagination-arrow:enabled:hover { border-color: var(--color-electric-blue); background: var(--color-soft-blue); box-shadow: var(--novix-primary-shadow); }
+}
 .product-card { background: var(--color-canvas-white); padding: 25px; box-shadow: var(--novix-shadow); border-radius: 16px; transition: transform .2s,border-color .2s,box-shadow .2s; }
 .product-card:hover { transform: translateY(-4px); border-color: var(--color-smoke); box-shadow: 0 18px 40px rgba(0,107,255,.09); }
 .product-icon { width: 49px; height: 49px; border-radius: 13px; color: var(--color-electric-blue); background: var(--color-soft-blue); border-color: transparent; }
@@ -202,7 +210,7 @@ main { flex: 1; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
  html { scroll-behavior: auto; }
- .product-card,.btn-primary,.btn-secondary,.btn-blue { transition: none; }
+ .product-card,.btn-primary,.btn-secondary,.btn-blue,.pagination-arrow { transition: none; }
  .product-card:hover { transform: none; }
 }
 @media (max-width: 480px) {

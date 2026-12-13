@@ -53,7 +53,6 @@ export function Hero() {
     </header>
     <div className="novix-scene-toolbar">
       <a className="novix-scroll-hint" href="#danh-muc"><span aria-hidden="true">↓</span> Cuộn để khám phá</a>
-      <button className="novix-motion-toggle" type="button" onClick={motion.toggle} aria-pressed={motion.enabled} disabled={motion.reduced} aria-label={motion.reduced ? 'Đã tắt hiệu ứng theo cài đặt giảm chuyển động của thiết bị' : motion.enabled ? 'Tắt hiệu ứng chuyển động' : 'Bật hiệu ứng chuyển động'}><span aria-hidden="true">{motion.enabled ? 'Ⅱ' : '▷'}</span>{motion.reduced ? 'Đã giảm chuyển động' : motion.enabled ? 'Tạm dừng hiệu ứng' : 'Bật hiệu ứng'}</button>
     </div>
     </div>
     <div className="novix-platform-strip"><span>CHO CÔNG VIỆC. CHO SÁNG TẠO. CHO BẠN.</span><div><span>Windows</span><i /> <span>macOS</span><i /><span>Linux</span><i /><span>Desktop apps</span></div></div>

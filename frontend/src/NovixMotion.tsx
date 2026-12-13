@@ -21,9 +21,17 @@ export function useReveal<T extends HTMLElement>() {
 
 export function useSceneMotion() {
   const ref = useRef<HTMLDivElement>(null)
-  const [paused, setPaused] = useState(() => {
-    try { return localStorage.getItem('novix-motion') === 'paused' } catch { return false }
-  })
+  useEffect(() => {
+    const stage = ref.current
+    const navigation = document.querySelector<HTMLElement>('.nav-wrapper')
+    if (!stage || !navigation) return
+    // The mobile navigation can wrap or change height as fonts load.
+    const measure = () => stage.style.setProperty('--scene-header-height', `${navigation.getBoundingClientRect().height}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(navigation)
+    return () => observer.disconnect()
+  }, [])
   const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -31,7 +39,7 @@ export function useSceneMotion() {
     query.addEventListener('change', update)
     return () => query.removeEventListener('change', update)
   }, [])
-  const enabled = !paused && !reduced
+  const enabled = !reduced
 
   useEffect(() => {
     document.documentElement.dataset.motion = enabled ? 'on' : 'paused'
@@ -88,12 +96,7 @@ export function useSceneMotion() {
     }
   }, [enabled])
 
-  const toggle = () => {
-    const next = !paused
-    setPaused(next)
-    try { localStorage.setItem('novix-motion', next ? 'paused' : 'on') } catch {}
-  }
-  return { ref, enabled, reduced, toggle }
+  return { ref }
 }
 
 export function Horizon() {

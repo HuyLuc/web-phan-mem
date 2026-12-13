@@ -143,12 +143,12 @@ function Catalog() {
               ))}
             </div>
 
-            <nav className="catalog-pagination" style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 40 }} aria-label="Phân trang">
-              <button className="btn-secondary" disabled={page === 0} onClick={() => setPage(p => Math.max(0, p - 1))}>
-                ← Trang trước
+            <nav className="catalog-pagination" aria-label="Phân trang">
+              <button className="pagination-arrow pagination-arrow-prev" type="button" aria-label="Trang trước" title="Trang trước" disabled={page === 0} onClick={() => setPage(p => Math.max(0, p - 1))}>
+                <Icon name="arrow" />
               </button>
-              <button className="btn-secondary" disabled={result.value.length <= size} onClick={() => setPage(p => p + 1)}>
-                Trang sau →
+              <button className="pagination-arrow" type="button" aria-label="Trang sau" title="Trang sau" disabled={result.value.length <= size} onClick={() => setPage(p => p + 1)}>
+                <Icon name="arrow" />
               </button>
             </nav>
           </>

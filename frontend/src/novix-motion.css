@@ -27,6 +27,10 @@
   --scene-card-glow: rgba(77,166,255,.1);
 }
 .novix-hero-stage {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--scene-header-height,82px));
+  min-height: calc(100svh - var(--scene-header-height,82px));
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -35,7 +39,8 @@
   --scene-y: 0px;
   background: linear-gradient(155deg,var(--color-canvas-white) 20%,var(--scene-sky));
 }
-.novix-hero-stage .novix-hero { min-height: 610px; padding-top: 65px; padding-bottom: 65px; z-index: 1; }
+.novix-hero-stage .novix-hero { flex: 1; width: 100%; min-height: 0; padding-block: clamp(20px,5svh,65px); z-index: 1; }
+.novix-hero-stage .novix-hero-art > img { width: auto; max-width: 108%; max-height: clamp(180px,calc(100svh - var(--scene-header-height,82px) - 180px),520px); }
 :root[data-theme="dark"] .novix-hero-stage .novix-hero { background: none; }
 .novix-landscape { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .novix-sun { position: absolute; width: 330px; aspect-ratio: 1; border-radius: 50%; right: max(8%,calc((100% - 1150px)/2)); top: 12%; background: radial-gradient(circle,var(--scene-sun),var(--scene-sun-halo) 60%,transparent 72%); opacity: .8; }
@@ -50,14 +55,10 @@
 .novix-landscape-fade { position: absolute; inset: 70% 0 0; background: linear-gradient(transparent,var(--color-canvas-white) 96%); }
 .novix-fireflies { position: absolute; inset: 0; }
 .novix-fireflies i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--scene-particle); opacity: .5; box-shadow: 0 0 10px var(--scene-particle); }
-.novix-scene-toolbar { position: relative; z-index: 2; max-width: var(--max-w); margin: 0 auto; padding: 0 24px 22px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-.novix-scroll-hint,.novix-motion-toggle { display: inline-flex; align-items: center; gap: 9px; font-family: inherit; font-size: 10px; font-weight: 600; color: var(--color-steel); }
+.novix-scene-toolbar { position: relative; z-index: 2; width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 24px 22px; display: flex; flex-shrink: 0; justify-content: space-between; gap: 12px; align-items: center; }
+.novix-scroll-hint { display: inline-flex; align-items: center; gap: 9px; font-family: inherit; font-size: 10px; font-weight: 600; color: var(--color-steel); }
 .novix-scroll-hint { min-height: 36px; }
 .novix-scroll-hint > span { width: 25px; height: 34px; display: grid; place-items: center; border: 1px solid var(--color-smoke); border-radius: 20px; color: var(--color-electric-blue); }
-.novix-motion-toggle { min-height: 36px; padding: 6px 12px; border: 1px solid var(--color-ash); border-radius: 999px; background: var(--color-frosted-nav); cursor: pointer; }
-.novix-motion-toggle:hover { border-color: var(--color-electric-blue); color: var(--color-electric-blue); }
-.novix-motion-toggle:disabled { cursor: default; }
-.novix-motion-toggle > span { font-size: 13px; width: 14px; text-align: center; }
 .novix-hero-stage .novix-hero-art { z-index: 0; }
 .novix-hero-stage .novix-art-caption { font-size: 10px; }
 .novix-platform-strip { margin-top: 16px; }
@@ -103,9 +104,6 @@
 @keyframes novix-mist { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
 @keyframes novix-firefly { 0%,100% { transform: translate3d(0,0,0); opacity: .12; } 50% { transform: translate3d(12px,-22px,0); opacity: .8; } }
 @keyframes novix-shine { to { left: 130%; } }
-@media (max-width: 1000px) and (min-width: 769px) {
-  .novix-hero-stage .novix-hero { min-height: 570px; padding-top: 45px; }
-}
 @media (max-width: 768px) {
   .novix-hero-stage .novix-hero { min-height: 0; padding: 34px 24px 24px; }
   .novix-ridge-far { height: 36%; }
@@ -115,13 +113,12 @@
   .novix-orbit { width: 370px; top: auto; bottom: 8%; right: -100px; }
   .novix-orbit-inner { width: 290px; bottom: 12%; right: -60px; }
   .novix-pines { height: 120px; opacity: .25; }
-  .novix-hero-stage .novix-hero-art > img { max-width: 420px; }
+  .novix-hero-stage .novix-hero-art > img { width: 100%; max-width: 420px; max-height: none; }
   .novix-hero-stage .novix-trust { margin-top: 25px; }
   .novix-hero-stage .novix-trust strong { font-size: 10px; }
   .novix-hero-stage .novix-trust small { font-size: 9px; white-space: normal; }
   .novix-scene-toolbar { padding-inline: 24px; padding-bottom: 16px; }
-  .novix-scroll-hint,.novix-motion-toggle { font-size: 9px; }
-  .novix-motion-toggle { padding-inline: 10px; min-height: 40px; }
+  .novix-scroll-hint { font-size: 9px; }
   .novix-scroll-hint { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
