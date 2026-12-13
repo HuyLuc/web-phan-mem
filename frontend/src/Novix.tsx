@@ -1,4 +1,5 @@
 import { useState, type SVGProps } from 'react'
+import { Horizon, useSceneMotion } from './NovixMotion'
 
 type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid'
 const paths: Record<IconName, string> = {
@@ -32,7 +33,10 @@ export function ThemeToggle() {
   }}><Icon name={dark ? 'sun' : 'moon'} /></button>
 }
 export function Hero() {
+  const motion = useSceneMotion()
   return <>
+    <div className="novix-hero-stage" ref={motion.ref}>
+    <Horizon />
     <header className="novix-hero">
       <div className="novix-hero-copy">
         <div className="novix-eyebrow"><span /> PHẦN MỀM TỐT. TRẢI NGHIỆM TỐT HƠN.</div>
@@ -47,6 +51,11 @@ export function Hero() {
       </div>
       <div className="novix-hero-art"><div className="novix-art-glow" /><img className="novix-hero-light" src="/novix-hero-v2-light.webp" width="1402" height="1122" alt="Biểu tượng N xanh NOVIX bằng vật liệu bóng trên bệ trắng, bao quanh bởi các thẻ phần mềm bằng kính" fetchPriority="high" /><img className="novix-hero-dark" src="/novix-hero-v2-dark.webp" width="1402" height="1122" alt="Biểu tượng N xanh NOVIX với phản chiếu ánh sáng trên bệ kính navy, bao quanh bởi các thẻ phần mềm" /><div className="novix-art-caption"><span /> SOFTWARE. <strong>SIMPLIFIED.</strong></div></div>
     </header>
+    <div className="novix-scene-toolbar">
+      <a className="novix-scroll-hint" href="#danh-muc"><span aria-hidden="true">↓</span> Cuộn để khám phá</a>
+      <button className="novix-motion-toggle" type="button" onClick={motion.toggle} aria-pressed={motion.enabled} disabled={motion.reduced} aria-label={motion.reduced ? 'Đã tắt hiệu ứng theo cài đặt giảm chuyển động của thiết bị' : motion.enabled ? 'Tắt hiệu ứng chuyển động' : 'Bật hiệu ứng chuyển động'}><span aria-hidden="true">{motion.enabled ? 'Ⅱ' : '▷'}</span>{motion.reduced ? 'Đã giảm chuyển động' : motion.enabled ? 'Tạm dừng hiệu ứng' : 'Bật hiệu ứng'}</button>
+    </div>
+    </div>
     <div className="novix-platform-strip"><span>CHO CÔNG VIỆC. CHO SÁNG TẠO. CHO BẠN.</span><div><span>Windows</span><i /> <span>macOS</span><i /><span>Linux</span><i /><span>Desktop apps</span></div></div>
   </>
 }

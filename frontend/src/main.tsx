@@ -6,8 +6,10 @@ import Account, { Admin } from './Account'
 import { refresh } from './session'
 import Checkout from './Checkout'
 import { Brand, Hero, Icon, ThemeToggle } from './Novix'
+import { useReveal } from './NovixMotion'
 import './style.css'
 import './novix.css'
+import './novix-motion.css'
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'
 const refParam = new URLSearchParams(window.location.search).get('ref')
@@ -33,9 +35,10 @@ function Failure({ retry }: { retry: () => void }) {
 }
 
 function ProductCard({ product }: { product: Product }) {
+  const reveal = useReveal<HTMLAnchorElement>()
   const price = Math.min(...product.plans.map(plan => plan.price_vnd))
   return (
-    <a className="product-card" href={detailLink(product.slug)}>
+    <a className="product-card" ref={reveal} href={detailLink(product.slug)}>
       <div>
         <div className="product-card-top">
           <div className="product-icon" aria-hidden="true">
@@ -78,6 +81,7 @@ function ProductCard({ product }: { product: Product }) {
 }
 
 function Catalog() {
+  const reveal = useReveal<HTMLDivElement>()
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(0)
   const [search, setSearch] = useState('')
@@ -90,7 +94,7 @@ function Catalog() {
     <>
       <Hero />
       <section id="danh-muc" className="catalog-section">
-        <div className="catalog-header">
+        <div className="catalog-header" ref={reveal}>
           <div className="catalog-header-top">
             <div>
               <div className="novix-eyebrow">KHÁM PHÁ CÙNG NOVIX</div>
