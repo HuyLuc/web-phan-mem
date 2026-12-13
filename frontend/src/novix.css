@@ -236,6 +236,18 @@ main { flex: 1; min-width: 0; }
  .wallet-section { padding: 18px; }
 }
 .coupon-entry > input { font-size: 13px; }
+.account-dashboard { width: 100%; box-sizing: border-box; }
+html:has(.account-dashboard) { scrollbar-gutter: stable; }
+.account-dashboard .auth-desc { margin: 0 0 12px; }
+.account-dashboard .profile-bar { padding-bottom: 20px; margin-bottom: 20px; gap: 12px; }
+.account-dashboard .profile-bar p { font-size: 12px; margin: 0; }
+.account-card .account-tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; padding: 6px; margin-bottom: 24px; border: 1px solid var(--color-ash); border-radius: 14px; background: var(--color-subtle-bg); overflow: visible; }
+.account-card .account-tab { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 58px; padding: 10px 8px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--color-steel); font: 500 12px/1.5 var(--font-sans); white-space: normal; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.account-tab svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.account-card .account-tab:hover { background: var(--color-canvas-white); color: var(--color-midnight-ink); }
+.account-card .account-tab[aria-pressed="true"] { background: var(--color-soft-blue); color: var(--color-blue-text); border-color: var(--color-smoke); font-weight: 700; }
+.account-tab:focus-visible { outline: 2px solid var(--color-electric-blue); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .account-card .account-tab { transition: none; } }
 /* Readable form controls on touch screens, including landscape phones. */
 @media (max-width: 600px), (max-width: 1000px) and (pointer: coarse) {
  .shell input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
@@ -244,6 +256,6 @@ main { flex: 1; min-width: 0; }
 @media (max-width: 600px) {
  .account-wrap .account-card { padding: 20px; }
  .account-card .dub-wallet-card { padding: 16px; }
- .account-card .account-tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; padding: 0 0 16px; overflow: visible; }
- .account-card .account-tabs > button { min-width: 0; min-height: 44px; white-space: normal; width: 100%; padding: 9px 8px; border-radius: 10px; line-height: 1.5; font-size: 11px; }
+ .account-card .account-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+ .account-card .account-tab { flex-direction: column; gap: 6px; min-height: 76px; padding: 10px 4px; font-size: 12px; }
 }

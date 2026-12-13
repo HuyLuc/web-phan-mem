@@ -3,6 +3,7 @@ import AdminPanel from './AdminPanel'
 import WalletView from './Wallet'
 import LibraryActions from './LibraryActions'
 import LicenseDevices from './LicenseDevices'
+import { Icon } from './Novix'
 import { loadLicenseDevices, type DeviceItem } from './licenseDeviceApi'
 import './account.css'
 
@@ -369,13 +370,12 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   }
 
   return (
-    <section className="account-wrap" style={{ maxWidth: activeTab !== 'wallet' ? 880 : 680 }}>
+    <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 880 : 680 }}>
       <a className="back-link" href="/">← Về trang chủ</a>
       <div className="account-card">
-        {session && <div className="account-signed-in"><span aria-hidden="true">✓</span> Đã đăng nhập</div>}
         <h1>{session ? `Chào ${session.user.full_name || 'bạn'},` : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
         <p className="auth-desc">
-          {session ? 'Quản lý số dư ví, danh sách License Key và đơn hàng đã mua.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
+          {session ? 'Ví, bản quyền và giao dịch của bạn — quản lý tại một nơi.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
         </p>
 
         {message && <div style={{ color: 'var(--color-error-text)', fontSize: 13, background: 'var(--color-error-bg)', padding: 12, borderRadius: 6, marginBottom: 16 }}>{message}</div>}
@@ -384,7 +384,6 @@ function AccountView({ admin = false }: { admin?: boolean }) {
           <>
             <div className="profile-bar">
               <div>
-                <strong>{session.user.full_name}</strong>
                 <p>{session.user.email} · {session.user.role === 'admin' ? 'Quản trị viên hệ thống' : 'Khách hàng'}</p>
                 {session.user.role === 'admin' && (
                   <p style={{ marginTop: 8 }}>
@@ -396,7 +395,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               </div>
               <button
                 className="btn-secondary"
-                style={{ color: '#dc2626' }}
+                style={{ color: 'var(--color-error-text)' }}
                 onClick={() => {
                   auth('logout').finally(() => {
                     setSession(null)
@@ -409,32 +408,32 @@ function AccountView({ admin = false }: { admin?: boolean }) {
             </div>
 
             {/* NOVIX Tab Switcher */}
-            <div className="account-tabs">
+            <nav className="account-tabs" aria-label="Chức năng tài khoản">
               <button
-                className={`category-pill ${activeTab === 'wallet' ? 'active' : ''}`}
+                type="button" className="account-tab" aria-pressed={activeTab === 'wallet'}
                 onClick={() => selectTab('wallet')}
               >
-                Ví & nạp tiền
+                <Icon name="wallet" /><span>Ví & nạp tiền</span>
               </button>
               <button
-                className={`category-pill ${activeTab === 'licenses' ? 'active' : ''}`}
+                type="button" className="account-tab" aria-pressed={activeTab === 'licenses'}
                 onClick={() => selectTab('licenses')}
               >
-                Bản quyền của tôi
+                <Icon name="library" /><span>Bản quyền của tôi</span>
               </button>
               <button
-                className={`category-pill ${activeTab === 'orders' ? 'active' : ''}`}
+                type="button" className="account-tab" aria-pressed={activeTab === 'orders'}
                 onClick={() => selectTab('orders')}
               >
-                Đơn hàng
+                <Icon name="orders" /><span>Đơn hàng</span>
               </button>
               <button
-                className={`category-pill ${activeTab === 'affiliate' ? 'active' : ''}`}
+                type="button" className="account-tab" aria-pressed={activeTab === 'affiliate'}
                 onClick={() => selectTab('affiliate')}
               >
-                Tiếp thị liên kết
+                <Icon name="affiliate" /><span>Tiếp thị liên kết</span>
               </button>
-            </div>
+            </nav>
 
             {activeTab === 'wallet' ? (
               <WalletView

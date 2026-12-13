@@ -1,8 +1,9 @@
 import { useState, type SVGProps } from 'react'
 import { Horizon, useHeroLayout, useReveal } from './NovixMotion'
 
-type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid' | 'bell' | 'wallet' | 'library' | 'orders' | 'help' | 'chevron' | 'user'
+type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid' | 'bell' | 'wallet' | 'library' | 'orders' | 'help' | 'chevron' | 'user' | 'affiliate'
 const paths: Record<IconName, string> = {
+  affiliate: 'M9 8 7 6a4 4 0 0 0-5 6l4 4a4 4 0 0 0 6 0m0-8a4 4 0 0 1 6 0l3 3a4 4 0 0 1-5 6l-2-2M8 12l8 0',
   shield: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Zm-4 9 3 3 5-6',
   zap: 'm13 2-9 12h7l-1 8 10-13h-7l1-7Z',
   download: 'M8 17H6a4 4 0 0 1-1-8 7 7 0 0 1 14 0 4 4 0 0 1-1 8h-2M12 12v10m-4-4 4 4 4-4',
