@@ -19,7 +19,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .config import get_settings
+from .config import frontend_origins, get_settings
 from .db import get_session
 from .models import PasswordReset, RefreshSession, User, Wallet
 
@@ -217,7 +217,7 @@ async def google(body: GoogleCredential, request: Request, response: Response, s
 
 def cookie_hash(request):
     origin = request.headers.get("origin")
-    if origin and origin.rstrip("/") != str(get_settings().frontend_url).rstrip("/"):
+    if origin and origin.rstrip("/") not in frontend_origins():
         raise HTTPException(403, "Nguồn yêu cầu không hợp lệ.")
     return hashlib.sha256(request.cookies.get("refresh", "").encode()).hexdigest()
 

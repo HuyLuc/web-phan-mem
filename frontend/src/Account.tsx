@@ -3,7 +3,6 @@ import AdminPanel from './AdminPanel'
 import WalletView from './Wallet'
 import LibraryActions from './LibraryActions'
 import LicenseDevices from './LicenseDevices'
-import { NotificationLink } from './Notifications'
 import { loadLicenseDevices, type DeviceItem } from './licenseDeviceApi'
 import './account.css'
 
@@ -366,7 +365,8 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     <section className="account-wrap" style={{ maxWidth: activeTab !== 'wallet' ? 880 : 680 }}>
       <a className="back-link" href="/">← Về trang chủ</a>
       <div className="account-card">
-        <h1>{session ? 'Hồ sơ tài khoản & Quản lý bản quyền' : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
+        {session && <div className="account-signed-in"><span aria-hidden="true">✓</span> Đã đăng nhập</div>}
+        <h1>{session ? `Chào ${session.user.full_name || 'bạn'},` : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
         <p className="auth-desc">
           {session ? 'Quản lý số dư ví, danh sách License Key và đơn hàng đã mua.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
         </p>
@@ -402,7 +402,6 @@ function AccountView({ admin = false }: { admin?: boolean }) {
             </div>
 
             {/* NOVIX Tab Switcher */}
-            <div className="customer-row"><NotificationLink token={session.access_token} /><a className="btn-secondary" href="/ho-tro">Yêu cầu hỗ trợ</a></div>
             <div className="account-tabs">
               <button
                 className={`category-pill ${activeTab === 'wallet' ? 'active' : ''}`}

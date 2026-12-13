@@ -5,13 +5,14 @@ import { money, useApi, type Product, type ProductDetail, type PublicConfig } fr
 import Account, { Admin } from './Account'
 import { refresh } from './session'
 import Checkout from './Checkout'
-import { Brand, Hero, Icon, ThemeToggle } from './Novix'
+import { Brand, Hero, Icon } from './Novix'
 import { ScrollEffects, useReveal } from './NovixMotion'
 import PasswordRecovery from './PasswordRecovery'
 import SupportPage from './Support'
 import NotificationsPage from './Notifications'
 import ProductReviews from './ProductReviews'
 import { categories, operatingSystems } from './ProductDiscovery'
+import SiteHeader from './SiteHeader'
 import './style.css'
 import './novix.css'
 import './novix-motion.css'
@@ -524,34 +525,6 @@ function DocumentationPage() {
   )
 }
 
-function Header() {
-  return (
-    <div className="nav-wrapper">
-      <nav className="navigation" aria-label="Điều hướng chính">
-        <Brand />
-        <div className="nav-links">
-          <a className="nav-link" href="/">
-            Phần mềm
-          </a>
-          <a className="nav-link" href="/tai-khoan">
-            Ví & Nạp tiền
-          </a>
-          <a className="nav-link" href="/tai-lieu">
-            Hướng dẫn
-          </a>
-          <a className="nav-link" href="/ho-tro">Hỗ trợ</a>
-        </div>
-        <div className="nav-actions">
-          <ThemeToggle />
-          <a className="btn-primary" href="/tai-khoan">
-            Đăng nhập
-          </a>
-        </div>
-      </nav>
-    </div>
-  )
-}
-
 function Footer() {
   const reveal = useReveal<HTMLDivElement>()
   return (
@@ -602,7 +575,7 @@ function App() {
       <a className="skip" href="#danh-muc">
         Chuyển đến nội dung chính
       </a>
-      <Header />
+      <SiteHeader />
       <main>{content}</main>
       <Footer />
     </div>

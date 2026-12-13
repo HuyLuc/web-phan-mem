@@ -1,7 +1,7 @@
 import { useState, type SVGProps } from 'react'
 import { Horizon, useHeroLayout, useReveal } from './NovixMotion'
 
-type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid'
+type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid' | 'bell' | 'wallet' | 'library' | 'orders' | 'help' | 'chevron' | 'user'
 const paths: Record<IconName, string> = {
   shield: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Zm-4 9 3 3 5-6',
   zap: 'm13 2-9 12h7l-1 8 10-13h-7l1-7Z',
@@ -15,6 +15,13 @@ const paths: Record<IconName, string> = {
   image: 'M3 3h18v18H3V3Zm0 14 6-6 5 5 3-3 4 4M16 7h.01',
   note: 'M5 3h14v18H5V3Zm4 5h6m-6 4h6m-6 4h4',
   grid: 'M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z',
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',
+  wallet: 'M20 8V5H5a2 2 0 0 1 0-4h14M3 3v15a3 3 0 0 0 3 3h14V8H5m15 5h-5v4h5m-3-2h.01',
+  library: 'M3 4h4v16H3V4Zm7 0h4v16h-4V4Zm7 1 3-1 3 15-3 1-3-15Z',
+  orders: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6',
+  help: 'M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
+  chevron: 'm7 10 5 5 5-5',
+  user: 'M20 21v-2a7 7 0 0 0-14 0v2m11-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
 }
 export function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconName }) {
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}><path d={paths[name]} /></svg>

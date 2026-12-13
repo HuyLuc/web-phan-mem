@@ -27,6 +27,7 @@
   color: var(--color-fog);
   margin-bottom: 24px;
 }
+.account-signed-in { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 16px; padding: 5px 10px; border-radius: 20px; color: var(--color-electric-blue); background: var(--color-soft-blue); font-size: 11px; font-weight: 700; }
 
 .account-card form {
   display: grid;

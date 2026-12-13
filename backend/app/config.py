@@ -1,6 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import AnyHttpUrl, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -55,3 +56,18 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def frontend_origins() -> list[str]:
+    """Exact origins; loopback aliases only for the configured development port."""
+    settings = get_settings()
+    parsed = urlsplit(str(settings.frontend_url))
+    origin = f'{parsed.scheme}://{parsed.netloc}'
+    origins = [origin]
+    if settings.app_env == 'development' and parsed.hostname in ('localhost', '127.0.0.1', '::1'):
+        port = f':{parsed.port}' if parsed.port else ''
+        for host in ('localhost', '127.0.0.1', '[::1]'):
+            alias = f'{parsed.scheme}://{host}{port}'
+            if alias not in origins:
+                origins.append(alias)
+    return origins

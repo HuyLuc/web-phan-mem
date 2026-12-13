@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useMember } from './customerApi'
 import './customer.css'
+import { Icon } from './Novix'
 
 type NotificationItem = { id: string; title: string; body: string; href: string; read_at: string | null; created_at: string }
 
-export function NotificationLink({ token }: { token: string }) {
+export function NotificationLink({ token, compact = false }: { token: string; compact?: boolean }) {
   const [count, setCount] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     const load = () => fetch('/api/v1/notifications', { headers: { Authorization: 'Bearer ' + token }, signal: controller.signal })
       .then(async response => { if (response.ok) setCount((await response.json()).unread_count) }).catch(() => {})
-    void load(); window.addEventListener('focus', load)
-    return () => { controller.abort(); window.removeEventListener('focus', load) }
+    void load(); window.addEventListener('focus', load); window.addEventListener('novix-notifications-updated', load)
+    return () => { controller.abort(); window.removeEventListener('focus', load); window.removeEventListener('novix-notifications-updated', load) }
   }, [token])
-  return <a className="btn-secondary" href="/thong-bao">Thông báo{count > 0 && <span className="notification-count" aria-label={`${count} thông báo chưa đọc`}>{count}</span>}</a>
+  return <a className={compact ? 'header-tool header-notifications' : 'btn-secondary'} href="/thong-bao" aria-label={compact ? `Thông báo${count > 0 ? `, ${count} chưa đọc` : ''}` : undefined} title={compact ? 'Thông báo' : undefined} aria-current={location.pathname === '/thong-bao' ? 'page' : undefined}>{compact ? <Icon name="bell" /> : 'Thông báo'}{count > 0 && <span className="notification-count" aria-label={`${count} thông báo chưa đọc`}>{count > 99 ? '99+' : count}</span>}</a>
 }
 
 export default function NotificationsPage() {
@@ -34,6 +35,7 @@ export default function NotificationsPage() {
     setBusy(true); setError('')
     try {
       await member.request(id ? `notifications/${id}/read` : 'notifications/read-all', 'POST')
+      window.dispatchEvent(new Event('novix-notifications-updated'))
       if (href && href.startsWith('/') && !href.startsWith('//')) location.assign(href)
       else { setOffset(0); setAttempt(value => value + 1) }
     } catch (error) { setError((error as Error).message) } finally { setBusy(false) }

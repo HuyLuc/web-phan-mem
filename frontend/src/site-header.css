@@ -1,0 +1,55 @@
+/* Navigation by purpose: discover, use purchases, then personal account tools. */
+.site-header .navigation { gap: 22px; }
+.site-header .header-nav-links { gap: 4px; align-items: center; }
+.site-header .nav-link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; border-radius: 9px; white-space: nowrap; }
+.site-header .nav-link > svg { width: 17px; height: 17px; flex-shrink: 0; }
+.site-header .nav-link[aria-current="page"], .site-header .nav-link.is-active { background: var(--color-soft-blue); color: var(--color-electric-blue); }
+.site-header .nav-actions { gap: 9px; flex-shrink: 0; }
+.site-header .header-tool { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 40px; padding: 0 10px; border: 1px solid var(--color-ash); border-radius: 10px; color: var(--color-steel); background: var(--color-canvas-white); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.site-header .header-tool > svg { width: 19px; height: 19px; }
+.site-header .header-tool:hover, .site-header .header-tool[aria-current="page"] { color: var(--color-electric-blue); border-color: var(--color-electric-blue); background: var(--color-soft-blue); }
+.site-header .header-wallet { color: var(--color-electric-blue); border-color: var(--color-ash); background: var(--color-soft-blue); }
+.site-header .header-notifications { position: relative; padding: 0; }
+.site-header .header-notifications .notification-count { position: absolute; top: -5px; right: -6px; margin: 0; min-width: 16px; height: 16px; padding-inline: 3px; font-size: 9px; border: 2px solid var(--color-canvas-white); }
+.site-header .theme-toggle { width: 40px; height: 40px; border-radius: 10px; }
+.site-header .account-menu > summary { min-height: 40px; max-width: 184px; }
+.site-header .account-menu-name { max-width: 110px; }
+.site-header .account-menu > summary > svg { width: 14px; height: 14px; flex-shrink: 0; }
+.site-header .account-menu-panel { width: min(260px,calc(100vw - 32px)); }
+.site-header .account-menu-panel > a { display: flex; align-items: center; gap: 9px; }
+.site-header .account-menu-panel > a > svg { width: 17px; height: 17px; }
+.site-header .header-help { position: relative; }
+.site-header .header-help > summary { cursor: pointer; list-style: none; }
+.site-header .header-help > summary::-webkit-details-marker { display: none; }
+.site-header .header-help > summary > svg:last-child { width: 12px; }
+.site-header .header-help-panel { position: absolute; right: 0; top: calc(100% + 12px); width: min(300px,calc(100vw - 32px)); padding: 8px; display: grid; border: 1px solid var(--color-ash); border-radius: 14px; background: var(--color-canvas-white); box-shadow: 0 16px 42px rgba(8,30,70,.14); z-index: 60; }
+.site-header .header-help-panel a { display: flex; gap: 12px; padding: 13px 12px; border-radius: 8px; color: var(--color-midnight-ink); }
+.site-header .header-help-panel a:hover, .site-header .header-help-panel a[aria-current="page"] { background: var(--color-soft-blue); color: var(--color-electric-blue); }
+.site-header .header-help-panel svg { flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; color: var(--color-electric-blue); }
+.site-header .header-help-panel span { display: grid; gap: 6px; }
+.site-header .header-help-panel strong { font-size: 12px; font-weight: 700; }
+.site-header .header-help-panel small { font-size: 10px; color: var(--color-steel); line-height: 1.5; }
+.site-header a:focus-visible, .site-header summary:focus-visible { outline: 2px solid var(--color-electric-blue); outline-offset: 3px; }
+@media (max-width: 1100px) {
+  .site-header.nav-wrapper { height: auto; min-height: 72px; padding: 10px 0 8px; }
+  .site-header .navigation { flex-wrap: wrap; gap: 8px; }
+  .site-header .nav-actions { margin-left: auto; }
+  .site-header .header-nav-links { order: 2; flex-basis: 100%; justify-content: center; gap: 14px; }
+}
+@media (max-width: 600px) {
+  .site-header .navigation { padding-inline: 16px; }
+  .site-header .header-nav-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+  .site-header .header-nav-links.is-member { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .site-header .nav-link { padding: 8px 4px; width: 100%; min-height: 44px; gap: 5px; font-size: 10px; }
+  .site-header .nav-link > svg { width: 15px; height: 15px; }
+  .site-header .header-help > summary > svg:last-child { display: none; }
+  .site-header .nav-actions { gap: 5px; }
+  .site-header .header-wallet > span { display: none; }
+  .site-header .header-tool, .site-header .theme-toggle { width: 40px; height: 44px; min-width: 40px; padding: 0; }
+  .site-header .account-menu-name, .site-header .account-menu > summary > svg { display: none; }
+  .site-header .account-menu > summary { width: 44px; min-height: 44px; padding: 4px; justify-content: center; }
+  .site-header .account-menu-avatar { width: 32px; height: 32px; }
+  .site-header .header-help-panel { top: calc(100% + 8px); }
+  .site-header .novix-brand span { font-size: 21px; letter-spacing: .12em; }
+}
+@media (max-width: 360px) { .site-header .novix-brand span { display: none; } }

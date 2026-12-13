@@ -83,6 +83,23 @@ main { flex: 1; min-width: 0; }
 .btn-ghost { font-weight: 600; font-size: 12px; }
 .theme-toggle { width: 37px; height: 37px; display: inline-grid; place-items: center; flex: 0 0 auto; border: 1px solid var(--color-ash); border-radius: 50%; background: var(--color-canvas-white); color: var(--color-slate); cursor: pointer; }
 .theme-toggle svg { width: 17px; height: 17px; }
+.account-menu { position: relative; }
+.account-menu > summary { display: flex; align-items: center; gap: 8px; min-height: 42px; max-width: 210px; padding: 4px 10px 4px 5px; border: 1px solid var(--color-ash); border-radius: 24px; cursor: pointer; list-style: none; color: var(--color-midnight-ink); background: var(--color-canvas-white); font-size: 12px; font-weight: 700; }
+.account-menu > summary::-webkit-details-marker { display: none; }
+.account-menu > summary:focus-visible { outline: 2px solid var(--color-electric-blue); outline-offset: 3px; }
+.account-menu-avatar { flex-shrink: 0; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--color-electric-blue); background: var(--color-soft-blue); font-size: 11px; }
+.account-menu-name { max-width: 135px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu-panel { position: absolute; top: calc(100% + 10px); right: 0; width: min(280px,calc(100vw - 32px)); padding: 8px; border: 1px solid var(--color-ash); border-radius: 14px; background: var(--color-canvas-white); box-shadow: 0 16px 42px rgba(8,30,70,.14); display: grid; z-index: 60; }
+.account-menu-profile { display: grid; gap: 5px; padding: 12px; margin-bottom: 6px; border-bottom: 1px solid var(--color-ash); overflow-wrap: anywhere; }
+.account-menu-profile strong { font-size: 14px; color: var(--color-midnight-ink); }
+.account-menu-profile span { color: var(--color-steel); font-size: 11px; }
+.account-menu-profile small { color: var(--color-electric-blue); font-size: 10px; }
+.account-menu-panel > a, .account-menu-panel > button { padding: 10px 12px; min-height: 40px; border: 0; border-radius: 7px; text-align: left; font: inherit; font-size: 12px; background: transparent; color: var(--color-midnight-ink); cursor: pointer; }
+.account-menu-panel > a:hover, .account-menu-panel > button:hover { background: var(--color-soft-blue); }
+.account-menu-panel > button { border-top: 1px solid var(--color-ash); color: var(--color-error-text); margin-top: 6px; }
+.account-menu-panel > p { padding: 8px; color: var(--color-error-text); font-size: 12px; }
+@media (max-width: 480px) { .account-menu-name { max-width: 80px; } .account-menu > summary { gap: 5px; font-size: 11px; } }
+@media (max-width: 360px) { .account-menu-name { display: none; } }
 .theme-toggle:hover { color: var(--color-electric-blue); border-color: var(--color-electric-blue); }
 .novix-hero { max-width: var(--max-w); margin: 0 auto; display: grid; grid-template-columns: 1.03fr 1.1fr; align-items: center; padding: 60px 24px 35px; min-height: 565px; gap: 0; position: relative; }
 .novix-hero-copy { position: relative; z-index: 1; }

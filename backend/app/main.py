@@ -17,7 +17,7 @@ from .admin_ops import router as admin_ops
 from .affiliate import admin_affiliate_router, affiliate_router
 from .auth import router as auth
 from .catalog import DbSession, router as catalog
-from .config import get_settings
+from .config import frontend_origins, get_settings
 from .coupons import coupons_router
 from .db import engine
 from .license_server import license_server_router
@@ -121,7 +121,7 @@ async def trace_request(request: Request, call_next):
 
 
 app.add_middleware(
-    CORSMiddleware, allow_origins=[str(config.frontend_url).rstrip("/")],
+    CORSMiddleware, allow_origins=frontend_origins(),
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization"], allow_credentials=True,
     expose_headers=["X-Trace-ID"],
