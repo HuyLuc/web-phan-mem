@@ -1,4 +1,4 @@
-/* Navigation by purpose: discover, use purchases, then personal account tools. */
+/* Global discovery/help stay visible; personal destinations live in the account menu. */
 .site-header .navigation { gap: 22px; }
 .site-header .header-nav-links { gap: 4px; align-items: center; }
 .site-header .nav-link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; border-radius: 9px; white-space: nowrap; }
@@ -8,7 +8,6 @@
 .site-header .header-tool { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 40px; padding: 0 10px; border: 1px solid var(--color-ash); border-radius: 10px; color: var(--color-steel); background: var(--color-canvas-white); font-size: 11px; font-weight: 700; white-space: nowrap; }
 .site-header .header-tool > svg { width: 19px; height: 19px; }
 .site-header .header-tool:hover, .site-header .header-tool[aria-current="page"] { color: var(--color-electric-blue); border-color: var(--color-electric-blue); background: var(--color-soft-blue); }
-.site-header .header-wallet { color: var(--color-electric-blue); border-color: var(--color-ash); background: var(--color-soft-blue); }
 .site-header .header-notifications { position: relative; padding: 0; }
 .site-header .header-notifications .notification-count { position: absolute; top: -5px; right: -6px; margin: 0; min-width: 16px; height: 16px; padding-inline: 3px; font-size: 9px; border: 2px solid var(--color-canvas-white); }
 .site-header .theme-toggle { width: 40px; height: 40px; border-radius: 10px; }
@@ -16,7 +15,7 @@
 .site-header .account-menu-name { max-width: 110px; }
 .site-header .account-menu > summary > svg { width: 14px; height: 14px; flex-shrink: 0; }
 .site-header .account-menu-panel { width: min(260px,calc(100vw - 32px)); }
-.site-header .account-menu-panel > a { display: flex; align-items: center; gap: 9px; }
+.site-header .account-menu-panel > a { display: flex; align-items: center; gap: 9px; min-height: 44px; }
 .site-header .account-menu-panel > a > svg { width: 17px; height: 17px; }
 .site-header .header-help { position: relative; }
 .site-header .header-help > summary { cursor: pointer; list-style: none; }
@@ -39,12 +38,10 @@
 @media (max-width: 600px) {
   .site-header .navigation { padding-inline: 16px; }
   .site-header .header-nav-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
-  .site-header .header-nav-links.is-member { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .site-header .nav-link { padding: 8px 4px; width: 100%; min-height: 44px; gap: 5px; font-size: 10px; }
   .site-header .nav-link > svg { width: 15px; height: 15px; }
   .site-header .header-help > summary > svg:last-child { display: none; }
   .site-header .nav-actions { gap: 5px; }
-  .site-header .header-wallet > span { display: none; }
   .site-header .header-tool, .site-header .theme-toggle { width: 44px; height: 44px; min-width: 44px; padding: 0; }
   .site-header .account-menu-name, .site-header .account-menu > summary > svg { display: none; }
   .site-header .account-menu > summary { width: 44px; min-height: 44px; padding: 4px; justify-content: center; }
