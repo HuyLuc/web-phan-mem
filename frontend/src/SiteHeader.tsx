@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Brand, Icon, ThemeToggle } from './Novix'
 import AccountMenu, { useMenuDismiss } from './AccountMenu'
 import { NotificationLink } from './Notifications'
@@ -8,14 +8,38 @@ import './site-header.css'
 export default function SiteHeader() {
   const user = useSyncExternalStore(subscribeSession, getSessionUser)
   const help = useMenuDismiss()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menu = useRef<HTMLDivElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node) && !toggle.current?.contains(event.target as Node)) setMenuOpen(false)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && menuOpen) { setMenuOpen(false); toggle.current?.focus() }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [menuOpen])
   const path = location.pathname
+  const tab = new URLSearchParams(location.search).get('tab') || 'wallet'
   const token = getSessionAccessToken()
   const helpActive = path === '/ho-tro' || path === '/tai-lieu'
   return <div className="nav-wrapper site-header">
     <nav className="navigation" aria-label="Điều hướng chính">
       <Brand />
-      <div className="nav-links header-nav-links">
+      <div className={`nav-links header-nav-links${menuOpen ? ' is-open' : ''}`} id="header-navigation" ref={menu}>
         <a className="nav-link" href="/" aria-current={path === '/' || path.startsWith('/san-pham/') ? 'page' : undefined}><Icon name="grid" /><span>Phần mềm</span></a>
+        {user && <>
+          <a className="nav-link" href="/tai-khoan?tab=licenses" aria-current={path === '/tai-khoan' && tab === 'licenses' ? 'page' : undefined}><Icon name="library" /><span>Thư viện</span></a>
+          <a className="nav-link" href="/tai-khoan?tab=orders" aria-current={path === '/tai-khoan' && tab === 'orders' ? 'page' : undefined}><Icon name="orders" /><span>Đơn hàng</span></a>
+          <a className="nav-link" href="/tai-khoan?tab=wallet" aria-current={path === '/tai-khoan' && tab === 'wallet' ? 'page' : undefined}><Icon name="wallet" /><span>Ví & nạp tiền</span></a>
+          <a className="nav-link" href="/tai-khoan?tab=affiliate" aria-current={path === '/tai-khoan' && tab === 'affiliate' ? 'page' : undefined}><Icon name="affiliate" /><span>Tiếp thị liên kết</span></a>
+        </>}
         <details className="header-help" ref={help} name="header-menu">
           <summary className={`nav-link${helpActive ? ' is-active' : ''}`}><Icon name="help" /><span>Trợ giúp</span><Icon name="chevron" /></summary>
           <nav className="header-help-panel" aria-label="Menu trợ giúp">
@@ -25,6 +49,7 @@ export default function SiteHeader() {
         </details>
       </div>
       <div className="nav-actions">
+        <button className="header-navigation-toggle header-tool" type="button" ref={toggle} aria-label={menuOpen ? 'Đóng điều hướng' : 'Mở điều hướng'} aria-expanded={menuOpen} aria-controls="header-navigation" onClick={() => setMenuOpen(value => !value)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d={menuOpen ? 'm6 6 12 12M6 18 18 6' : 'M4 6h16M4 12h16M4 18h16'} /></svg></button>
         {user && token && <NotificationLink token={token} compact />}
         <ThemeToggle />
         <AccountMenu />

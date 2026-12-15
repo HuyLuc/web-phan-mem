@@ -57,7 +57,7 @@ export default function PasswordRecovery({ reset = false }: { reset?: boolean })
     finally { setBusy(false); if (!reset) setAttempt(value => value + 1) }
   }
   return <section className="account-wrap"><div className="account-card">
-    <a className="back-link" href="/tai-khoan">← Đăng nhập</a>
+
     <h1>{reset ? 'Đặt mật khẩu mới' : 'Quên mật khẩu?'}</h1>
     <p className="auth-desc">{reset ? 'Chọn mật khẩu mới từ 10 ký tự để bảo vệ tài khoản của bạn.' : 'Nhập email đăng ký, chúng tôi sẽ gửi liên kết giúp bạn lấy lại quyền truy cập.'}</p>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}

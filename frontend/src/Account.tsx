@@ -111,13 +111,6 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const [register, setRegister] = useState(false)
   const [message, setMessage] = useState('')
   const [activeTab, setActiveTab] = useState<'wallet' | 'licenses' | 'orders' | 'affiliate'>('wallet')
-  const selectTab = (next: typeof activeTab) => {
-    setActiveTab(next)
-    const url = new URL(location.href)
-    url.searchParams.set('tab', next)
-    history.replaceState(null, '', url.pathname + url.search + url.hash)
-    window.dispatchEvent(new Event('novix-account-tab'))
-  }
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState('')
   const [listAttempt, setListAttempt] = useState(0)
@@ -371,7 +364,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
   return (
     <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 1200 : 680 }}>
-      <a className="back-link" href="/">← Về trang chủ</a>
+
       <div className={`account-card${session ? ' account-workspace' : ''}`}>
         {!session && <header>
           <h1>{register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
@@ -384,63 +377,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
         {session ? (
           <>
-            <aside className="account-sidebar" aria-label="Tài khoản của tôi">
-            <span className="account-eyebrow">TÀI KHOẢN CỦA BẠN</span>
-            <div className="profile-bar">
-              <div className="account-identity">
-                <span className="account-avatar" aria-hidden="true">{(session.user.full_name || 'NOVIX').trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
-                <div className="account-identity-copy">
-                  <strong>{session.user.full_name || 'Khách hàng NOVIX'}</strong>
-                  <p>{session.user.email}</p>
-                </div>
-                <span className="account-role">{session.user.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</span>
-              </div>
-              <div className="account-profile-actions">
-                {session.user.role === 'admin' && (
-                  <a className="account-admin-link" href="/quan-tri">Trang quản trị <Icon name="arrow" /></a>
-                )}
-              <button
-                className="account-signout"
-                onClick={() => {
-                  auth('logout').finally(() => {
-                    setSession(null)
-                    window.location.href = '/'
-                  })
-                }}
-              >
-                Đăng xuất
-              </button>
-              </div>
-            </div>
 
-            {/* NOVIX Tab Switcher */}
-            <nav className="account-tabs" aria-label="Chức năng tài khoản">
-              <button
-                type="button" className="account-tab" aria-pressed={activeTab === 'wallet'}
-                onClick={() => selectTab('wallet')}
-              >
-                <Icon name="wallet" /><span>Ví & nạp tiền</span>
-              </button>
-              <button
-                type="button" className="account-tab" aria-pressed={activeTab === 'licenses'}
-                onClick={() => selectTab('licenses')}
-              >
-                <Icon name="library" /><span>Bản quyền của tôi</span>
-              </button>
-              <button
-                type="button" className="account-tab" aria-pressed={activeTab === 'orders'}
-                onClick={() => selectTab('orders')}
-              >
-                <Icon name="orders" /><span>Đơn hàng</span>
-              </button>
-              <button
-                type="button" className="account-tab" aria-pressed={activeTab === 'affiliate'}
-                onClick={() => selectTab('affiliate')}
-              >
-                <Icon name="affiliate" /><span>Tiếp thị liên kết</span>
-              </button>
-            </nav>
-            </aside>
 
             <div className="account-main">
               <header className="account-page-heading">

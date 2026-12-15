@@ -37,10 +37,6 @@ export default function AccountMenu() {
     <summary aria-label="Mở menu tài khoản" title={name}><span className="account-menu-avatar" aria-hidden="true">{initials}</span><span className="account-menu-name">{name}</span><Icon name="chevron" /></summary>
     <nav className="account-menu-panel" aria-label="Menu tài khoản">
       <div className="account-menu-profile"><strong>{name}</strong><span>{user.email}</span><small>Đã đăng nhập · {user.role === 'admin' ? 'Quản trị viên' : 'Khách hàng'}</small></div>
-      <a href="/tai-khoan?tab=wallet"><Icon name="wallet" /> Ví & nạp tiền</a>
-      <a href="/tai-khoan?tab=licenses"><Icon name="library" /> Bản quyền của tôi</a>
-      <a href="/tai-khoan?tab=orders"><Icon name="orders" /> Đơn hàng</a>
-      <a href="/tai-khoan?tab=affiliate"><Icon name="affiliate" /> Tiếp thị liên kết</a>
       {user.role === 'admin' && <a href="/quan-tri">Trang quản trị</a>}
       <button type="button" disabled={busy} onClick={async () => {
         setBusy(true); setError('')

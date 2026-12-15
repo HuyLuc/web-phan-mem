@@ -340,9 +340,6 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             Quản lý sản phẩm, đối soát webhook, hoàn tiền đơn hàng và báo cáo doanh thu.
           </p>
         </div>
-        <a className="btn-secondary" href="/">
-          ← Trở về Storefront
-        </a>
       </div>
 
       <div className="admin-tabs">

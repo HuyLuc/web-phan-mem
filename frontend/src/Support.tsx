@@ -92,7 +92,7 @@ export default function SupportPage() {
   const member = useMember()
   const [search, setSearch] = useState('')
   const filtered = faqs.filter(item => item.join(' ').toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi')))
-  return <div className="customer-page"><a className="back-link" href="/">← Về trang chủ</a><div className="novix-eyebrow">NOVIX LUÔN SẴN SÀNG HỖ TRỢ</div><h1>Chúng tôi có thể giúp gì cho bạn?</h1><p>Tìm câu trả lời nhanh hoặc trao đổi trực tiếp với đội ngũ hỗ trợ.</p>
+  return <div className="customer-page"><div className="novix-eyebrow">NOVIX LUÔN SẴN SÀNG HỖ TRỢ</div><h1>Chúng tôi có thể giúp gì cho bạn?</h1><p>Tìm câu trả lời nhanh hoặc trao đổi trực tiếp với đội ngũ hỗ trợ.</p>
     <section className="customer-panel"><h2>Câu hỏi thường gặp</h2><label className="customer-form">Tìm trong hướng dẫn<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Ví dụ: đổi máy, mật khẩu…" /></label>{filtered.map(([question, answer]) => <details className="customer-faq" key={question}><summary>{question}</summary><p>{answer}</p></details>)}{!filtered.length && <p role="status">Chưa tìm thấy câu trả lời phù hợp. Bạn có thể gửi yêu cầu bên dưới.</p>}</section>
     {member.loading ? <p role="status">Đang kết nối tài khoản…</p> : member.session ? <SupportWorkspace request={member.request} /> : <div className="customer-panel"><h2>Trao đổi với NOVIX</h2><p>Đăng nhập để gửi yêu cầu và theo dõi câu trả lời trong tài khoản của bạn.</p>{member.error && <p role="alert">{member.error}</p>}<a className="btn-primary" href="/tai-khoan?return_url=%2Fho-tro">Đăng nhập để gửi yêu cầu</a></div>}
   </div>

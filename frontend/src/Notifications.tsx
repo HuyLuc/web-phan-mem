@@ -40,7 +40,7 @@ export default function NotificationsPage() {
       else { setOffset(0); setAttempt(value => value + 1) }
     } catch (error) { setError((error as Error).message) } finally { setBusy(false) }
   }
-  return <div className="customer-page"><a className="back-link" href="/tai-khoan">← Tài khoản của tôi</a><div className="novix-eyebrow">CẬP NHẬT TỪ NOVIX</div><h1>Thông báo của bạn</h1>
+  return <div className="customer-page"><div className="novix-eyebrow">CẬP NHẬT TỪ NOVIX</div><h1>Thông báo của bạn</h1>
     {member.loading ? <p role="status">Đang kết nối tài khoản…</p> : !member.session ? <div className="customer-panel"><p>Đăng nhập để xem thông báo riêng của bạn.</p><a className="btn-primary" href="/tai-khoan?return_url=%2Fthong-bao">Đăng nhập</a>{member.error && <p role="alert">{member.error}</p>}</div> : <section className="customer-panel">
       <div className="customer-row"><h2>{data ? `${data.unread_count} thông báo chưa đọc` : 'Hộp thông báo'}</h2><label><input type="checkbox" checked={unread} onChange={e => { setUnread(e.target.checked); setOffset(0) }} /> Chỉ chưa đọc</label><button className="btn-secondary" disabled={busy || !data?.unread_count} onClick={() => mark()}>Đánh dấu tất cả đã đọc</button><button className="btn-secondary" onClick={() => setAttempt(value => value + 1)}>Làm mới</button></div>
       {error && <p role="alert">{error}</p>}

@@ -1,5 +1,6 @@
-/* Global discovery/help stay visible; personal destinations live in the account menu. */
-.site-header .navigation { gap: 22px; }
+/* The header is the single navigation surface for store and account sections. */
+.site-header .navigation { gap: 16px; }
+.site-header .header-tool.header-navigation-toggle { display: none; }
 .site-header .header-nav-links { gap: 4px; align-items: center; }
 .site-header .nav-link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; border-radius: 9px; white-space: nowrap; }
 .site-header .nav-link > svg { width: 17px; height: 17px; flex-shrink: 0; }
@@ -29,16 +30,19 @@
 .site-header .header-help-panel strong { font-size: 12px; font-weight: 700; }
 .site-header .header-help-panel small { font-size: 10px; color: var(--color-steel); line-height: 1.5; }
 .site-header a:focus-visible, .site-header summary:focus-visible { outline: 2px solid var(--color-electric-blue); outline-offset: 3px; }
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .site-header.nav-wrapper { height: auto; min-height: 72px; padding: 10px 0 8px; }
   .site-header .navigation { flex-wrap: wrap; gap: 8px; }
   .site-header .nav-actions { margin-left: auto; }
-  .site-header .header-nav-links { order: 2; flex-basis: 100%; justify-content: center; gap: 14px; }
+  .site-header .header-nav-links { order: 2; flex-basis: 100%; justify-content: center; gap: 4px; }
 }
 @media (max-width: 600px) {
+  .site-header.nav-wrapper { padding-block: 10px; min-height: 64px; }
   .site-header .navigation { padding-inline: 16px; }
-  .site-header .header-nav-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
-  .site-header .nav-link { padding: 8px 4px; width: 100%; min-height: 44px; gap: 5px; font-size: 10px; }
+  .site-header .header-tool.header-navigation-toggle { display: inline-flex; }
+  .site-header .header-nav-links { display: none; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--color-ash); }
+  .site-header .header-nav-links.is-open { display: grid; }
+  .site-header .nav-link { justify-content: flex-start; padding: 10px; width: 100%; min-height: 46px; gap: 8px; font-size: 11px; }
   .site-header .nav-link > svg { width: 15px; height: 15px; }
   .site-header .header-help > summary > svg:last-child { display: none; }
   .site-header .nav-actions { gap: 5px; }

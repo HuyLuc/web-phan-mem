@@ -550,21 +550,6 @@ a {
   width: 100%;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-steel);
-  margin-bottom: 24px;
-  transition: color 0.15s ease;
-}
-
-.back-link:hover {
-  color: var(--color-midnight-ink);
-}
-
 .detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;

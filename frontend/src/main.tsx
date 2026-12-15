@@ -263,9 +263,7 @@ function ProductDetailView({ slug }: { slug: string }) {
 
   return (
     <div className="detail-view">
-      <a className="back-link" href="/">
-        ← Quay lại danh mục ứng dụng
-      </a>
+
 
       <div className="detail-layout">
         <div className="detail-main">
@@ -485,9 +483,7 @@ function LegalPage({ item }: { item: readonly [string, string, string] }) {
   const [title, lead, body] = item
   return (
     <article className="detail-view" style={{ maxWidth: 760 }}>
-      <a className="back-link" href="/">
-        ← Về trang chủ
-      </a>
+
       <div className="detail-section-card" style={{ padding: 36 }}>
         <h1 style={{ fontSize: 26, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 12px 0' }}>{title}</h1>
         <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--color-charcoal)', lineHeight: 1.6, marginBottom: 20 }}>{lead}</p>
@@ -500,9 +496,7 @@ function LegalPage({ item }: { item: readonly [string, string, string] }) {
 function DocumentationPage() {
   return (
     <div className="detail-view" style={{ maxWidth: 840 }}>
-      <a className="back-link" href="/">
-        ← Về trang chủ
-      </a>
+
       <div className="detail-section-card" style={{ padding: 36 }}>
         <span className="feature-pill blue" style={{ marginBottom: 16 }}>Tài liệu kỹ thuật</span>
         <h1 style={{ fontSize: 26, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '8px 0 16px 0' }}>
