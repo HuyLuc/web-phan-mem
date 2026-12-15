@@ -81,6 +81,9 @@
   .novix-hero-actions a:hover svg { transform: translateX(4px); }
 }
 @media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="on"] .novix-hero-art { transform: translate3d(var(--hero-pointer-x,0px),var(--hero-pointer-y,0px),0); transition: transform .7s var(--motion-ease); }
+  :root[data-motion="on"] .novix-hero-art > img { animation: novix-float 7s ease-in-out infinite; animation-play-state: paused; }
+  :root[data-motion="on"] .is-scene-visible .novix-hero-art > img { animation-play-state: running; }
   :root[data-motion="on"] .novix-hero-copy > * { animation: novix-enter .85s var(--motion-ease) both; }
   :root[data-motion="on"] .novix-hero-copy h1 { animation-delay: .08s; }
   :root[data-motion="on"] .novix-hero-copy > p { animation-delay: .16s; }
@@ -97,6 +100,7 @@
   :root[data-motion="on"] .novix-hero-actions .btn-primary:hover::after { animation: novix-shine .7s ease-out; }
 }
 @keyframes novix-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes novix-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes novix-mist { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
 @keyframes novix-firefly { 0%,100% { transform: translate3d(0,0,0); opacity: .12; } 50% { transform: translate3d(12px,-22px,0); opacity: .8; } }
 @keyframes novix-shine { to { left: 130%; } }

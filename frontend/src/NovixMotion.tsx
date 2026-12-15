@@ -75,13 +75,51 @@ export function useHeroLayout() {
     measure()
     const sizeObserver = new ResizeObserver(measure)
     sizeObserver.observe(navigation)
+    const pointer = window.matchMedia('(hover: hover) and (pointer: fine)')
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let visible = false
+    let frame = 0
+    let x = 0
+    let y = 0
+    const paint = () => {
+      frame = 0
+      stage.style.setProperty('--hero-pointer-x', `${x}px`)
+      stage.style.setProperty('--hero-pointer-y', `${y}px`)
+    }
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(paint) }
+    const reset = () => { x = 0; y = 0; schedule() }
+    const move = (event: PointerEvent) => {
+      if (!visible || document.hidden || reduced.matches || !pointer.matches || event.pointerType !== 'mouse') return
+      const bounds = stage.getBoundingClientRect()
+      x = Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1)) * 8
+      y = Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1)) * 5
+      schedule()
+    }
+    const updateVisibility = () => {
+      stage.classList.toggle('is-scene-visible', visible && !document.hidden)
+      if (!visible || document.hidden) reset()
+    }
     const visibilityObserver = new IntersectionObserver(([entry]) => {
-      stage.classList.toggle('is-scene-visible', entry.isIntersecting)
+      visible = entry.isIntersecting
+      updateVisibility()
     })
     visibilityObserver.observe(stage)
+    stage.addEventListener('pointermove', move)
+    stage.addEventListener('pointerleave', reset)
+    pointer.addEventListener('change', reset)
+    reduced.addEventListener('change', reset)
+    document.addEventListener('visibilitychange', updateVisibility)
     return () => {
       sizeObserver.disconnect()
       visibilityObserver.disconnect()
+      cancelAnimationFrame(frame)
+      stage.removeEventListener('pointermove', move)
+      stage.removeEventListener('pointerleave', reset)
+      pointer.removeEventListener('change', reset)
+      reduced.removeEventListener('change', reset)
+      document.removeEventListener('visibilitychange', updateVisibility)
+      stage.style.removeProperty('--hero-pointer-x')
+      stage.style.removeProperty('--hero-pointer-y')
       stage.classList.remove('is-scene-visible')
     }
   }, [])
