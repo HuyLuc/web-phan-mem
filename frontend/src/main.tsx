@@ -17,6 +17,7 @@ import './style.css'
 import './novix.css'
 import './novix-motion.css'
 import './account-refinement.css'
+import './account-layout.css'
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'
 const refParam = new URLSearchParams(window.location.search).get('ref')

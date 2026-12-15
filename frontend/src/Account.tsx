@@ -370,21 +370,22 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   }
 
   return (
-    <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 1040 : 680 }}>
+    <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 1200 : 680 }}>
       <a className="back-link" href="/">← Về trang chủ</a>
-      <div className="account-card">
-        <header className={session ? 'account-page-heading' : undefined}>
-          {session && <span className="account-eyebrow">KHÔNG GIAN CỦA BẠN</span>}
-          <h1>{session ? 'Tài khoản của tôi' : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
+      <div className={`account-card${session ? ' account-workspace' : ''}`}>
+        {!session && <header>
+          <h1>{register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
           <p className="auth-desc">
             {session ? 'Quản lý số dư, phần mềm và các giao dịch của bạn.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
           </p>
-        </header>
+        </header>}
 
         {message && <div style={{ color: 'var(--color-error-text)', fontSize: 13, background: 'var(--color-error-bg)', padding: 12, borderRadius: 6, marginBottom: 16 }}>{message}</div>}
 
         {session ? (
           <>
+            <aside className="account-sidebar" aria-label="Tài khoản của tôi">
+            <span className="account-eyebrow">TÀI KHOẢN CỦA BẠN</span>
             <div className="profile-bar">
               <div className="account-identity">
                 <span className="account-avatar" aria-hidden="true">{(session.user.full_name || 'NOVIX').trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
@@ -439,6 +440,14 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 <Icon name="affiliate" /><span>Tiếp thị liên kết</span>
               </button>
             </nav>
+            </aside>
+
+            <div className="account-main">
+              <header className="account-page-heading">
+                <span className="account-eyebrow">TÀI KHOẢN / {activeTab === 'wallet' ? 'VÍ' : activeTab === 'licenses' ? 'BẢN QUYỀN' : activeTab === 'orders' ? 'ĐƠN HÀNG' : 'TIẾP THỊ LIÊN KẾT'}</span>
+                <h1>{activeTab === 'wallet' ? 'Ví & nạp tiền' : activeTab === 'licenses' ? 'Bản quyền của tôi' : activeTab === 'orders' ? 'Đơn hàng của tôi' : 'Tiếp thị liên kết'}</h1>
+                <p className="auth-desc">{activeTab === 'wallet' ? 'Theo dõi số dư và các giao dịch trong ví của bạn.' : activeTab === 'licenses' ? 'Tải phần mềm và quản lý bản quyền, thiết bị của bạn.' : activeTab === 'orders' ? 'Theo dõi các lần mua phần mềm, gia hạn và hoàn tiền.' : 'Chia sẻ phần mềm bạn yêu thích và theo dõi hoa hồng.'}</p>
+              </header>
 
             {activeTab === 'wallet' ? (
               <WalletView
@@ -451,9 +460,6 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               />
             ) : activeTab === 'licenses' ? (
               <div>
-                <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 16px 0' }}>
-                  Danh sách Giấy phép Bản quyền (Ed25519)
-                </h3>
                 {listLoading ? <p role="status">Đang tải thư viện…</p> : listError ? <p role="alert">{listError} <button onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : licenses.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {licenses.map(lic => (
@@ -620,9 +626,6 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               </div>
             ) : activeTab === 'orders' ? (
               <div>
-                <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 16px 0' }}>
-                  Lịch sử giao dịch mua hàng
-                </h3>
                 {listLoading ? <p role="status">Đang tải đơn hàng…</p> : listError ? <p role="alert">{listError} <button onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : orders.length > 0 ? (
                   <div className="tx-table-wrap">
                     <table className="tx-table">
@@ -655,8 +658,11 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                     </table>
                   </div>
                 ) : (
-                  <div style={{ textAlign: 'center', padding: 32, color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
-                    Chưa có đơn hàng nào được ghi nhận.
+                  <div className="account-empty-state">
+                    <span className="account-empty-symbol" aria-hidden="true"><Icon name="orders" /></span>
+                    <h2>Bạn chưa có đơn hàng nào</h2>
+                    <p>Các phần mềm bạn mua và lịch sử gia hạn sẽ xuất hiện tại đây.</p>
+                    <a className="btn-primary" href="/#danh-muc">Khám phá phần mềm <Icon name="arrow" /></a>
                   </div>
                 )}
               </div>
@@ -785,6 +791,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 )}
               </div>
             )}
+            </div>
           </>
         ) : (
           <>

@@ -1,0 +1,60 @@
+/* Account navigation stays beside the task on desktop, above it on mobile. */
+.account-dashboard { margin-top: 28px; }
+.account-dashboard .back-link { margin-bottom: 20px; }
+.account-dashboard > .account-workspace { display: grid; grid-template-columns: 240px minmax(0,1fr); align-items: start; gap: 32px; }
+.account-sidebar { display: flex; flex-direction: column; min-width: 0; padding: 22px 16px 16px; border: 1px solid var(--color-ash); border-radius: 16px; background: var(--color-subtle-bg); }
+.account-sidebar > .account-eyebrow { padding-inline: 4px; margin-bottom: 20px; font-size: 9px; }
+.account-dashboard .account-sidebar .profile-bar { display: contents; }
+.account-sidebar .account-identity { flex: 0 0 auto; display: grid; grid-template-columns: 40px minmax(0,1fr); column-gap: 10px; row-gap: 8px; padding: 0 4px 20px; }
+.account-sidebar .account-avatar { grid-row: span 2; width: 40px; height: 44px; border-radius: 12px; }
+.account-sidebar .account-identity-copy strong { font-size: 13px; line-height: 1.6; }
+.account-dashboard .account-sidebar .account-identity-copy p { font-size: 11px; margin: 3px 0 0; }
+.account-sidebar .account-role { grid-column: 2; justify-self: start; font-size: 9px; padding: 3px 6px; }
+.account-dashboard .account-sidebar .account-tabs { order: 2; display: grid; grid-template-columns: minmax(0,1fr); gap: 5px; padding: 14px 0; margin: 0; border: 0; border-top: 1px solid var(--color-ash); border-radius: 0; background: transparent; }
+.account-dashboard .account-sidebar .account-tab { justify-content: flex-start; min-height: 46px; padding: 11px 12px; font-size: 12px; text-align: left; }
+.account-dashboard .account-sidebar .account-tab[aria-pressed="true"] { border-color: var(--color-ash); background: var(--color-canvas-white); color: var(--color-blue-text); box-shadow: none; }
+.account-sidebar .account-tab svg { flex-shrink: 0; }
+.account-sidebar .account-profile-actions { order: 3; flex: 0 0 auto; display: grid; gap: 4px; margin-left: 0; padding-top: 12px; border-top: 1px solid var(--color-ash); }
+.account-sidebar .account-admin-link, .account-sidebar .account-signout { display: flex; justify-content: space-between; align-items: center; min-height: 44px; width: 100%; padding: 10px 12px; font-size: 11px; }
+.account-sidebar .account-signout { border-color: transparent; background: transparent; text-align: left; }
+.account-main { min-width: 0; min-height: 440px; padding: 28px; border: 1px solid var(--color-ash); border-radius: 16px; background: var(--color-canvas-white); }
+.account-dashboard .account-main .account-page-heading { margin-bottom: 26px; padding-bottom: 24px; border-bottom: 1px solid var(--color-ash); }
+.account-dashboard .account-page-heading h1 { font-size: 28px; margin: 8px 0; }
+.account-dashboard .account-page-heading .auth-desc { font-size: 12px; margin: 0; line-height: 1.8; }
+.account-main .account-eyebrow { font-size: 9px; color: var(--color-fog); }
+.account-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 280px; padding: 28px 12px; text-align: center; }
+.account-empty-symbol { display: grid; place-items: center; width: 62px; height: 62px; margin-bottom: 20px; border: 1px solid var(--color-ash); border-radius: 20px; background: var(--color-subtle-bg); color: var(--color-blue-text); }
+.account-empty-symbol svg { width: 27px; height: 27px; }
+.account-empty-state h2 { margin: 0 0 9px; font-size: 17px; color: var(--color-midnight-ink); letter-spacing: -.025em; }
+.account-empty-state p { max-width: 360px; margin: 0 0 24px; font-size: 12px; line-height: 1.9; color: var(--color-fog); }
+.account-empty-state .btn-primary { min-height: 44px; padding: 12px 16px; font-size: 11px; }
+.account-tabs button:focus-visible { outline: 2px solid var(--color-electric-blue); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .account-dashboard { padding-inline: 20px; }
+  .account-dashboard > .account-workspace { grid-template-columns: 210px minmax(0,1fr); gap: 20px; }
+  .account-main { padding: 22px; }
+  .wallet-view .wallet-balance-box { gap: 18px; padding: 24px; grid-template-columns: minmax(0,1fr); }
+  .wallet-view .wallet-fund-action { align-items: flex-start; }
+}
+@media (max-width: 700px) {
+  .account-dashboard { margin-top: 20px; padding-inline: 16px; }
+  .account-dashboard > .account-workspace { grid-template-columns: minmax(0,1fr); gap: 20px; }
+  .account-sidebar { padding: 16px 12px 12px; }
+  .account-sidebar > .account-eyebrow { display: none; }
+  .account-sidebar .account-identity { grid-template-columns: 40px minmax(0,1fr) auto; gap: 10px; padding: 0 4px 16px; align-items: center; }
+  .account-sidebar .account-avatar { grid-row: auto; }
+  .account-sidebar .account-role { display: block; grid-column: 3; max-width: 75px; text-align: center; }
+  .account-dashboard .account-sidebar .account-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 12px 0; }
+  .account-dashboard .account-sidebar .account-tab { flex-direction: row; gap: 8px; min-height: 46px; font-size: 11px; padding: 10px; }
+  .account-sidebar .account-profile-actions { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; }
+  .account-sidebar .account-admin-link, .account-sidebar .account-signout { width: auto; gap: 8px; padding-inline: 10px; }
+  .account-main { min-height: 360px; padding: 20px 16px; }
+  .account-dashboard .account-main .account-page-heading { margin-bottom: 22px; padding-bottom: 20px; }
+  .account-dashboard .account-page-heading h1 { font-size: 25px; }
+  .account-empty-state { min-height: 245px; padding-inline: 0; }
+}
+@media (max-width: 360px) {
+  .account-sidebar .account-identity { grid-template-columns: 36px minmax(0,1fr); }
+  .account-sidebar .account-role { grid-column: 2; margin-top: -4px; }
+  .account-sidebar .account-avatar { grid-row: span 2; width: 36px; }
+}
