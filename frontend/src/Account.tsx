@@ -109,6 +109,11 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [register, setRegister] = useState(false)
+  const [referralCode, setReferralCode] = useState(() => {
+    const incoming = new URLSearchParams(location.search).get('ref')
+    if (incoming) return incoming.trim().toUpperCase().slice(0, 32)
+    try { return (localStorage.getItem('affiliate_ref') || '').slice(0, 32) } catch { return '' }
+  })
   const [message, setMessage] = useState('')
   const [activeTab, setActiveTab] = useState<'wallet' | 'licenses' | 'orders' | 'affiliate'>('wallet')
   const [listLoading, setListLoading] = useState(false)
@@ -216,8 +221,9 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     setMessage('')
     try {
       const data = Object.fromEntries(new FormData(event.currentTarget))
-      const refCode = localStorage.getItem('affiliate_ref') || undefined
-      accept(await auth(register ? 'register' : 'login', { ...data, challenge: challenge.current, referral_code: register ? refCode : undefined }))
+      const value = await auth(register ? 'register' : 'login', { ...data, challenge: challenge.current, referral_code: register ? referralCode.trim().toUpperCase() || undefined : undefined })
+      if (register) { try { localStorage.removeItem('affiliate_ref') } catch {} }
+      accept(value)
     } catch (error) {
       setMessage((error as Error).message)
       if (widget.current) { challenge.current = ''; window.turnstile?.reset(widget.current) }
@@ -764,6 +770,11 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               </label>
 
               <div ref={challengeBox} style={{ margin: '8px 0' }} />
+              {register && <label className="registration-referral">
+                Mã giới thiệu (không bắt buộc)
+                <input name="referral_code" value={referralCode} onChange={event => setReferralCode(event.target.value.toUpperCase())} maxLength={32} autoComplete="off" placeholder="Nhập mã của người giới thiệu" aria-describedby="referral-hint" />
+                <small id="referral-hint">Được điền sẵn khi bạn mở link giới thiệu. Bạn có thể sửa hoặc xóa mã trước khi tạo tài khoản.</small>
+              </label>}
 
               <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '10px 0', fontSize: 14 }} disabled={busy}>
                 {busy ? 'Đang xác thực…' : register ? 'Tạo tài khoản' : 'Đăng nhập'}

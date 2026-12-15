@@ -13,6 +13,7 @@ import NotificationsPage from './Notifications'
 import ProductReviews from './ProductReviews'
 import { categories, operatingSystems } from './ProductDiscovery'
 import SiteHeader from './SiteHeader'
+import ProductShare from './ProductShare'
 import './style.css'
 import './novix.css'
 import './novix-motion.css'
@@ -280,6 +281,7 @@ function ProductDetailView({ slug }: { slug: string }) {
               <span className="os-pill">Windows 10/11</span>
               <span className="os-pill">Linux x64</span>
             </div>
+            <ProductShare slug={p.slug} />
           </div>
 
           <div className="detail-section-card">

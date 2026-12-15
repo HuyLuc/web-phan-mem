@@ -1,0 +1,8 @@
+.product-share { display: grid; gap: 10px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--color-ash); }
+.product-share > .btn-secondary { justify-self: start; min-height: 44px; font-size: 12px; }
+.product-share p { margin: 0; font-size: 12px; line-height: 1.8; color: var(--color-fog); }
+.product-share a { color: var(--color-blue-text); }
+.product-share-link { display: grid; gap: 7px; font-size: 11px; color: var(--color-steel); min-width: 0; }
+.product-share-link input { width: 100%; min-width: 0; padding: 12px; min-height: 44px; border: 1px solid var(--color-ash); border-radius: 8px; background: var(--color-subtle-bg); color: var(--color-midnight-ink); font: 12px var(--font-sans); }
+.product-share .product-share-error { color: var(--color-error-text); }
+.account-card .registration-referral small { display: block; margin-top: 7px; font-size: 11px; line-height: 1.8; font-weight: 400; color: var(--color-fog); }

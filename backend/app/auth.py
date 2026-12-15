@@ -149,8 +149,11 @@ async def create_user(session, **values):
     ref_code = values.pop("referred_by_code", None)
     referred_by_id = None
     if ref_code:
-        referrer = await session.scalar(select(User).where(User.referral_code == ref_code.strip().upper()))
-        if referrer:
+        normalized = ref_code.strip().upper()
+        if normalized:
+            referrer = await session.scalar(select(User).where(User.referral_code == normalized, User.is_active.is_(True)))
+            if not referrer or referrer.email.lower() == values.get('email', '').lower():
+                raise HTTPException(400, "Mã giới thiệu không hợp lệ hoặc không còn hoạt động. Bạn có thể sửa hoặc bỏ trống mã để tiếp tục.")
             referred_by_id = referrer.id
 
     my_ref_code = secrets.token_hex(4).upper()
