@@ -1,0 +1,123 @@
+# Use with the host's existing reverse proxy; publishes only a loopback API port.
+# docker compose --env-file /opt/novix/production.env -p novix -f deploy/docker-compose.shared.yml ...
+services:
+  minio:
+    image: novix-minio:2025-10-15-novix1
+    build:
+      context: ./minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?MINIO_ROOT_USER is required}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
+      MINIO_REGION_NAME: us-east-1
+      MINIO_API_CORS_ALLOW_ORIGIN: https://thieuhuyluc.cv
+      MINIO_BROWSER: "off"
+      GOMEMLIMIT: 192MiB
+      GOMAXPROCS: "1"
+      NOVIX_STORAGE_ACCESS_KEY: ${R2_ACCESS_KEY_ID:?Storage access key is required}
+      NOVIX_STORAGE_SECRET_KEY: ${R2_SECRET_ACCESS_KEY:?Storage secret is required}
+      NOVIX_BACKUP_ACCESS_KEY: ${NOVIX_BACKUP_ACCESS_KEY:?Backup access key is required}
+      NOVIX_BACKUP_SECRET_KEY: ${NOVIX_BACKUP_SECRET_KEY:?Backup secret is required}
+    ports:
+      - "127.0.0.1:9012:9000"
+    volumes:
+      - minio_data:/data
+    mem_limit: 320m
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: novix
+      POSTGRES_USER: novix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U novix -d novix"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../deploy/backend.Dockerfile
+    image: novix-backend:${NOVIX_RELEASE:?NOVIX_RELEASE is required}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      ED25519_PRIVATE_KEY_HEX: ${ED25519_PRIVATE_KEY_HEX:?ED25519_PRIVATE_KEY_HEX is required}
+      BANK_WEBHOOK_SECRET: ${BANK_WEBHOOK_SECRET:?BANK_WEBHOOK_SECRET is required}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-bank}
+      PAYOS_CLIENT_ID: ${PAYOS_CLIENT_ID:-}
+      PAYOS_API_KEY: ${PAYOS_API_KEY:-}
+      PAYOS_CHECKSUM_KEY: ${PAYOS_CHECKSUM_KEY:-}
+      FRONTEND_URL: https://thieuhuyluc.cv
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?Set the real Turnstile secret before starting production}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-disabled}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      EMAIL_FROM_NAME: NOVIX
+      EMAIL_LOGO_URL: ${EMAIL_LOGO_URL:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      R2_ENDPOINT_URL: ${R2_ENDPOINT_URL:-}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-}
+      R2_REGION: ${R2_REGION:-auto}
+    ports:
+      - "127.0.0.1:8011:8000"
+    volumes:
+      - backend_logs:/app/logs
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  minio_data:
+  postgres_data:
+  backend_logs:

@@ -270,6 +270,20 @@ class DepositOrder(Base):
     created_at: Mapped[CreatedAt]
 
 
+class PayOSPayment(Base):
+    __tablename__ = "payos_payments"
+    deposit_id: Mapped[UUID] = mapped_column(sa.ForeignKey("deposit_orders.id"), primary_key=True)
+    order_code: Mapped[int] = mapped_column(sa.BigInteger, unique=True)
+    payment_link_id: Mapped[str | None] = mapped_column(sa.String(64), unique=True)
+    checkout_url: Mapped[str | None] = mapped_column(sa.Text)
+    qr_code: Mapped[str | None] = mapped_column(sa.Text)
+    bank_bin: Mapped[str | None] = mapped_column(sa.String(20))
+    account_number: Mapped[str | None] = mapped_column(sa.String(64))
+    account_name: Mapped[str | None] = mapped_column(sa.String(200))
+    description: Mapped[str | None] = mapped_column(sa.String(200))
+    created_at: Mapped[CreatedAt]
+
+
 class WalletTransaction(Base):
     __tablename__ = "wallet_transactions"
     __table_args__ = (

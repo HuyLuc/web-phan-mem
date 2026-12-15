@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +17,7 @@ from .config import get_settings
 from .db import get_session
 from .email_service import email_service
 from .enums import DepositStatus, MatchStatus, TransactionType
-from .models import DepositOrder, User, Wallet, WalletTransaction, WebhookLog
+from .models import DepositOrder, PayOSPayment, User, Wallet, WalletTransaction, WebhookLog
 from .payment_lock import lock_bank_reference
 from .settings_service import settings_service
 from .telegram_service import telegram_service
@@ -44,6 +44,9 @@ class DepositOrderView(BaseModel):
     paid_at: datetime | None
     qr_url: str
     bank_info: dict[str, str]
+    payment_provider: str = 'bank'
+    payment_url: str | None = None
+    payment_description: str | None = None
 
 
 class WalletTransactionView(BaseModel):
@@ -136,7 +139,26 @@ async def create_deposit(
         expires_at=expires_at,
     )
     session.add(order)
-    await session.commit()
+    payment_display = {}
+    if get_settings().payment_provider == 'payos':
+        from . import payos_gateway
+        await session.flush()
+        payment = PayOSPayment(deposit_id=order.id, order_code=secrets.randbelow(2**53 - 1) + 1)
+        session.add(payment)
+        # Persist identity before contacting payOS. A timeout cannot lose the mapping.
+        await session.commit()
+        link = await payos_gateway.create_link(order, payment)
+        payment.payment_link_id = link.payment_link_id
+        payment.checkout_url = link.checkout_url
+        payment.qr_code = link.qr_code
+        payment.bank_bin = link.bin
+        payment.account_number = link.account_number
+        payment.account_name = link.account_name
+        payment.description = link.description
+        await session.commit()
+        payment_display = payos_gateway.display(payment)
+    else:
+        await session.commit()
 
     bank_id = settings.get("vietqr_bank_id") or ""
     account_no = settings.get("vietqr_account_no") or ""
@@ -152,12 +174,11 @@ async def create_deposit(
         status=order.status,
         expires_at=order.expires_at,
         paid_at=order.paid_at,
-        qr_url=qr_url,
-        bank_info={
+        **({'qr_url': qr_url, 'bank_info': {
             "bank_id": bank_id,
             "account_no": account_no,
             "account_name": account_name,
-        },
+        }} | payment_display),
     )
 
 
@@ -178,6 +199,11 @@ async def get_deposit(
     account_no = settings.get("vietqr_account_no") or ""
     account_name = settings.get("vietqr_account_name") or ""
     qr_url = build_vietqr_url(bank_id, account_no, account_name, order.expected_amount_vnd, order.deposit_code)
+    payment = await session.get(PayOSPayment, order.id)
+    payment_display = {}
+    if payment:
+        from .payos_gateway import display
+        payment_display = display(payment)
 
     return DepositOrderView(
         id=order.id,
@@ -188,12 +214,11 @@ async def get_deposit(
         status=order.status,
         expires_at=order.expires_at,
         paid_at=order.paid_at,
-        qr_url=qr_url,
-        bank_info={
+        **({'qr_url': qr_url, 'bank_info': {
             "bank_id": bank_id,
             "account_no": account_no,
             "account_name": account_name,
-        },
+        }} | payment_display),
     )
 
 
@@ -221,6 +246,8 @@ async def receive_bank_webhook(
     session: DbSession,
     _: Annotated[None, Depends(verify_webhook_token)] = None,
 ):
+    if get_settings().payment_provider == 'payos':
+        raise HTTPException(503, 'Kênh thanh toán hiện tại dùng webhook payOS riêng.')
     try:
         data: dict[str, Any] = await request.json()
     except Exception:
@@ -258,9 +285,13 @@ async def receive_bank_webhook(
 
     if len(external_tx_ref) > 150:
         raise HTTPException(422, "Mã giao dịch ngân hàng quá dài.")
+    return await apply_bank_transfer(session, data, external_tx_ref)
+
+
+async def apply_bank_transfer(session, data, external_tx_ref, background_tasks=None):
     await lock_bank_reference(session, external_tx_ref)
     try:
-        return await process_bank_transfer(session, data, external_tx_ref)
+        return await process_bank_transfer(session, data, external_tx_ref, background_tasks)
     except IntegrityError:
         # A manual assignment or another writer may win the UNIQUE race.
         # Roll back the complete losing credit, including wallet/bonus/deposit mutations.
@@ -272,6 +303,43 @@ async def receive_bank_webhook(
         return await record_duplicate(session, data, external_tx_ref)
 
 
+@webhook_router.post('/payos')
+async def receive_payos_webhook(request: Request, session: DbSession, background_tasks: BackgroundTasks):
+    from . import payos_gateway
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw.extend(chunk)
+        if len(raw) > 65536:
+            raise HTTPException(413, 'Webhook quá lớn.')
+    event = await payos_gateway.verify_webhook(bytes(raw))
+    if event.code != '00':
+        return {'success': True, 'status': 'ignored'}
+    payment = await session.scalar(select(PayOSPayment).where(PayOSPayment.order_code == event.order_code))
+    if payment is None:
+        # payOS sends a signed demonstration event when confirming this endpoint.
+        # Unknown identifiers are acknowledged but can never create a wallet credit.
+        return {'success': True, 'status': 'unknown_order'}
+    order = await session.get(DepositOrder, payment.deposit_id)
+    if (event.currency != 'VND' or event.amount <= 0 or not event.reference
+            or len(event.reference) > 140
+            or event.payment_link_id != payment.payment_link_id
+            or payment.account_number not in {event.account_number, event.virtual_account_number}):
+        raise HTTPException(400, 'Giao dịch payOS không khớp lệnh nạp.')
+    confirmed = await payos_gateway.retrieve_link(payment.order_code)
+    if (confirmed.id != payment.payment_link_id or confirmed.order_code != payment.order_code
+            or confirmed.amount != order.expected_amount_vnd):
+        raise HTTPException(400, 'Thông tin đối soát payOS không khớp.')
+    transactions = [item for item in confirmed.transactions if item.reference == event.reference]
+    if (len(transactions) != 1 or transactions[0].amount != event.amount
+            or payment.account_number not in {transactions[0].account_number, transactions[0].virtual_account_number}):
+        raise HTTPException(503, 'Chưa xác minh được giao dịch thực nhận tại payOS.')
+    result = await apply_bank_transfer(session, {
+        'amount': event.amount, 'description': order.deposit_code, 'transferType': 'in',
+        'payos': event.model_dump(mode='json'),
+    }, 'payos:' + event.reference, background_tasks)
+    return {'success': True, **result}
+
+
 async def record_duplicate(session, data, external_tx_ref):
     session.add(WebhookLog(provider="bank", external_tx_ref=external_tx_ref,
         raw_payload=data, match_status=MatchStatus.DUPLICATE.value,
@@ -280,7 +348,7 @@ async def record_duplicate(session, data, external_tx_ref):
     return {"status": "duplicate", "message": "Giao dịch đã được ghi nhận trước đó."}
 
 
-async def process_bank_transfer(session, data, external_tx_ref):
+async def process_bank_transfer(session, data, external_tx_ref, background_tasks=None):
     # Kiểm tra Idempotency (Trùng lặp giao dịch)
     duplicate_tx = await session.scalar(
         select(WalletTransaction.id).where(WalletTransaction.external_tx_ref == external_tx_ref)
@@ -482,12 +550,12 @@ async def process_bank_transfer(session, data, external_tx_ref):
     try:
         target_user = await session.get(User, order.user_id)
         if target_user:
-            await email_service.send_deposit_receipt(
-                to_email=target_user.email,
-                amount_vnd=actual_amount,
-                balance_after_vnd=balance_after,
-                code=order.deposit_code,
-            )
+            receipt = dict(to_email=target_user.email, amount_vnd=actual_amount,
+                           balance_after_vnd=balance_after, code=order.deposit_code)
+            if background_tasks is not None:
+                background_tasks.add_task(email_service.send_deposit_receipt, **receipt)
+            else:
+                await email_service.send_deposit_receipt(**receipt)
     except Exception:
         pass
 

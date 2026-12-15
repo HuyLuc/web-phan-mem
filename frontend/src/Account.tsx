@@ -370,32 +370,36 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   }
 
   return (
-    <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 880 : 680 }}>
+    <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 1040 : 680 }}>
       <a className="back-link" href="/">← Về trang chủ</a>
       <div className="account-card">
-        <h1>{session ? `Chào ${session.user.full_name || 'bạn'},` : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
-        <p className="auth-desc">
-          {session ? 'Ví, bản quyền và giao dịch của bạn — quản lý tại một nơi.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
-        </p>
+        <header className={session ? 'account-page-heading' : undefined}>
+          {session && <span className="account-eyebrow">KHÔNG GIAN CỦA BẠN</span>}
+          <h1>{session ? 'Tài khoản của tôi' : register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
+          <p className="auth-desc">
+            {session ? 'Quản lý số dư, phần mềm và các giao dịch của bạn.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
+          </p>
+        </header>
 
         {message && <div style={{ color: 'var(--color-error-text)', fontSize: 13, background: 'var(--color-error-bg)', padding: 12, borderRadius: 6, marginBottom: 16 }}>{message}</div>}
 
         {session ? (
           <>
             <div className="profile-bar">
-              <div>
-                <p>{session.user.email} · {session.user.role === 'admin' ? 'Quản trị viên hệ thống' : 'Khách hàng'}</p>
-                {session.user.role === 'admin' && (
-                  <p style={{ marginTop: 8 }}>
-                    <a className="btn-secondary" style={{ fontSize: 12, padding: '4px 10px' }} href="/quan-tri">
-                      Trang quản trị →
-                    </a>
-                  </p>
-                )}
+              <div className="account-identity">
+                <span className="account-avatar" aria-hidden="true">{(session.user.full_name || 'NOVIX').trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
+                <div className="account-identity-copy">
+                  <strong>{session.user.full_name || 'Khách hàng NOVIX'}</strong>
+                  <p>{session.user.email}</p>
+                </div>
+                <span className="account-role">{session.user.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</span>
               </div>
+              <div className="account-profile-actions">
+                {session.user.role === 'admin' && (
+                  <a className="account-admin-link" href="/quan-tri">Trang quản trị <Icon name="arrow" /></a>
+                )}
               <button
-                className="btn-secondary"
-                style={{ color: 'var(--color-error-text)' }}
+                className="account-signout"
                 onClick={() => {
                   auth('logout').finally(() => {
                     setSession(null)
@@ -405,6 +409,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               >
                 Đăng xuất
               </button>
+              </div>
             </div>
 
             {/* NOVIX Tab Switcher */}

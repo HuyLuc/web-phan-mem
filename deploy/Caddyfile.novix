@@ -1,0 +1,38 @@
+# Add as a separate site alongside huyluc.duckdns.org in /etc/caddy/Caddyfile.
+# Validate the complete configuration before reloading Caddy.
+thieuhuyluc.cv {
+    encode gzip zstd
+    root * /opt/novix/current/frontend/dist
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https:; frame-src https://challenges.cloudflare.com https://accounts.google.com;"
+        -Server
+    }
+    request_body {
+        max_size 100MB
+    }
+    # Preserve bucket/object paths and Host exactly for S3 SigV4 verification.
+    # Only the release bucket is public-facing; MinIO admin/console stay private.
+    @novix_storage path /novix-releases /novix-releases/*
+    handle @novix_storage {
+        reverse_proxy 127.0.0.1:9012
+    }
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8011
+    }
+    handle {
+        try_files {path} /index.html
+        file_server
+    }
+    log {
+        output file /var/log/caddy/novix-access.log {
+            roll_size 10mb
+            roll_keep 5
+        }
+        format json
+    }
+}

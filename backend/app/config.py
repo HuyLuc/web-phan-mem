@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import AnyHttpUrl, Field, model_validator
+from pydantic import AnyHttpUrl, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     turnstile_secret_key: str | None = Field(default=None, repr=False)
     google_client_id: str | None = None
     bank_webhook_secret: str | None = Field(default=None, repr=False)
+    payment_provider: Literal["bank", "payos"] = "bank"
+    payos_client_id: str | None = Field(default=None, repr=False)
+    payos_api_key: str | None = Field(default=None, repr=False)
+    payos_checksum_key: str | None = Field(default=None, repr=False)
     ed25519_private_key_hex: str | None = Field(default=None, repr=False)
     telegram_bot_token: str | None = Field(default=None, repr=False)
     telegram_chat_id: str | None = None
@@ -43,6 +47,11 @@ class Settings(BaseSettings):
     r2_secret_access_key: str | None = Field(default=None, repr=False)
     r2_bucket_name: str | None = None
     r2_region: str = Field(default="auto", min_length=1)
+
+    @field_validator("r2_endpoint_url", mode="before")
+    @classmethod
+    def empty_storage_endpoint(cls, value):
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def check_auth_secrets(self):

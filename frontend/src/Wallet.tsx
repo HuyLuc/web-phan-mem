@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from './Novix'
 
 export type Transaction = {
   id: string
@@ -24,6 +25,9 @@ export type DepositOrder = {
   expires_at: string
   paid_at: string | null
   qr_url: string
+  payment_provider?: string
+  payment_url?: string | null
+  payment_description?: string | null
   bank_info: {
     bank_id: string
     account_no: string
@@ -32,6 +36,13 @@ export type DepositOrder = {
 }
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+const transactionNotes: Record<string, string> = {
+  MATCHED: 'Đã xác nhận chuyển khoản',
+  MISMATCH_AMOUNT: 'Đã cộng đúng số tiền nhận',
+  REUSED_QR: 'Chuyển khoản bổ sung',
+  DEPOSIT_PROMO: 'Ưu đãi nạp tiền',
+  REFUND_TO_WALLET: 'Hoàn tiền về ví',
+}
 
 export default function WalletView({ token, renew }: { token: string; renew: () => Promise<string> }) {
   const modal = useRef<HTMLDivElement>(null)
@@ -81,6 +92,8 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
   useEffect(() => {
     if (!showDeposit) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const previous = document.activeElement as HTMLElement | null
     const focusable = () => Array.from(modal.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href]') || [])
     focusable()[0]?.focus()
@@ -92,7 +105,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
     }
     document.addEventListener('keydown', keydown)
-    return () => { document.removeEventListener('keydown', keydown); previous?.focus() }
+    return () => { document.removeEventListener('keydown', keydown); document.body.style.overflow = previousOverflow; previous?.focus() }
   }, [showDeposit])
 
   async function api(path: string, method = 'GET', data?: object) {
@@ -126,6 +139,12 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
 
   useEffect(() => {
     loadWallet()
+    const depositId = new URLSearchParams(location.search).get('payment_deposit')
+    if (depositId && /^[0-9a-f-]{36}$/i.test(depositId)) {
+      api('/deposits/' + depositId).then(order => {
+        setActiveDeposit(order); setShowDeposit(true)
+      }).catch(e => setError((e as Error).message))
+    }
   }, [])
 
   useEffect(() => {
@@ -180,41 +199,37 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
   }
 
   return (
-    <div>
-      {/* NOVIX Dashboard Wallet Card */}
+    <div className="wallet-view">
       <div className="dub-wallet-card">
-        <div className="wallet-badge-row">
-          <span className="wallet-badge">
-            <span style={{ color: 'var(--color-electric-blue)' }}>✦</span>
-            <span>VÍ SỐ DƯ TÀI KHOẢN</span>
-          </span>
-          <span style={{ fontSize: 12, color: 'var(--color-fog)', fontWeight: 500 }}>
-            Tự động khớp lệnh 24/7
-          </span>
-        </div>
-
         <div className="wallet-balance-box">
-          <div>
+          <div className="wallet-balance-copy">
+            <div className="wallet-hero-label"><Icon name="wallet" /> VÍ NOVIX</div>
             <div className="balance-title">Số dư khả dụng</div>
-            <div className="balance-amount">
+            <div className={`balance-amount${wallet && money.format(wallet.balance_vnd).length > 13 ? ' balance-amount-long' : ''}`} aria-live="polite">
               {wallet ? money.format(wallet.balance_vnd) : loading ? 'Đang tải…' : 'Chưa xác định'}
             </div>
+            <p>Dùng để mua phần mềm và gia hạn bản quyền.</p>
           </div>
+          <div className="wallet-fund-action">
           <button
-            className="btn-primary"
+            className="wallet-deposit-button"
             onClick={() => {
               setShowDeposit(true)
               setActiveDeposit(null)
+              setError('')
             }}
           >
-            + Nạp tiền VietQR
+            <span aria-hidden="true">+</span> Nạp tiền vào ví <Icon name="arrow" />
           </button>
+          <span><Icon name="shield" /> Chuyển khoản VietQR</span>
+          </div>
         </div>
 
-        <div>
-          <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 12px 0' }}>
-            Lịch sử biến động số dư
-          </h3>
+        <section className="wallet-history" aria-labelledby="wallet-history-title">
+          <div className="wallet-section-heading">
+            <div><h2 id="wallet-history-title">Lịch sử giao dịch</h2><p>Theo dõi các khoản nạp và thanh toán của bạn.</p></div>
+            {wallet && <span className="wallet-history-count">{wallet.transactions.length} giao dịch gần đây</span>}
+          </div>
           {loading ? <p role="status">Đang tải giao dịch…</p> : !wallet ? <button className="btn-secondary" onClick={loadWallet}>Thử tải lại ví</button> : wallet.transactions.length > 0 ? (
             <div className="tx-table-wrap">
               <table className="tx-table">
@@ -230,42 +245,44 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                 <tbody>
                   {wallet.transactions.map((tx) => (
                     <tr key={tx.id}>
-                      <td style={{ color: 'var(--color-fog)' }}>{new Date(tx.created_at).toLocaleString('vi-VN')}</td>
+                      <td style={{ color: 'var(--color-fog)' }}>{new Date(tx.created_at).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                       <td>
                         <span className={`tx-type-badge ${tx.tx_type === 'DEPOSIT' || tx.tx_type === 'BONUS' || tx.tx_type === 'AFFILIATE_COMMISSION' ? 'deposit' : 'purchase'}`}>
-                          {tx.tx_type === 'DEPOSIT' ? 'Nạp tiền' : tx.tx_type === 'BONUS' ? '🎁 Thưởng nạp' : tx.tx_type === 'AFFILIATE_COMMISSION' ? '🤝 Hoa hồng CTV' : tx.tx_type === 'REFUND_TO_WALLET' ? '↩ Hoàn tiền' : tx.tx_type === 'RENEWAL' ? 'Gia hạn' : tx.tx_type === 'UPGRADE' ? 'Nâng cấp' : 'Mua bản quyền'}
+                          {tx.tx_type === 'DEPOSIT' ? 'Nạp tiền' : tx.tx_type === 'BONUS' ? 'Thưởng nạp' : tx.tx_type === 'AFFILIATE_COMMISSION' ? 'Hoa hồng CTV' : tx.tx_type === 'REFUND_TO_WALLET' ? 'Hoàn tiền' : tx.tx_type === 'RENEWAL' ? 'Gia hạn' : tx.tx_type === 'UPGRADE' ? 'Nâng cấp' : 'Mua bản quyền'}
                         </span>
                       </td>
                       <td style={{ fontWeight: 600, color: tx.amount_vnd > 0 ? 'var(--color-mint-text)' : 'var(--color-midnight-ink)' }}>
                         {tx.amount_vnd > 0 ? '+' : ''}{money.format(tx.amount_vnd)}
                       </td>
                       <td style={{ color: 'var(--color-slate)' }}>{money.format(tx.balance_after_vnd)}</td>
-                      <td style={{ color: 'var(--color-fog)' }}>{tx.tag || 'Giao dịch hệ thống'}</td>
+                      <td style={{ color: 'var(--color-fog)' }}>{transactionNotes[tx.tag || ''] || 'Giao dịch đã ghi nhận'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           ) : (
-            <div style={{ padding: 24, textAlign: 'center', color: 'var(--color-fog)', background: 'var(--color-subtle-bg)', border: '1px solid var(--color-ash)', borderRadius: 8 }}>
-              Chưa có giao dịch nào được ghi nhận.
+            <div className="wallet-empty">
+              <span className="wallet-empty-icon"><Icon name="orders" /></span>
+              <h3>Chưa có giao dịch</h3>
+              <p>Các khoản nạp tiền, mua phần mềm và gia hạn<br className="wallet-desktop-break" /> sẽ xuất hiện tại đây.</p>
             </div>
           )}
-        </div>
+        </section>
+        <div className="wallet-help"><span><Icon name="shield" /> Số dư và lịch sử được cập nhật tự động.</span><a href="/ho-tro">Cần hỗ trợ? <Icon name="arrow" /></a></div>
       </div>
 
-      {error && <div style={{ marginTop: 16, color: 'var(--color-error-text)', fontSize: 13, background: 'var(--color-error-bg)', padding: 12, borderRadius: 6, border: '1px solid #fecaca' }}>{error}</div>}
+      {error && !showDeposit && <div className="wallet-error" role="alert">{error}</div>}
 
       {/* NOVIX VietQR Modal */}
       {showDeposit && (
         <div className="qr-modal-backdrop">
-          <div ref={modal} className="qr-modal-container" role="dialog" aria-modal="true" aria-label="Nạp tiền qua VietQR">
-            {error && <p role="alert">{error}</p>}
+          <div ref={modal} className={`qr-modal-container${activeDeposit?.status === 'PENDING' && remaining > 0 ? ' qr-modal-payment' : ''}`} role="dialog" aria-modal="true" aria-labelledby="wallet-deposit-title">
             <div className="qr-modal-head">
-              <h3 className="qr-modal-title">Nạp tiền vào ví qua VietQR</h3>
+              <div><span className="account-eyebrow">VÍ NOVIX</span><h2 id="wallet-deposit-title" className="qr-modal-title">{activeDeposit ? 'Thanh toán chuyển khoản' : 'Thêm tiền vào ví'}</h2></div>
               <button
-                className="btn-ghost"
-                style={{ padding: '2px 8px', fontSize: 16 }}
+                className="wallet-modal-close"
+                aria-label="Đóng cửa sổ nạp tiền"
                 onClick={() => {
                   setShowDeposit(false)
                   setActiveDeposit(null)
@@ -274,9 +291,16 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                 ✕
               </button>
             </div>
+            {error && <p className="wallet-error" role="alert">{error}</p>}
 
             {!activeDeposit ? (
-              <form onSubmit={handleCreateDeposit} style={{ display: 'grid', gap: 16 }}>
+              <form onSubmit={handleCreateDeposit} className="wallet-deposit-form">
+                <p className="wallet-modal-intro">Chọn số tiền muốn nạp. Bạn có thể quét QR bằng ứng dụng ngân hàng hoặc mở trang thanh toán payOS.</p>
+                <div className="wallet-amount-presets" aria-label="Chọn nhanh số tiền nạp">
+                  {[...new Set([minDeposit, 50000, 100000, 200000])].filter(value => value >= minDeposit).map(value => (
+                    <button type="button" key={value} aria-pressed={amount === value} onClick={() => setAmount(value)}>{money.format(value)}</button>
+                  ))}
+                </div>
                 {promoConfig?.enabled && (
                   <div style={{ background: 'var(--color-success-bg)', border: '1px solid #bbf7d0', borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--color-success-text)', display: 'flex', alignItems: 'center', gap: 8 }}>
                     <span style={{ fontSize: 16 }}>🎁</span>
@@ -285,66 +309,61 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                     </div>
                   </div>
                 )}
-                <p style={{ fontSize: 13, color: 'var(--color-steel)', margin: 0 }}>
-                  Chọn nhanh hạn mức nạp tiền tự động:
-                </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {[20000, 50000, 100000, 200000, 500000].filter(val => val >= minDeposit).map((val) => (
-                    <button
-                      type="button"
-                      key={val}
-                      className={`category-pill ${amount === val ? 'active' : ''}`}
-                      onClick={() => setAmount(val)}
-                    >
-                      {money.format(val)}
-                    </button>
-                  ))}
-                </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: 'var(--color-slate)', marginBottom: 6 }}>
-                    Hoặc nhập số tiền tùy ý (VNĐ):
+                  <label htmlFor="wallet-deposit-amount" className="wallet-amount-label">
+                    Số tiền muốn nạp
                   </label>
                   <input
                     type="number"
+                    id="wallet-deposit-amount"
+                    className="wallet-amount-input"
+                    inputMode="numeric"
                     min={minDeposit}
+                    max={1000000000}
                     step="1"
                     value={amount}
                     onChange={(e) => setAmount(Number(e.target.value))}
                     required
-                    style={{ width: '100%', padding: '8px 12px', border: '1px solid var(--color-ash)', borderRadius: 6, fontSize: 13 }}
                   />
+                  <p className="wallet-minimum">Đơn vị VNĐ · Tối thiểu {money.format(minDeposit)}</p>
                   {promoConfig?.enabled && amount >= (promoConfig.min_vnd || 0) && (
                     <div style={{ marginTop: 6, fontSize: 12, color: 'var(--color-mint-text)', fontWeight: 600 }}>
                       ✨ Thưởng thêm: +{money.format(Math.floor(amount * (promoConfig.percent || 0) / 100))} (Tổng vào ví: {money.format(amount + Math.floor(amount * (promoConfig.percent || 0) / 100))})
                     </div>
                   )}
                 </div>
-                <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '9px 0' }} disabled={busy}>
-                  {busy ? 'Đang tạo mã VietQR…' : 'Khởi tạo mã VietQR →'}
+                <button className="btn-primary wallet-submit" disabled={busy}>
+                  {busy ? 'Đang tạo mã QR…' : 'Tạo mã thanh toán'} <Icon name="arrow" />
                 </button>
+                <p className="wallet-form-note"><Icon name="shield" /> Chỉ cộng ví sau khi nhận được xác nhận thanh toán.</p>
               </form>
             ) : (
               <div style={{ textAlign: 'center' }}>
                 {activeDeposit.status === 'PENDING' && remaining > 0 ? (
-                  <>
-                    <p style={{ fontSize: 13, color: 'var(--color-steel)', margin: '0 0 12px' }}>
-                      Quét mã QR dưới đây bằng bất kỳ ứng dụng ngân hàng nào
+                  <div className="wallet-payment-layout">
+                  <div className="wallet-qr-panel">
+                    <p className="wallet-qr-instruction">
+                      Mở ứng dụng ngân hàng để quét mã
                     </p>
                     {activeDeposit.qr_url && (
                       <div className="qr-code-wrapper">
                         <img
                           src={activeDeposit.qr_url}
-                          alt="Dynamic VietQR Code"
+                          alt={'Mã QR chuyển khoản cho lệnh ' + activeDeposit.deposit_code}
                           className="qr-image"
                         />
                       </div>
                     )}
-                    <p role="status">Mã QR còn {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</p>
-                    <button className="btn-secondary" onClick={saveQr}>Lưu ảnh mã QR</button>
+                    <p className="wallet-qr-timer" role="timer" aria-live="off">Mã hết hạn sau <strong>{Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</strong></p>
+                    <button className="wallet-save-qr" onClick={saveQr}><Icon name="download" /> Lưu ảnh mã QR</button>
+                  </div>
+                  <div className="wallet-transfer-panel">
+                    <h3>Thông tin chuyển khoản</h3>
+                    <p className="wallet-transfer-hint">Kiểm tra thông tin trước khi xác nhận.</p>
                     <div className="vietqr-details-list">
                       <div className="vietqr-detail-row">
                         <span className="vietqr-detail-label">Ngân hàng:</span>
-                        <strong className="vietqr-detail-val">{activeDeposit.bank_info.bank_id || 'MBBank'}</strong>
+                        <strong className="vietqr-detail-val">{['970422', 'MBBank', 'MB'].includes(activeDeposit.bank_info.bank_id) ? 'MB Bank' : activeDeposit.bank_info.bank_id || 'Chưa có thông tin'}</strong>
                       </div>
                       <div className="vietqr-detail-row">
                         <span className="vietqr-detail-label">Số tài khoản:</span>
@@ -353,6 +372,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                           <button
                             type="button"
                             className="copy-pill-btn"
+                            aria-label="Sao chép số tài khoản"
                             onClick={() => copy(activeDeposit.bank_info.account_no, 'stk')}
                           >
                             {copiedKey === 'stk' ? '✓ Đã chép' : 'Sao chép'}
@@ -370,6 +390,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                           <button
                             type="button"
                             className="copy-pill-btn"
+                            aria-label="Sao chép nội dung chuyển khoản"
                             onClick={() => copy(String(activeDeposit.expected_amount_vnd), 'tien')}
                           >
                             {copiedKey === 'tien' ? '✓ Đã chép' : 'Sao chép'}
@@ -379,26 +400,29 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                       <div className="vietqr-detail-row">
                         <span className="vietqr-detail-label">Nội dung chuyển:</span>
                         <div className="vietqr-detail-val">
-                          <strong style={{ color: 'var(--color-midnight-ink)', fontFamily: 'var(--font-mono)' }}>{activeDeposit.deposit_code}</strong>
+                          <strong style={{ color: 'var(--color-midnight-ink)', fontFamily: 'var(--font-mono)' }}>{activeDeposit.payment_description || activeDeposit.deposit_code}</strong>
                           <button
                             type="button"
                             className="copy-pill-btn"
-                            onClick={() => copy(activeDeposit.deposit_code, 'nd')}
+                            onClick={() => copy(activeDeposit.payment_description || activeDeposit.deposit_code, 'nd')}
                           >
                             {copiedKey === 'nd' ? '✓ Đã chép' : 'Sao chép'}
                           </button>
                         </div>
                       </div>
                     </div>
-
+                    {activeDeposit.payment_url && (
+                      <a className="btn-primary wallet-payos-link" href={activeDeposit.payment_url} target="_blank" rel="noopener noreferrer">Thanh toán trên payOS <Icon name="arrow" /></a>
+                    )}
                     <div className="qr-status-pill">
                       <span className="pulse-dot"></span>
-                      <span>Đang chờ chuyển khoản, tự động kiểm tra trạng thái</span>
+                      <span>Đang chờ xác nhận thanh toán</span>
                     </div>
-                  </>
+                  </div>
+                  </div>
                 ) : ['PAID', 'PAID_MISMATCH'].includes(activeDeposit.status) ? (
-                  <div style={{ padding: '24px 0' }}>
-                    <div style={{ fontSize: 32, marginBottom: 8 }}>✅</div>
+                  <div className="wallet-payment-result">
+                    <span className="wallet-result-icon"><Icon name="shield" /></span>
                     <h4 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-mint-text)', margin: '0 0 8px 0' }}>
                       {activeDeposit.status === 'PAID_MISMATCH' ? 'Đã nhận số tiền khác với lệnh nạp' : 'Nạp tiền thành công!'}
                     </h4>
@@ -416,7 +440,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
                     </button>
                   </div>
                 ) : <div role="status"><p>{activeDeposit.status === 'EXPIRED' || remaining === 0 ? 'Mã QR đã hết hạn. Chưa có xác nhận tiền vào ví.' : 'Lệnh nạp chưa được thanh toán: ' + activeDeposit.status}</p><button className="btn-secondary" onClick={() => setActiveDeposit(null)}>Tạo lệnh nạp mới</button></div>}
-                <p>Đã chuyển nhưng sau 2 phút chưa thấy tiền? <a href="/tai-lieu">Liên hệ hỗ trợ</a> kèm mã {activeDeposit.deposit_code} và biên lai.</p>
+                {!['PAID', 'PAID_MISMATCH'].includes(activeDeposit.status) && <p className="wallet-transfer-support">Chưa nhận được tiền sau 2 phút? <a href="/ho-tro">Liên hệ hỗ trợ</a> với mã <strong>{activeDeposit.deposit_code}</strong>.</p>}
               </div>
             )}
           </div>
