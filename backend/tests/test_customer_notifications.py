@@ -1,3 +1,4 @@
+from installer_fixture import add_installer
 import asyncio
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
@@ -6,6 +7,7 @@ from test_backend_regressions import store
 
 def test_notifications_follow_orders_refunds_and_ownership(store):
     client, headers, ids = store
+    add_installer(ids[5])
     order = client.post('/api/v1/orders/checkout',headers=headers,json={'plan_id':str(ids[1])})
     assert order.status_code == 201, order.text
     inbox = client.get('/api/v1/notifications',headers=headers).json()

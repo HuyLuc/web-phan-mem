@@ -1,3 +1,4 @@
+from installer_fixture import add_installer
 import os
 import secrets
 import subprocess
@@ -102,6 +103,7 @@ class Phase6DepositPromoAndAffiliateTest(unittest.TestCase):
         )
         self.assertEqual(p_res.status_code, 201)
         product_id = p_res.json()["id"]
+        add_installer(product_id)
 
         pl_res = self.client.post(
             f"/api/v1/admin/products/{product_id}/plans",

@@ -1,0 +1,32 @@
+.launch-info {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  gap: clamp(24px, 5vw, 72px);
+  align-items: center;
+  padding: clamp(22px, 4vw, 56px);
+  background: var(--color-paper-mist);
+  border-radius: 24px;
+  color: var(--color-midnight-ink);
+}
+.launch-info .catalog-title { margin: 10px 0; }
+.launch-info p, .launch-panel p { color: var(--color-steel); line-height: 1.75; }
+.launch-info p { margin: 0 0 22px; max-width: 48ch; }
+.launch-info ol, .launch-panel ul { margin: 0; padding: 0; list-style: none; }
+.launch-info ol { counter-reset: prompt; }
+.launch-info li { counter-increment: prompt; display: flex; align-items: baseline; gap: 18px; padding: 18px 0; line-height: 1.6; font-weight: 600; }
+.launch-info li + li, .launch-price { border-top: 1px solid var(--color-smoke); }
+.launch-info li::before { content: counter(prompt, decimal-leading-zero); color: var(--color-electric-blue); font-variant-numeric: tabular-nums; }
+.launch-panel, .installer-list { display: grid; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.launch-panel li { line-height: 1.9; }
+.launch-panel li strong { display: inline-block; width: 22px; color: var(--color-electric-blue); }
+.launch-panel h3 { margin: 12px 0 0; }
+.launch-price { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding-top: 12px; flex-wrap: wrap; }
+.launch-price small, .installer-list small { display: block; font-size: 12px; color: var(--color-steel); line-height: 1.6; }
+.installer-list { border-top: 1px solid var(--color-ash); padding-top: 18px; margin-top: 18px; font-size: 14px; }
+.installer-list .btn-secondary { display: grid; height: auto; padding: 12px; white-space: normal; text-align: center; }
+.detail-platforms { flex-wrap: wrap; }
+.detail-section-card img { max-width: 100%; height: auto; }
+@media (max-width: 760px) {
+  .launch-info { grid-template-columns: 1fr; gap: 12px; }
+  .launch-info li { font-size: 14px; padding: 14px 0; }
+}

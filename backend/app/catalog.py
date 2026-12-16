@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .db import get_session
+from .installers import InstallerView, latest_installers
 from .enums import ProductStatus
 from .models import Product, ProductPlan, Release, normalize_search
 from .admin_common import utc
@@ -55,6 +56,7 @@ class ReleaseView(BaseModel):
 class ProductDetail(ProductView):
     content_md: str
     releases: list[ReleaseView]
+    installers: list[InstallerView]
 
 
 async def with_plans(session: AsyncSession, products: list[Product]) -> list[ProductView]:
@@ -117,6 +119,7 @@ async def product_detail(slug: str, session: DbSession) -> ProductDetail:
     )
     return ProductDetail(
         **summary.model_dump(), content_md=product.content_md,
+        installers=await latest_installers(session, product.id),
         releases=[ReleaseView.model_validate(item) for item in releases],
     )
 

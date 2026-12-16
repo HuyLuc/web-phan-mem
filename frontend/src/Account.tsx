@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import AdminPanel from './AdminPanel'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import WalletView from './Wallet'
 import LibraryActions from './LibraryActions'
 import LicenseDevices from './LicenseDevices'
@@ -8,6 +7,8 @@ import { loadLicenseDevices, type DeviceItem } from './licenseDeviceApi'
 import './account.css'
 
 import { auth, refresh, type Session } from './session'
+const AdminPanel = lazy(() => import('./AdminPanel'))
+
 type GoogleIdentity = {
   initialize: (options: { client_id: string; callback: (result: {credential: string}) => void }) => void
   renderButton: (element: HTMLElement, options: object) => void
@@ -365,7 +366,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   }
 
   if (session && admin && session.user.role === 'admin') {
-    return <AdminPanel token={session.access_token} renew={async () => { const next = await refresh(); setSession(next); return next.access_token }} />
+    return <Suspense fallback={<p role="status">Đang tải trang quản trị…</p>}><AdminPanel token={session.access_token} renew={async () => { const next = await refresh(); setSession(next); return next.access_token }} /></Suspense>
   }
 
   return (

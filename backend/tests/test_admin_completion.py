@@ -1,3 +1,4 @@
+from installer_fixture import add_installer
 import asyncio
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
@@ -264,6 +265,7 @@ def test_reminder_exception_is_persisted_and_does_not_claim_success(store, monke
 
 def test_refunded_revenue_is_not_subtracted_twice(store):
     client, headers, ids = store
+    add_installer(ids[5])
     order = client.post("/api/v1/orders/checkout", headers=headers, json={"plan_id": str(ids[1])}).json()
     assert client.post(f"/api/v1/admin/orders/{order['id']}/refund", headers=headers, json={"refund_method": "WALLET", "refund_reason": "Revenue regression"}).status_code == 200
     result = client.get("/api/v1/admin/reports/revenue", headers=headers).json()

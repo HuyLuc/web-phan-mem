@@ -2,6 +2,7 @@
 
 No PostgreSQL target/container is touched: QA owns the real-PG verification.
 """
+from installer_fixture import add_installer
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import AsyncMock, MagicMock
@@ -57,6 +58,7 @@ def test_checkout_inserts_complete_ledger_under_immutable_trigger(store, kind, a
     body = {"plan_id": str(plan_id), "order_type": kind}
     if kind != "NEW":
         body["target_license_id"] = str(ids[3])
+    add_installer(ids[5])
     response = client.post("/api/v1/orders/checkout", headers=headers, json=body)
     assert response.status_code == 201, response.text
     result = response.json()

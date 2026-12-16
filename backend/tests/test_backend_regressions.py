@@ -1,4 +1,5 @@
 """Regression checks for checkout boundaries and license delivery."""
+from installer_fixture import add_installer
 import asyncio
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -67,6 +68,7 @@ def test_checkout_rejects_cross_product_license(store, kind):
 
 def test_refund_cannot_be_undone_by_renewal(store):
     client, headers, ids = store
+    add_installer(ids[5])
     order = client.post("/api/v1/orders/checkout", headers=headers, json={"plan_id": str(ids[1])}).json()
     refund = client.post(f"/api/v1/admin/orders/{order['id']}/refund", headers=headers, json={"refund_method": "WALLET", "refund_reason": "Regression refund"})
     assert refund.status_code == 200
@@ -80,6 +82,7 @@ def test_refund_cannot_be_undone_by_renewal(store):
 
 def test_purchase_ledger_references_order(store):
     client, headers, ids = store
+    add_installer(ids[5])
     result = client.post("/api/v1/orders/checkout", headers=headers, json={"plan_id": str(ids[1])})
     assert result.status_code == 201
     from app import db

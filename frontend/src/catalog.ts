@@ -20,7 +20,18 @@ export type Product = {
   plans: Plan[]
 }
 
+export type Installer = { platform: string; version: string; file_size_bytes: number }
+
+export function platformName(code: string) {
+  const [system, ...arch] = code.split('-')
+  const names: Record<string, string> = { windows: 'Windows', darwin: 'macOS', macos: 'macOS', linux: 'Linux' }
+  const cpu = arch.join('-')
+  const label = cpu === 'x86_64' ? 'x64' : cpu === 'aarch64' ? 'ARM64' : cpu
+  return [names[system] || system, label].filter(Boolean).join(' · ')
+}
+
 export type ProductDetail = Product & {
+  installers: Installer[]
   content_md: string
   releases: { version: string; published_at: string | null; changelog_md: string }[]
 }

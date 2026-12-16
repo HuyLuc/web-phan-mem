@@ -54,7 +54,10 @@ async function mount(t, products = [a, b], saveOverride) {
     let data
     if (method === 'GET' && url === '/api/v1/admin/products') data = structuredClone(products)
     else if (method === 'GET' && url === '/api/v1/admin/settings') data = {}
-    else if (method === 'GET' && /\/plans$/.test(url)) data = []
+    else if (method === 'GET' && /\/(plans|installers)$/.test(url)) data = []
+    else if (method === 'GET' && url.endsWith('/discovery')) data = { operating_systems: [] }
+    else if (method === 'POST' && url.endsWith('/plans')) data = { ...body, id: 'price-qa' }
+    else if (method === 'PUT' && url.endsWith('/plans/price-qa')) data = { ...body, id: 'price-qa' }
     else if (['POST', 'PUT'].includes(method) && url.startsWith('/api/v1/admin/products')) {
       assert.ok(['draft', 'published', 'archived'].includes(body.status), 'Payload status phải đúng ProductFields backend')
       const id = method === 'POST' ? '03d1d848-adce-45de-bf18-f1d79c996c97' : url.split('/').at(-1)
@@ -189,4 +192,30 @@ test('AdminPanel sửa cùng id lấy lại giá trị API sau lưu và khóa đ
   await act(async () => finish())
   assert.deepEqual(view.snapshot(), { slug:'server-slug', name:'Tên trả từ API', short_description:'Server short', content_md:'Server body', is_free:false,status:'published' })
   assert.match(view.container.querySelector('tbody').textContent, /Tên trả từ API/)
+})
+
+test('Tạo gói vĩnh viễn, đổi thời hạn và tắt gói trong phần chuẩn bị phát hành', async t => {
+  const view = await mount(t)
+  await view.edit(b.name)
+  const panel = view.container.querySelector('.launch-panel')
+  const click = async label => act(async () => [...panel.querySelectorAll('button')].find(button => button.textContent === label).click())
+  await click('Thêm gói giá')
+  const input = name => panel.querySelector('form').elements.namedItem(name)
+  input('name').value = 'Gói thử'
+  input('code').value = 'goi-thu'
+  input('price').value = '20000'
+  await click('Lưu gói')
+  const body = { name: 'Gói thử', code: 'goi-thu', price_vnd: 20000, duration_days: null, max_devices: 1, is_active: true }
+  assert.deepEqual(view.writes()[0], { url: '/api/v1/admin/products/' + b.id + '/plans', method: 'POST', body })
+  assert.match(panel.textContent, /Vĩnh viễn/)
+  await click('Sửa gói')
+  input('days').value = '30'
+  input('active').checked = false
+  await click('Lưu gói')
+  assert.deepEqual(view.writes()[1], { url: '/api/v1/admin/plans/price-qa', method: 'PUT', body: { ...body, duration_days: 30, is_active: false } })
+  assert.match(panel.textContent, /Đã tắt/)
+  await view.edit(a.name)
+  assert.deepEqual(view.snapshot(), fields(a))
+  assert.equal(panel.isConnected, false)
+  assert.doesNotMatch(view.container.querySelector('.launch-panel').textContent, /Gói thử|Thêm gói giá/)
 })

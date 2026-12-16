@@ -1,5 +1,6 @@
 """Kiểm thử tính năng Phase 6: Mã giảm giá (Coupons) và Nâng cấp gói bù trừ (Plan Upgrade)."""
 
+from installer_fixture import add_installer
 import os
 import subprocess
 import tempfile
@@ -117,6 +118,7 @@ class Phase6CouponsAndUpgradesTest(unittest.TestCase):
         )
         self.assertEqual(prod_res.status_code, 201)
         product_id = prod_res.json()["id"]
+        add_installer(product_id)
 
         # Gói Tháng: 100.000đ (30 ngày)
         p1 = self.client.post(

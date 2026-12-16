@@ -12,6 +12,7 @@ from .admin_common import date_filter
 from .auth import admin_user
 from .catalog import Category, OperatingSystem
 from .db import get_session
+from .installers import InstallerView, latest_installers
 from .email_service import email_service
 from .enums import LicenseStatus, OrderStatus, OrderType, RefundMethod, TransactionType
 from .models import (
@@ -87,6 +88,12 @@ async def existing(session, model, record_id):
     if record is None:
         raise HTTPException(404, "Không tìm thấy bản ghi.")
     return record
+
+
+@router.get("/products/{product_id}/installers")
+async def installers(product_id: UUID, session: AsyncSession = Depends(get_session)) -> list[InstallerView]:
+    await existing(session, Product, product_id)
+    return await latest_installers(session, product_id)
 
 
 @router.get("/products")

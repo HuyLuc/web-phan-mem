@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import Markdown from 'react-markdown'
-import { money, useApi, type Product, type ProductDetail, type PublicConfig } from './catalog'
+import { money, platformName, useApi, type Product, type ProductDetail, type PublicConfig } from './catalog'
 import Account, { Admin } from './Account'
 import { refresh } from './session'
 import Checkout from './Checkout'
@@ -19,6 +19,7 @@ import './novix.css'
 import './novix-motion.css'
 import './account-refinement.css'
 import './account-layout.css'
+import './launch.css'
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'
 const refParam = new URLSearchParams(window.location.search).get('ref')
@@ -28,7 +29,7 @@ if (refParam) {
 const detailLink = (slug: string) => '/san-pham/' + encodeURIComponent(slug)
 const legal = {
   '/dieu-khoan': ['Điều khoản dịch vụ', 'Quy định sử dụng & Bản quyền phần mềm', 'Gói bản quyền quy định rõ thời hạn sử dụng và số thiết bị tối đa được phép kích hoạt. Mọi giấy phép được cấp phát đều có chữ ký số điện tử Ed25519 chống làm giả và bảo đảm quyền lợi chính chủ.'],
-  '/bao-mat': ['Chính sách bảo mật', 'Bảo vệ dữ liệu & Thiết bị khách hàng', 'Dữ liệu tài khoản, lịch sử giao dịch và mã nhận diện phần cứng được mã hóa chuẩn hóa. Chúng tôi cam kết không tiết lộ hay chuyển giao thông tin cá nhân cho bất kỳ bên thứ ba nào.'],
+  '/bao-mat': ['Chính sách bảo mật', 'Bảo vệ dữ liệu & Thiết bị khách hàng', 'NOVIX sử dụng thông tin tài khoản, giao dịch và mã nhận diện thiết bị để xử lý đơn hàng, quản lý bản quyền và hỗ trợ bạn. Khi bạn nạp tiền hoặc nhận email, các dịch vụ như payOS và Brevo có thể xử lý thông tin cần thiết cho giao dịch hoặc thư gửi đến bạn.'],
   '/hoan-tien': ['Chính sách hoàn tiền', 'Cam kết minh bạch trong 7 ngày', 'Nếu phần mềm không tương thích hoặc gặp lỗi kỹ thuật không thể khắc phục, người dùng được quyền gửi yêu cầu hoàn tiền 100% trong vòng 7 ngày kể từ khi tạo mã bản quyền.'],
 } as const
 
@@ -66,10 +67,10 @@ function ProductCard({ product }: { product: Product }) {
         <p className="product-desc">{product.short_description}</p>
         <div className="product-features">
           <div className="product-feature-item">
-            <span className="feature-check">✓</span> Kích hoạt tức thì qua tài khoản
+            <span className="feature-check">✓</span> {product.is_free ? 'Tải không cần tài khoản' : 'Quản lý bản quyền trong tài khoản'}
           </div>
           <div className="product-feature-item">
-            <span className="feature-check">✓</span> Xác thực chữ ký Ed25519
+            <span className="feature-check">✓</span> Kiểm tra bộ cài bằng SHA-256
           </div>
         </div>
       </div>
@@ -82,7 +83,7 @@ function ProductCard({ product }: { product: Product }) {
           </span>
         </div>
         <span className="btn-secondary" style={{ padding: '5px 12px', fontSize: 12 }}>
-          {product.is_free ? 'Tải ngay' : 'Xem gói →'}
+          Xem chi tiết →
         </span>
       </div>
     </a>
@@ -106,10 +107,28 @@ function Catalog() {
   if (operatingSystem) params.set('operating_system', operatingSystem)
   const { result, retry } = useApi<Product[]>('products?' + params)
 
+  const upcoming = result.state === 'ready' && !result.value.length && page === 0 &&
+    !query.trim() && !search && !category && !operatingSystem && filter === 'all'
+
   return (
     <>
-      <Hero />
+      <Hero upcoming={upcoming} />
       <section id="danh-muc" className="catalog-section">
+        {upcoming ? (
+          <div className="launch-info">
+            <div>
+              <div className="novix-eyebrow">CÙNG XÂY DỰNG NOVIX</div>
+              <h2 className="catalog-title">Bạn cần công cụ gì<span>?</span></h2>
+              <p>Danh mục chưa mở bán. Bạn có thể gửi ý tưởng ngay trong mục hỗ trợ sau khi đăng nhập. Chưa cần nạp tiền vào ví.</p>
+              <a className="btn-secondary" href="/ho-tro?gop-y=phan-mem">Gửi đề xuất <Icon name="arrow" /></a>
+            </div>
+            <ol>
+              <li>Việc nào đang tốn thời gian của bạn?</li>
+              <li>Bạn dùng Windows, macOS hay Linux?</li>
+              <li>Bạn muốn phần mềm giúp gì?</li>
+            </ol>
+          </div>
+        ) : <>
         <div className="catalog-header" ref={reveal}>
           <div className="catalog-header-top">
             <div>
@@ -160,16 +179,17 @@ function Catalog() {
               ))}
             </div>
 
-            <nav className="catalog-pagination" aria-label="Phân trang">
+            {(page > 0 || result.value.length > size) && <nav className="catalog-pagination" aria-label="Phân trang">
               <button className="pagination-arrow pagination-arrow-prev" type="button" aria-label="Trang trước" title="Trang trước" disabled={page === 0} onClick={() => setPage(p => Math.max(0, p - 1))}>
                 <Icon name="arrow" />
               </button>
               <button className="pagination-arrow" type="button" aria-label="Trang sau" title="Trang sau" disabled={result.value.length <= size} onClick={() => setPage(p => p + 1)}>
                 <Icon name="arrow" />
               </button>
-            </nav>
+            </nav>}
           </>
         )}
+        </>}
       </section>
     </>
   )
@@ -187,14 +207,14 @@ function ProductDetailView({ slug }: { slug: string }) {
   const [couponMsg, setCouponMsg] = useState<{ text: string; error?: boolean } | null>(null)
   const [checkingCoupon, setCheckingCoupon] = useState(false)
 
-  async function handleDownload(platform: 'windows' | 'macos' | 'linux') {
+  async function handleDownload(platform: string) {
     setDownloadingPlatform(platform)
     setDownloadInfo(null)
     setErrorMsg('')
     try {
       let access = ''
       try { access = (await refresh()).access_token } catch {}
-      const res = await fetch(`/api/v1/products/${encodeURIComponent(slug)}/downloads/${platform}`, { headers: access ? { Authorization: 'Bearer ' + access } : {} })
+      const res = await fetch(`/api/v1/products/${encodeURIComponent(slug)}/downloads/${encodeURIComponent(platform)}`, { headers: access ? { Authorization: 'Bearer ' + access } : {} })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Chưa có bản cài đặt cho hệ điều hành này.')
       if (data.download_url) {
@@ -224,6 +244,8 @@ function ProductDetailView({ slug }: { slug: string }) {
   }
 
   const p = result.value
+  const installers = p.installers ?? []
+  const canBuy = !p.is_free && installers.length > 0 && p.plans.length > 0
   const activePlan = p.plans.find(x => x.id === selectedPlanId) || p.plans[0]
 
   async function handleApplyCoupon() {
@@ -277,25 +299,24 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             </div>
             <div className="detail-platforms">
-              <span className="os-pill">macOS 12.0+</span>
-              <span className="os-pill">Windows 10/11</span>
-              <span className="os-pill">Linux x64</span>
+              {installers.map(item => <span key={item.platform} className="os-pill">{platformName(item.platform)}</span>)}
+              {!installers.length && <span className="os-pill">Chưa có bộ cài</span>}
             </div>
             <ProductShare slug={p.slug} />
           </div>
 
-          <div className="detail-section-card">
-            <h2 className="detail-section-title">Chi tiết tính năng & Giới thiệu</h2>
+          {p.content_md.trim() && <div className="detail-section-card">
+            <h2 className="detail-section-title">Giới thiệu và tính năng</h2>
             <div style={{ color: 'var(--color-charcoal)', lineHeight: 1.7 }}>
               <Markdown>{p.content_md}</Markdown>
             </div>
-          </div>
+          </div>}
 
           <div className="detail-section-card">
             <h2 className="detail-section-title">Hướng dẫn cài đặt & Kích hoạt</h2>
             <ol style={{ paddingLeft: 20, color: 'var(--color-steel)', lineHeight: 1.8 }}>
-              <li>Tải tệp cài đặt phù hợp với hệ điều hành của bạn (.dmg, .exe hoặc .AppImage).</li>
-              {!p.is_free && <li>Mở ứng dụng, vào mục <strong>Trợ giúp &gt; Kích hoạt bản quyền</strong>.</li>}
+              <li>Chọn bộ cài đúng hệ điều hành và kiến trúc máy. Kiểm tra mã SHA-256 trước khi chạy tệp.</li>
+              {!p.is_free && <li>Sau khi mua, lấy mã tại <a href="/tai-khoan?tab=licenses">Bản quyền của tôi</a>.</li>}
               {!p.is_free && <li>Nhập chuỗi License Key được cấp phát từ tài khoản của bạn để mở khóa toàn bộ tính năng.</li>}
             </ol>
           </div>
@@ -326,10 +347,10 @@ function ProductDetailView({ slug }: { slug: string }) {
         <div className="detail-sidebar">
           <div className="checkout-card">
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px 0', color: 'var(--color-midnight-ink)' }}>
-              {p.is_free ? 'Tải phần mềm miễn phí' : 'Chọn gói bản quyền'}
+              {!installers.length ? 'Đang chuẩn bị phát hành' : p.is_free ? 'Tải phần mềm miễn phí' : 'Chọn gói bản quyền'}
             </h2>
 
-            {p.plans && p.plans.length > 0 && (
+            {canBuy && (
               <div className="plan-picker" role="group" aria-label="Chọn gói bản quyền">
                 {p.plans.map(plan => {
                   const isCur = (activePlan?.id || p.plans[0]?.id) === plan.id
@@ -343,7 +364,7 @@ function ProductDetailView({ slug }: { slug: string }) {
                     >
                       <span>
                         <span className="plan-name">{plan.name}</span>
-                        <span style={{ display: 'block', fontSize: 11, color: 'var(--color-fog)' }}>Kích hoạt {plan.max_devices} thiết bị</span>
+                        <span style={{ display: 'block', fontSize: 11, color: 'var(--color-fog)' }}>{plan.duration_days === null ? 'Vĩnh viễn' : plan.duration_days + ' ngày'} · {plan.max_devices} thiết bị</span>
                       </span>
                       <span className="plan-price">
                         {plan.price_vnd === 0 ? 'Miễn phí' : money.format(plan.price_vnd)}
@@ -354,7 +375,7 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             )}
 
-            {!p.is_free && (
+            {canBuy && (
               <div style={{ marginTop: 16, marginBottom: 16, borderTop: '1px solid var(--color-ash)', paddingTop: 14 }}>
                 <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-midnight-ink)', marginBottom: 6 }}>
                   Mã ưu đãi / Giảm giá (Coupon):
@@ -413,7 +434,7 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             )}
 
-            <div style={{ borderTop: '1px solid var(--color-ash)', paddingTop: 12, marginBottom: 16 }}>
+            {canBuy && <div style={{ borderTop: '1px solid var(--color-ash)', paddingTop: 12, marginBottom: 16 }}>
               {couponDiscount > 0 && (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--color-fog)', marginBottom: 4 }}>
@@ -434,7 +455,7 @@ function ProductDetailView({ slug }: { slug: string }) {
                     : '0 đ'}
                 </span>
               </div>
-            </div>
+            </div>}
 
             {errorMsg && (
               <div style={{ color: 'var(--color-error-text)', fontSize: 12, marginBottom: 12, background: 'var(--color-error-bg)', padding: 8, borderRadius: 6 }}>
@@ -442,38 +463,22 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             )}
 
-            {!p.is_free && activePlan && <Checkout plan={activePlan} productName={p.name} couponCode={appliedCoupon || undefined} discount={couponDiscount} returnUrl={detailLink(p.slug) + '?plan=' + activePlan.id} />}
-            {!p.is_free && !activePlan && <p role="status">Chưa có gói giá đang bán.</p>}
+            {canBuy && activePlan && <Checkout plan={activePlan} productName={p.name} couponCode={appliedCoupon || undefined} discount={couponDiscount} returnUrl={detailLink(p.slug) + '?plan=' + activePlan.id} />}
+            {!p.is_free && installers.length > 0 && !activePlan && <p role="status">Chưa có gói giá đang bán.</p>}
 
 
-            {downloadInfo && <div role="status" style={{ overflowWrap: 'anywhere' }}><a className="btn-primary" href={downloadInfo.url} rel="noreferrer">Tải phiên bản {downloadInfo.version}</a><p>SHA-256: <code>{downloadInfo.sha}</code></p></div>}
-            <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid var(--color-ash)' }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-midnight-ink)', marginBottom: 8 }}>
-                Tải bản cài đặt chính thức:
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  style={{ justifyContent: 'center', fontSize: 12, padding: '7px 0', display: 'flex', alignItems: 'center', gap: 6 }}
-                  disabled={downloadingPlatform === 'windows'}
-                  onClick={() => handleDownload('windows')}
-                >
-                  <span>🪟 Tải cho Windows (.exe)</span>
-                  {downloadingPlatform === 'windows' && <span style={{ fontSize: 11, color: 'var(--color-fog)' }}>…</span>}
+            {downloadInfo && <div role="status" style={{ marginTop: 18, overflowWrap: 'anywhere' }}><a className="btn-primary" href={downloadInfo.url} rel="noreferrer">Tải phiên bản {downloadInfo.version}</a><p>SHA-256: <code>{downloadInfo.sha}</code></p></div>}
+            {installers.length ? <div className="installer-list">
+              <strong>Bộ cài chính thức</strong>
+              {!p.is_free && <small>Đăng nhập bằng tài khoản có bản quyền để tải.</small>}
+              {installers.map(item => (
+                <button key={item.platform} className="btn-secondary" type="button"
+                  disabled={!!downloadingPlatform} onClick={() => handleDownload(item.platform)}>
+                  <span>{downloadingPlatform === item.platform ? 'Đang lấy liên kết…' : 'Tải cho ' + platformName(item.platform)}</span>
+                  <small>v{item.version} · {(item.file_size_bytes / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB</small>
                 </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  style={{ justifyContent: 'center', fontSize: 12, padding: '7px 0', display: 'flex', alignItems: 'center', gap: 6 }}
-                  disabled={downloadingPlatform === 'macos'}
-                  onClick={() => handleDownload('macos')}
-                >
-                  <span>🍎 Tải cho macOS (.dmg)</span>
-                  {downloadingPlatform === 'macos' && <span style={{ fontSize: 11, color: 'var(--color-fog)' }}>…</span>}
-                </button>
-              </div>
-            </div>
+              ))}
+            </div> : <p role="status">Bộ cài chưa sẵn sàng. Vui lòng quay lại sau.</p>}
           </div>
         </div>
       </div>
@@ -496,30 +501,24 @@ function LegalPage({ item }: { item: readonly [string, string, string] }) {
 }
 
 function DocumentationPage() {
-  return (
-    <div className="detail-view" style={{ maxWidth: 840 }}>
-
-      <div className="detail-section-card" style={{ padding: 36 }}>
-        <span className="feature-pill blue" style={{ marginBottom: 16 }}>Tài liệu kỹ thuật</span>
-        <h1 style={{ fontSize: 26, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '8px 0 16px 0' }}>
-          Hướng dẫn tích hợp & Kích hoạt bản quyền
-        </h1>
-        <p style={{ color: 'var(--color-steel)', lineHeight: 1.7, marginBottom: 24 }}>
-          Tài liệu này cung cấp các bước từ việc tạo đơn hàng, nạp tiền tự động qua VietQR đến việc kích hoạt ứng dụng desktop sử dụng chữ ký số Ed25519.
-        </p>
-
-        <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-midnight-ink)', marginTop: 24 }}>1. Cơ chế thanh toán VietQR khớp lệnh tự động</h3>
-        <p style={{ color: 'var(--color-steel)', lineHeight: 1.7 }}>
-          Hệ thống tạo mã nạp tiền theo định dạng <code>NAP + số điện thoại/ID</code>. Khi khách hàng quét mã và chuyển khoản chính xác nội dung, webhook ngân hàng sẽ gửi tín hiệu callback trong vòng dưới 2 giây và cộng tiền trực tiếp vào tài khoản.
-        </p>
-
-        <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-midnight-ink)', marginTop: 24 }}>2. Xác thực bản quyền Offline với Ed25519</h3>
-        <p style={{ color: 'var(--color-steel)', lineHeight: 1.7 }}>
-          Các ứng dụng desktop (macOS/Windows) không cần giữ kết nối internet liên tục. Giấy phép bản quyền (License Key) được ký bằng private key của hệ thống và phần mềm client giải mã bằng public key để xác minh tính toàn vẹn.
-        </p>
-      </div>
+  const steps = [
+    ['Chọn phần mềm', 'Kiểm tra hệ điều hành, kiến trúc máy và yêu cầu cấu hình trên trang sản phẩm. Nếu chưa có bộ cài phù hợp, bạn hãy chờ bản phát hành tiếp theo.'],
+    ['Chọn gói bản quyền', 'Với phần mềm miễn phí, bạn có thể tải trực tiếp. Với phần mềm trả phí, hãy đăng nhập, chọn thời hạn và số thiết bị, rồi kiểm tra tổng tiền sau khi áp mã ưu đãi.'],
+    ['Nạp phần còn thiếu', 'Nếu ví chưa đủ, hãy tạo lệnh nạp và quét mã QR của chính lệnh đó. Kiểm tra số tiền và người nhận trước khi chuyển. Nếu đã chuyển mà ví chưa tăng, hãy gửi mã lệnh cho bộ phận hỗ trợ, tránh chuyển lại.'],
+    ['Xác nhận mua', 'Nạp tiền chỉ làm tăng số dư ví. Quay lại trang sản phẩm, kiểm tra lại gói, mã ưu đãi và tổng tiền trước khi xác nhận mua.'],
+    ['Tải và kích hoạt', 'Vào Tài khoản → Bản quyền của tôi để lấy mã và mở trang tải. Chọn bộ cài phù hợp, kiểm tra SHA-256 rồi cài đặt theo hướng dẫn của sản phẩm. Giữ kín mã bản quyền.'],
+    ['Đổi máy hoặc gia hạn', 'Trong Bản quyền của tôi, gỡ thiết bị cũ khi đã đạt giới hạn. Với gói có thời hạn, chọn Gia hạn và kiểm tra gói mới trước khi xác nhận.'],
+  ]
+  return <article className="detail-view" style={{ maxWidth: 840 }}>
+    <div className="detail-section-card">
+      <h1 className="catalog-title">Hướng dẫn sử dụng NOVIX</h1>
+      {steps.map(([title, body], index) => <section key={title}>
+        <h2 className="detail-section-title" style={{ marginTop: 24 }}>{index + 1}. {title}</h2>
+        <p style={{ color: 'var(--color-steel)', lineHeight: 1.75 }}>{body}</p>
+      </section>)}
+      <a className="btn-secondary" href="/ho-tro" style={{ marginTop: 20 }}>Xem câu hỏi thường gặp</a>
     </div>
-  )
+  </article>
 }
 
 function Footer() {

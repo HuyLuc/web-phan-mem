@@ -8,6 +8,8 @@ type Thread = { ticket: Ticket; messages: Message[]; total: number }
 const statuses: Record<string, string> = { open: 'Chờ hỗ trợ', in_progress: 'Đang xử lý', resolved: 'Đã giải quyết' }
 const date = (value: string) => new Date(value).toLocaleString('vi-VN')
 
+const suggestion = new URLSearchParams(window.location.search).get('gop-y') === 'phan-mem'
+
 export function SupportWorkspace({ request, admin = false }: { request: MemberRequest; admin?: boolean }) {
   const [items, setItems] = useState<{ items: Ticket[]; total: number } | null>(null)
   const [active, setActive] = useState('')
@@ -62,10 +64,10 @@ export function SupportWorkspace({ request, admin = false }: { request: MemberRe
   }
   return <div className="customer-workspace">
     {error && <p role="alert">{error} <button className="btn-secondary" onClick={() => setAttempt(value => value + 1)}>Thử lại</button></p>}
-    {!admin && <details className="customer-panel" open><summary>Gửi yêu cầu hỗ trợ mới</summary><form onSubmit={create} className="customer-form">
-      <label>Tiêu đề<input name="subject" required minLength={3} maxLength={200} placeholder="Bạn cần trợ giúp về điều gì?" /></label>
+    {!admin && <details className="customer-panel" open><summary>{suggestion ? 'Gửi đề xuất phần mềm' : 'Gửi yêu cầu hỗ trợ mới'}</summary><form onSubmit={create} className="customer-form">
+      <label>Tiêu đề<input name="subject" defaultValue={suggestion ? 'Đề xuất phần mềm' : ''} required minLength={3} maxLength={200} placeholder="Bạn cần trợ giúp về điều gì?" /></label>
       <div className="customer-form-row"><label>Đơn hàng liên quan<select name="order_id"><option value="">Không có</option>{orders.map(item => <option key={item.id} value={item.id}>{item.order_code}</option>)}</select></label><label>Bản quyền liên quan<select name="license_id"><option value="">Không có</option>{licenses.map(item => <option key={item.id} value={item.id}>{item.product_name} · {item.plan_name}</option>)}</select></label></div>
-      <label>Nội dung<textarea name="body" rows={4} maxLength={5000} required placeholder="Mô tả tình huống và các bước bạn đã thử." /></label>
+      <label>Nội dung<textarea name="body" rows={4} maxLength={5000} required placeholder={suggestion ? 'Bạn muốn giải quyết việc gì? Hãy mô tả công cụ bạn cần và hệ điều hành đang dùng.' : 'Mô tả tình huống và các bước bạn đã thử.'} /></label>
       <small>Không gửi mật khẩu, mã kích hoạt hoặc thông tin ngân hàng trong yêu cầu.</small><button className="btn-primary" disabled={busy}>Gửi yêu cầu</button>
     </form></details>}
     <div className="customer-panel"><div className="customer-row"><h2>{admin ? 'Hộp thư hỗ trợ khách hàng' : 'Yêu cầu của bạn'}</h2>{admin && <select aria-label="Lọc trạng thái hỗ trợ" value={status} onChange={e => { setStatus(e.target.value); setOffset(0) }}><option value="">Mọi trạng thái</option>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>}<button className="btn-secondary" onClick={() => setAttempt(value => value + 1)}>Làm mới</button></div>
@@ -92,8 +94,8 @@ export default function SupportPage() {
   const member = useMember()
   const [search, setSearch] = useState('')
   const filtered = faqs.filter(item => item.join(' ').toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi')))
-  return <div className="customer-page"><div className="novix-eyebrow">NOVIX LUÔN SẴN SÀNG HỖ TRỢ</div><h1>Chúng tôi có thể giúp gì cho bạn?</h1><p>Tìm câu trả lời nhanh hoặc trao đổi trực tiếp với đội ngũ hỗ trợ.</p>
-    <section className="customer-panel"><h2>Câu hỏi thường gặp</h2><label className="customer-form">Tìm trong hướng dẫn<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Ví dụ: đổi máy, mật khẩu…" /></label>{filtered.map(([question, answer]) => <details className="customer-faq" key={question}><summary>{question}</summary><p>{answer}</p></details>)}{!filtered.length && <p role="status">Chưa tìm thấy câu trả lời phù hợp. Bạn có thể gửi yêu cầu bên dưới.</p>}</section>
-    {member.loading ? <p role="status">Đang kết nối tài khoản…</p> : member.session ? <SupportWorkspace request={member.request} /> : <div className="customer-panel"><h2>Trao đổi với NOVIX</h2><p>Đăng nhập để gửi yêu cầu và theo dõi câu trả lời trong tài khoản của bạn.</p>{member.error && <p role="alert">{member.error}</p>}<a className="btn-primary" href="/tai-khoan?return_url=%2Fho-tro">Đăng nhập để gửi yêu cầu</a></div>}
+  return <div className="customer-page"><div className="novix-eyebrow">NOVIX LUÔN SẴN SÀNG HỖ TRỢ</div><h1>{suggestion ? 'Đề xuất phần mềm' : 'Chúng tôi có thể giúp gì cho bạn?'}</h1><p>{suggestion ? 'Chia sẻ việc bạn muốn làm nhanh hơn và hệ điều hành bạn đang dùng.' : 'Tìm câu trả lời nhanh hoặc trao đổi trực tiếp với đội ngũ hỗ trợ.'}</p>
+    {!suggestion && <section className="customer-panel"><h2>Câu hỏi thường gặp</h2><label className="customer-form">Tìm trong hướng dẫn<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Ví dụ: đổi máy, mật khẩu…" /></label>{filtered.map(([question, answer]) => <details className="customer-faq" key={question}><summary>{question}</summary><p>{answer}</p></details>)}{!filtered.length && <p role="status">Chưa tìm thấy câu trả lời phù hợp. Bạn có thể gửi yêu cầu bên dưới.</p>}</section>}
+    {member.loading ? <p role="status">Đang kết nối tài khoản…</p> : member.session ? <SupportWorkspace request={member.request} /> : <div className="customer-panel"><h2>Trao đổi với NOVIX</h2><p>Đăng nhập để gửi yêu cầu và theo dõi câu trả lời trong tài khoản của bạn.</p>{member.error && <p role="alert">{member.error}</p>}<a className="btn-primary" href={suggestion ? '/tai-khoan?return_url=%2Fho-tro%3Fgop-y%3Dphan-mem' : '/tai-khoan?return_url=%2Fho-tro'}>Đăng nhập để gửi yêu cầu</a></div>}
   </div>
 }

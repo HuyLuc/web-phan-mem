@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from .auth import current_user
 from .coupons import calculate_discount
 from .db import get_session
+from .installers import published_installers
 from .email_service import email_service
 from .enums import LicenseStatus, OrderStatus, OrderType, TransactionType
 from .models import Coupon, License, LicenseActivation, Order, Product, ProductPlan, ReferralCommission, User, Wallet, WalletTransaction
@@ -226,6 +227,11 @@ async def checkout(
             raise HTTPException(400, "Gói gia hạn phải thuộc cùng sản phẩm với License.")
         if target_license.expires_at is None:
             raise HTTPException(400, "License vĩnh viễn không cần gia hạn.")
+
+    # Keep the selected release published until this order commits.
+    installer = await session.scalar(published_installers(product.id).limit(1).with_for_update(read=True))
+    if installer is None:
+        raise HTTPException(409, "Chưa có bộ cài được phát hành. Ví của bạn chưa bị trừ tiền.")
 
     # 3. Xử lý Mã giảm giá (Coupon) nếu có
     coupon: Coupon | None = None

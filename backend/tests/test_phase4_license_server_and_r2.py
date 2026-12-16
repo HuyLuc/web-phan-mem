@@ -1,3 +1,4 @@
+from installer_fixture import add_installer
 import os
 import secrets
 import subprocess
@@ -88,6 +89,7 @@ class Phase4LicenseServerAndR2Test(unittest.TestCase):
         )
         self.assertEqual(prod_res.status_code, 201)
         self.product_id = prod_res.json()["id"]
+        add_installer(self.product_id)
 
         plan_res = self.client.post(
             f"/api/v1/admin/products/{self.product_id}/plans",

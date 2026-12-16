@@ -1,3 +1,4 @@
+from installer_fixture import add_installer
 from test_backend_regressions import store
 
 
@@ -8,6 +9,7 @@ def test_verified_review_moderation_edit_and_refund(store):
     body={'rating':4,'body':'Phần mềm dễ sử dụng và hoạt động tốt.'}
     assert client.put(route,json=body).status_code==401
     assert client.put(route,headers=admin,json=body).status_code==403
+    add_installer(ids[5])
     order=client.post('/api/v1/orders/checkout',headers=admin,json={'plan_id':str(ids[1])})
     assert order.status_code==201,order.text
     assert client.get(route,headers=admin).json()['eligible'] is True

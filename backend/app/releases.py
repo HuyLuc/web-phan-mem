@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .auth import admin_user, optional_current_user
 from .db import get_session
+from .installers import published_installers
 from .enums import FileType, LicenseStatus
 from .models import License, Product, Release, ReleaseAsset, User
 from .storage import presign, validate_object_key
@@ -272,18 +273,7 @@ async def get_download_link(
             raise HTTPException(status.HTTP_403_FORBIDDEN, "Bạn chưa sở hữu giấy phép bản quyền của sản phẩm này.")
 
     # Tìm asset installer mới nhất của platform này
-    stmt = (
-        select(ReleaseAsset, Release)
-        .join(Release, ReleaseAsset.release_id == Release.id)
-        .where(
-            Release.product_id == prod.id,
-            Release.is_published.is_(True),
-            ReleaseAsset.platform == platform,
-            ReleaseAsset.file_type == FileType.INSTALLER.value,
-        )
-        .order_by(Release.published_at.desc().nulls_last(), Release.created_at.desc(), Release.id.desc(),
-                  ReleaseAsset.created_at.desc(), ReleaseAsset.id.desc())
-    )
+    stmt = published_installers(prod.id).where(ReleaseAsset.platform == platform).limit(1)
     result = (await session.execute(stmt)).first()
     if not result:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Chưa có bộ cài đặt cho hệ điều hành '{platform}'.")

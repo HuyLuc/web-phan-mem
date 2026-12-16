@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import ProductLaunch from './ProductLaunch'
 import ReleaseUpload from './ReleaseUpload'
 import AdminOperations from './AdminOperations'
 import SystemSettingsForm from './SystemSettingsForm'
@@ -7,7 +8,6 @@ import ProductDiscovery from './ProductDiscovery'
 import { AdminReviews } from './ProductReviews'
 
 type Product = { id: string; slug: string; name: string; short_description: string; content_md: string; status: 'draft' | 'published' | 'archived'; is_free: boolean }
-type Plan = { id: string; code: string; name: string; price_vnd: number; duration_days: number | null; max_devices: number; is_active: boolean }
 type Settings = Record<string, unknown>
 type WebhookItem = {
   id: string
@@ -108,8 +108,6 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
   const [catalogSelection, setCatalogSelection] = useState(0)
-  const [plans, setPlans] = useState<Plan[]>([])
-  const [planId, setPlanId] = useState('')
   const [settings, setSettings] = useState<Settings>({})
   const [webhookFilter, setWebhookFilter] = useState('')
   const [webhookOffset, setWebhookOffset] = useState(0)
@@ -129,7 +127,6 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const product = products.find(item => item.id === current)
-  const plan = plans.find(item => item.id === planId)
 
   // Preview tab cho kiểm thử / chụp ảnh
   useEffect(() => {
@@ -191,14 +188,6 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     if (tab === 'orders') loadOrders()
     if (tab === 'releases' && current) loadReleases(current)
   }, [tab, current])
-
-  useEffect(() => {
-    let active = true
-    setPlans([]); setPlanId('')
-    if (current) api('products/' + current + '/plans').then(items => { if (active) setPlans(items) })
-      .catch(err => { if (active) setMessage(err.message) })
-    return () => { active = false }
-  }, [current])
 
   async function save(event: FormEvent<HTMLFormElement>, action: (data: FormData) => Promise<void>) {
     event.preventDefault()
@@ -411,7 +400,8 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               <label>Đường dẫn tĩnh (Slug) <input name="slug" defaultValue={product?.slug ?? ''} required /></label>
               <label>Mô tả ngắn gọn <textarea name="short_description" rows={2} defaultValue={product?.short_description ?? ''} required /></label>
               <label>Nội dung chi tiết (Markdown) <textarea name="content_md" rows={4} defaultValue={product?.content_md ?? ''} /></label>
-              <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+              <small>Gợi ý nội dung: tính năng, ảnh chụp, cấu hình tối thiểu và hướng dẫn kích hoạt.</small>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, cursor: 'pointer' }}>
                   <input type="checkbox" name="is_free" defaultChecked={product?.is_free ?? false} />
                   <span>Phần mềm miễn phí</span>
@@ -430,6 +420,10 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           </div>
 
           <div>
+            {product ? <ProductLaunch key={'launch-' + product.id} product={product} api={api} openReleases={() => setTab('releases')} />
+              : <div className="customer-panel"><h2>Chuẩn bị phát hành</h2>
+                <p>Hãy lưu bản nháp trước. Sau đó bạn có thể chọn hệ điều hành, tạo gói giá và tải bộ cài lên. Chỉ chuyển sang “Đã phát hành” khi đã thử cài đặt.</p>
+              </div>}
             {current && <ProductDiscovery key={current} productId={current} api={api} />}
             <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px' }}>Danh sách sản phẩm hiện có</h3>
             <div className="tx-table-wrap">
