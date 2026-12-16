@@ -1,6 +1,6 @@
 # Kiểm tra vận hành và điều kiện phát hành
 
-Đây là hướng dẫn; QA chưa triển khai production hoặc khởi động lại dịch vụ.
+Xem [lịch systemd, đối soát payOS, đồng bộ Windows và bật Telegram](OPS-NOVIX.md) cho NOVIX production. Các mục dưới đây là hướng dẫn chung.
 
 ## Local
 

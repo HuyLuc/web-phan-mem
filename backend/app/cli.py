@@ -66,6 +66,12 @@ async def run(args):
                 await seed_catalog(session)
             elif args.command == "promote-admin":
                 await promote_admin(session, args.email)
+            elif args.command == "reconcile-payos":
+                from .reconcile import reconcile
+                stats = await reconcile(apply=args.apply)
+                print(json.dumps(stats))
+                if stats["failed"] or stats["review"]:
+                    raise ValueError("Có lệnh nạp cần đối soát lại.")
             elif args.command == "remind-expiring-licenses":
                 from .reminders import send_expiring_reminders
                 result = await send_expiring_reminders(session)
@@ -89,6 +95,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("seed-catalog", help="Thêm sản phẩm minh họa trong môi trường phát triển.")
     commands.add_parser("remind-expiring-licenses", help="Gửi nhắc hạn một lần, ghi trạng thái chống lặp trong DB.")
+    payos = commands.add_parser("reconcile-payos", help="Kiểm tra lệnh payOS trong 48 giờ qua.")
+    payos.add_argument("--apply", action="store_true", help="Ghi nhận lệnh đã xác minh vào ví.")
     promote = commands.add_parser("promote-admin", help="Cấp quyền quản trị viên cho tài khoản.")
     promote.add_argument("email", help="Email của tài khoản cần cấp quyền.")
     actions = commands.add_parser("settings").add_subparsers(dest="action", required=True)

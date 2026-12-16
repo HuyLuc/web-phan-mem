@@ -174,3 +174,37 @@ def test_return_parameters_and_generic_webhook_cannot_mark_paid(gateway):
     generic = client.post('/api/v1/webhooks/bank', headers={'Authorization': 'Bearer regression-webhook-secret'},
                           json={'id': 'generic', 'amount': 50000, 'description': deposit['deposit_code']})
     assert generic.status_code == 503
+
+
+def run_reconcile(apply=True):
+    import asyncio
+    from app.reconcile import reconcile
+    return asyncio.run(reconcile(apply=apply, now=datetime.now(timezone.utc) + timedelta(minutes=4)))
+
+
+def test_reconciliation_dry_run_then_late_webhook(gateway):
+    (client, headers, _), _ = gateway
+    _, event = deposit_and_event(gateway)
+    assert run_reconcile(False)["eligible"] == 1
+    assert client.get("/api/v1/wallet", headers=headers).json()["balance_vnd"] == 100000
+    assert run_reconcile()["credited"] == 1
+    assert run_reconcile()["checked"] == 0
+    assert client.post("/api/v1/webhooks/payos", json=signed(event)).json()["status"] == "duplicate"
+    wallet = client.get("/api/v1/wallet", headers=headers).json()
+    assert wallet["balance_vnd"] == 150000 and len(wallet["transactions"]) == 1
+
+
+@pytest.mark.parametrize("fault", ["amount", "account", "missing", "timeout"])
+def test_reconciliation_fails_closed(gateway, fault, monkeypatch):
+    (client, headers, _), state = gateway
+    _, event = deposit_and_event(gateway, 20000 if fault == "amount" else 50000)
+    if fault == "account":
+        event["accountNumber"] = "another-account"
+    if fault == "missing":
+        state["unconfirmed"] = True
+    if fault == "timeout":
+        from unittest.mock import AsyncMock
+        monkeypatch.setattr("app.payos_gateway.retrieve_link", AsyncMock(side_effect=TimeoutError))
+    result = run_reconcile()
+    assert result["failed" if fault == "timeout" else "review"] == 1
+    assert client.get("/api/v1/wallet", headers=headers).json()["balance_vnd"] == 100000
