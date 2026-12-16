@@ -31,3 +31,20 @@ Trên Windows, tác vụ **NOVIX Encrypted Backup Sync** chạy mỗi giờ dư�
 Đăng nhập máy chủ bằng SSH, mở `nano /opt/novix/operations/telegram.json` rồi điền hai trường `bot_token` và `chat_id` của bot và nơi nhận đã chọn. Giữ quyền 0600. Không đưa token vào lệnh, Git, ảnh chụp hoặc chat. Tác vụ đọc lại tệp mỗi lần chạy. Khi chưa cấu hình, cảnh báo được ghi trong journal. Lỗi giống nhau chỉ nhắc lại sau một giờ, có thông báo phục hồi khi hết lỗi.
 
 Cảnh báo khi đĩa còn dưới 15% hoặc 3 GiB, RAM khả dụng dưới 150 MiB, tải trung bình 5 phút vượt hai lần số CPU, lỗi dịch vụ, backup trễ 26 giờ, thử phục hồi trễ 8 ngày, đối soát trễ 30 phút hoặc Windows chưa đồng bộ trong 72 giờ. Monitor chạy trên máy chủ nên khi cả máy tắt hoặc mất mạng hoàn toàn, cần một dịch vụ giám sát độc lập để phát cảnh báo.
+
+## Bảng quản trị nhóm 3
+
+Trang `/quan-tri` yêu cầu quyền quản trị. Có thể mở trực tiếp `?tab=waitlist`, `?tab=community`, `?tab=activity` và `?tab=catalog`. Danh sách chờ dựa trên đăng ký nhận tin riêng biệt với tài khoản khách. Hủy nhận tin sẽ xóa đăng ký và lịch sử thông báo sản phẩm liên quan. Muốn nhận lại, khách phải tự đăng ký và xác nhận email.
+
+Kỳ 7 hoặc 30 ngày bắt đầu lúc 00:00 theo giờ Việt Nam và bao gồm ngày hiện tại. Dùng nút **Làm mới** để xem số liệu mới nhất.
+
+| Chỉ số | Nguồn và giới hạn |
+|---|---|
+| Lượt xem | Trình duyệt gửi nhóm trang khi trang công khai hiện ra. Bảng `daily_page_views` chỉ giữ ngày, nhóm trang, tổng lượt và thời điểm đầu tiên. Có lọc bot cơ bản, giới hạn tần suất riêng, bỏ qua DNT/GPC. Chỉ số có thể thiếu hoặc thừa, không dùng để tính phí. |
+| Khách mới và hoạt động | Tài khoản khách tạo trong kỳ và tài khoản khách còn hiệu lực có lần cấp phiên gần nhất trong kỳ. Hoạt động và lượt xem chỉ đo từ phiên bản 0014. |
+| Doanh thu | Cộng số tiền thực tế của các đơn tạo trong kỳ còn ở trạng thái COMPLETED. Loại trừ nạp ví và đơn đã hoàn. |
+| Đề xuất và danh sách chờ | Tổng đề xuất đang chờ duyệt và địa chỉ đang xác nhận thành công tại thời điểm xem, độc lập với kỳ. |
+
+Tác vụ monitor ghi `ops-status.json` qua docker exec vào volume log của backend, không cấp quyền Docker cho web. Báo cáo quá 6 phút được đánh dấu cũ. Kiểm tra timer và nhật ký monitor nếu thiếu dữ liệu. Mốc đối soát phản ánh lần chạy thành công gần nhất. `mail-status.json` chỉ ghi lần thử gửi cuối, nhà cung cấp và kết quả tiếp nhận. Nhật ký quản trị hiển thị các thao tác đã ghi trong `audit_logs`, không trả nội dung ghi chú hay giá trị cấu hình.
+
+Khi triển khai lần đầu, thử khôi phục bản sao lưu trước khi nâng cấp Alembic lên `0014_console`. Cập nhật bản novix_ops.py của systemd riêng và kiểm tra monitor. Nếu cần quay lại bản web cũ, giữ nguyên cơ sở dữ liệu vì thay đổi này chỉ thêm bảng và cột cho phép null.

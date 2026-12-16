@@ -31,6 +31,7 @@ class OpsTests(unittest.TestCase):
     def test_alert_suppression_and_recovery(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(ops, 'OPS', Path(tmp)), \
                 patch.object(ops, 'issues', side_effect=[['disk'], ['disk'], [], []]), \
+                patch.object(ops, 'publish_status', side_effect=OSError), \
                 patch.object(ops, 'telegram', return_value=True) as send:
             for _ in range(4):
                 ops.monitor()

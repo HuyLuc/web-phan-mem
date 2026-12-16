@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -155,7 +155,7 @@ async def create_release(
     product_id: UUID,
     body: CreateReleaseRequest,
     session: DbSession,
-    _: User = Depends(admin_user),
+    user: User = Depends(admin_user),
 ):
     """Admin tạo phiên bản phát hành mới."""
     prod = await session.get(Product, product_id)
@@ -170,6 +170,8 @@ async def create_release(
         is_published=body.is_published,
         published_at=now if body.is_published else None,
     )
+    rel.id = uuid4()
+    audit(session, user, "release.create", rel.id, "Phát hành")
     session.add(rel)
     if body.is_published:
         from .notifications import notify_release
@@ -185,7 +187,7 @@ async def add_release_asset(
     release_id: UUID,
     body: CreateAssetRequest,
     session: DbSession,
-    _: User = Depends(admin_user),
+    user: User = Depends(admin_user),
 ):
     """Admin gắn file cài đặt hoặc gói cập nhật vào phiên bản phát hành."""
     rel = await session.get(Release, release_id)
@@ -205,6 +207,8 @@ async def add_release_asset(
         r2_object_key=body.r2_object_key,
         tauri_signature=body.tauri_signature,
     )
+    asset.id = uuid4()
+    audit(session, user, "release.asset", asset.id, "Phát hành")
     session.add(asset)
     await commit_release_change(session)
     await session.refresh(asset)

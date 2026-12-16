@@ -13,7 +13,7 @@ from sqlalchemy import delete, desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .admin_common import utc
+from .admin_common import audit, utc
 from .auth import admin_user, check_challenge, current_user, optional_current_user, rate_limit, signature_key
 from .config import get_settings
 from .db import get_session
@@ -98,20 +98,27 @@ async def vote(idea_id: UUID, request: Request, session: DB, user=Depends(curren
 
 @router.get("/admin/community", dependencies=[Depends(admin_user)])
 async def moderation_queue(session: DB, status: Literal["pending", "public", "hidden"] = "pending",
-                           offset: int = Query(0, ge=0)):
+                           offset: int = Query(0, ge=0), sort: Literal["latest", "votes"] = "latest"):
     query = ideas_query().where(CommunityIdea.status == status)
+    if sort == "votes":
+        query = query.order_by(desc("votes"))
+    group = query.order_by(None).subquery()
+    totals = await session.execute(select(func.count(), func.coalesce(func.sum(group.c.votes), 0))
+                                   .select_from(group))
+    ideas, votes = totals.one()
     rows = (await session.execute(query.order_by(CommunityIdea.created_at.desc(), CommunityIdea.id)
                                   .offset(offset).limit(21))).all()
     count = await session.scalar(select(func.count(Subscriber.id)).where(Subscriber.confirmed_at.is_not(None)))
     return {"items": [idea_view(item, n) for item, n in rows[:20]], "more": len(rows) > 20,
-            "subscribers": count}
+            "subscribers": count, "ideas": ideas, "votes": int(votes)}
 
 
-@router.patch("/admin/community/{idea_id}", dependencies=[Depends(admin_user)])
-async def moderate(idea_id: UUID, body: Moderation, session: DB):
+@router.patch("/admin/community/{idea_id}")
+async def moderate(idea_id: UUID, body: Moderation, session: DB, user=Depends(admin_user)):
     item = await session.get(CommunityIdea, idea_id, with_for_update=True)
     if not item:
         raise HTTPException(404, "Không tìm thấy ý tưởng.")
+    audit(session, user, "idea." + body.status, item.id, "Duyệt đề xuất")
     item.status = body.status
     await session.commit()
     return {"status": body.status}
@@ -198,7 +205,7 @@ async def unsubscribe(body: Action, session: DB):
     return {"status": "removed"}
 
 
-async def announce(session, slug, send=False):
+async def announce(session, slug, send=False, actor=None):
     product = await session.scalar(select(Product).where(Product.slug == slug, Product.status == "published"))
     if not product or not await latest_installers(session, product.id):
         raise ValueError("Sản phẩm chưa có bộ cài công khai.")
@@ -212,6 +219,9 @@ async def announce(session, slug, send=False):
     if not send:
         return stats
     product_id, name = product.id, product.name
+    if actor:
+        audit(session, actor, "notice.start", product_id, "Bắt đầu gửi thông báo")
+        await session.commit()
     for key in ids:
         item = await session.get(Subscriber, key, with_for_update=True)
         if not item or not item.confirmed_at or await session.get(ProductNotice, (product_id, key)):
@@ -235,8 +245,8 @@ async def announce(session, slug, send=False):
 
 @router.get("/admin/community/notices/{slug}", dependencies=[Depends(admin_user)])
 @router.post("/admin/community/notices/{slug}", dependencies=[Depends(admin_user)])
-async def product_notice(slug: str, request: Request, session: DB):
+async def product_notice(slug: str, request: Request, session: DB, user=Depends(admin_user)):
     try:
-        return await announce(session, slug, send=request.method == "POST")
+        return await announce(session, slug, send=request.method == "POST", actor=user)
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from None

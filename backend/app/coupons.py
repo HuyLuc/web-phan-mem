@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .admin_common import audit
 from .auth import admin_user, optional_current_user
 from .db import get_session
 from .enums import DiscountType
@@ -129,6 +130,8 @@ async def create_coupon(
         is_active=body.is_active,
         product_id=body.product_id,
     )
+    coupon.id = uuid4()
+    audit(session, _admin, "coupon.create", coupon.id, "Tạo mã")
     session.add(coupon)
     try:
         await session.commit()
@@ -168,6 +171,7 @@ async def update_coupon(
     if body.is_active is not None:
         coupon.is_active = body.is_active
 
+    audit(session, _admin, "coupon.update", coupon.id, "Sửa mã")
     await session.commit()
     await session.refresh(coupon)
     return coupon
@@ -183,6 +187,7 @@ async def delete_coupon(
     coupon = await session.scalar(select(Coupon).where(Coupon.id == coupon_id))
     if not coupon:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy mã giảm giá.")
+    audit(session, _admin, "coupon.delete", coupon.id, "Xóa mã")
     await session.delete(coupon)
     await session.commit()
 

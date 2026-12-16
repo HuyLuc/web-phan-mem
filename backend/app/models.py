@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Any
 from uuid import UUID, uuid4
@@ -64,6 +64,7 @@ class User(Base):
     id: Mapped[PrimaryId]
     email: Mapped[str] = mapped_column(sa.String(255), unique=True)
     password_hash: Mapped[str | None] = mapped_column(sa.String(255))
+    last_session_at: Mapped[Timestamp | None]
     google_id: Mapped[str | None] = mapped_column(sa.String(255), unique=True)
     full_name: Mapped[str] = mapped_column(sa.String(150))
     role: Mapped[str] = mapped_column(sa.String(20), server_default=Role.CUSTOMER.value)
@@ -72,6 +73,14 @@ class User(Base):
     referral_code: Mapped[str | None] = mapped_column(sa.String(32), index=True, nullable=True)
     referred_by_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("users.id"), nullable=True)
     created_at: Mapped[CreatedAt]
+
+
+class DailyPageView(Base):
+    __tablename__ = "daily_page_views"
+    day: Mapped[date] = mapped_column(sa.Date, primary_key=True)
+    page: Mapped[str] = mapped_column(sa.String(24), primary_key=True)
+    views: Mapped[int] = mapped_column(sa.BigInteger)
+    first_at: Mapped[Timestamp]
 
 
 class RefreshSession(Base):

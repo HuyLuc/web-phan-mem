@@ -102,6 +102,7 @@ async def issue(session, user, response):
     access = jwt.encode({"sub": str(user.id), "iss": "storefront", "iat": now, "v": user.auth_version,
                          "exp": now + timedelta(minutes=15)}, signature_key(), algorithm="HS256")
     token = secrets.token_urlsafe(48)
+    user.last_session_at = now
     session.add(RefreshSession(token_hash=hashlib.sha256(token.encode()).hexdigest(),
                                user_id=user.id, expires_at=now + timedelta(days=30)))
     await session.commit()

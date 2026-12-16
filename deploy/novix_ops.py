@@ -198,8 +198,34 @@ def issues():
     return errors
 
 
+def publish_status(errors):
+    def timestamp(name):
+        path = OPS / (name + '.ok')
+        if path.exists():
+            return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).isoformat()
+
+    status = dict(checked_at=datetime.now(timezone.utc).isoformat(), issues=errors,
+                  disk_free_gib=round(shutil.disk_usage(ROOT).free / 1024**3, 1),
+                  ram_free_mib=int(re.search(r'MemAvailable:\s+(\d+)', Path('/proc/meminfo').read_text())[1]) // 1024,
+                  backup_at=timestamp('backup'), sync_at=timestamp('sync'), reconcile_at=timestamp('reconcile'))
+    # Only the sanitized snapshot crosses into the app. No host mount or Docker socket.
+    writer = """import sys, tempfile, os
+from app.config import get_settings
+directory = get_settings().log_dir
+with tempfile.NamedTemporaryFile(dir=directory, delete=False) as out:
+    out.write(sys.stdin.buffer.read())
+os.replace(out.name, directory / 'ops-status.json')
+"""
+    run('docker', 'exec', '-i', 'novix-backend-1', 'python', '-c', writer,
+        data=json.dumps(status).encode(), timeout=10)
+
+
 def monitor():
     errors = issues()
+    try:
+        publish_status(errors)
+    except (OSError, subprocess.SubprocessError):
+        print('Dashboard snapshot unavailable', file=sys.stderr)
     state = OPS / 'alert.json'
     last = json.loads(state.read_text()) if state.exists() else {'issues': [], 'sent': 0}
     if errors != last['issues'] or (errors and time.time() - last['sent'] >= 3600):

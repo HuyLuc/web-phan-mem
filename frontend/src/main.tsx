@@ -32,9 +32,27 @@ if (refParam) {
 const detailLink = (slug: string) => '/san-pham/' + encodeURIComponent(slug)
 const legal = {
   '/dieu-khoan': ['Điều khoản dịch vụ', 'Quy định sử dụng & Bản quyền phần mềm', 'Gói bản quyền quy định rõ thời hạn sử dụng và số thiết bị tối đa được phép kích hoạt. Mọi giấy phép được cấp phát đều có chữ ký số điện tử Ed25519 chống làm giả và bảo đảm quyền lợi chính chủ.'],
-  '/bao-mat': ['Chính sách bảo mật', 'Bảo vệ dữ liệu & Thiết bị khách hàng', 'NOVIX sử dụng thông tin tài khoản, giao dịch và mã nhận diện thiết bị để xử lý đơn hàng, quản lý bản quyền và hỗ trợ bạn. Khi bạn nạp tiền hoặc nhận email, các dịch vụ như payOS và Brevo có thể xử lý thông tin cần thiết cho giao dịch hoặc thư gửi đến bạn. Email đăng ký bản tin chỉ được dùng để xác nhận và thông báo phần mềm mới. Bạn có thể hủy qua liên kết trong email. Đề xuất có thể được đăng công khai sau khi duyệt. Phiếu bình chọn gắn với tài khoản, chỉ tổng số phiếu được công bố.'],
+  '/bao-mat': ['Chính sách bảo mật', 'Bảo vệ dữ liệu & Thiết bị khách hàng', 'NOVIX sử dụng thông tin tài khoản, giao dịch và mã nhận diện thiết bị để xử lý đơn hàng, quản lý bản quyền và hỗ trợ bạn. Khi bạn nạp tiền hoặc nhận email, các dịch vụ như payOS và Brevo có thể xử lý thông tin cần thiết cho giao dịch hoặc thư gửi đến bạn. Email đăng ký bản tin chỉ được dùng để xác nhận và thông báo phần mềm mới. Bạn có thể hủy qua liên kết trong email. Đề xuất có thể được đăng công khai sau khi duyệt. Phiếu bình chọn gắn với tài khoản, chỉ tổng số phiếu được công bố. NOVIX thống kê lượt xem theo nhóm trang và ngày, không gắn với tài khoản. Bạn có thể tắt bộ đếm này bằng Do Not Track hoặc Global Privacy Control. Để thống kê khách hoạt động, NOVIX lưu thời điểm đăng nhập hoặc làm mới phiên gần nhất.'],
   '/hoan-tien': ['Chính sách hoàn tiền', 'Cam kết minh bạch trong 7 ngày', 'Nếu phần mềm không tương thích hoặc gặp lỗi kỹ thuật không thể khắc phục, người dùng được quyền gửi yêu cầu hoàn tiền 100% trong vòng 7 ngày kể từ khi tạo mã bản quyền.'],
 } as const
+
+function measurePage() {
+  if (navigator.doNotTrack === '1' || ('globalPrivacyControl' in navigator && navigator.globalPrivacyControl)) return
+  const page = path === '/' ? 'home' : path.startsWith('/san-pham/') ? 'product'
+    : path === '/y-tuong' ? 'ideas' : path === '/gioi-thieu' ? 'about'
+    : editorialPaths.includes(path) ? 'blog' : path in legal ? 'legal'
+    : ['/tai-lieu', '/ho-tro'].includes(path) ? 'help' : null
+  if (!page) return
+  function count() {
+    if (document.visibilityState !== 'visible') return
+    document.removeEventListener('visibilitychange', count)
+    void fetch('/api/v1/traffic', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ page }), keepalive: true }).catch(() => {})
+  }
+  document.addEventListener('visibilitychange', count)
+  count()
+}
+measurePage()
 
 function Failure({ retry }: { retry: () => void }) {
   return (

@@ -16,6 +16,7 @@ from .admin import router as admin
 from .admin_ops import router as admin_ops
 from .affiliate import admin_affiliate_router, affiliate_router
 from .auth import router as auth
+from .console import router as console_router
 from .community import router as community
 from .catalog import DbSession, router as catalog
 from .config import frontend_origins, get_settings
@@ -52,6 +53,7 @@ app = FastAPI(
     docs_url="/docs" if development else None,
     redoc_url=None, openapi_url="/openapi.json" if development else None,
 )
+app.include_router(console_router)
 app.include_router(catalog, prefix="/api/v1")
 app.include_router(auth)
 app.include_router(community)
@@ -115,6 +117,8 @@ async def trace_request(request: Request, call_next):
             method=request.method, endpoint=endpoint, status=response.status_code,
             duration_ms=round((perf_counter() - start) * 1000, 2),
         ).info("request_completed")
+    if request.url.path.startswith("/api/v1/admin/"):
+        response.headers["Cache-Control"] = "private, no-store"
     response.headers["X-Trace-ID"] = request.state.trace_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"

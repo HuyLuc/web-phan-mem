@@ -6,19 +6,20 @@ export default function CommunityAdmin({ api, products }: { api: MemberRequest; 
   const [slug, setSlug] = useState('')
   const [feedback, setFeedback] = useState('')
   const [status, setStatus] = useState('pending')
+  const [sort, setSort] = useState('latest')
   const [offset, setOffset] = useState(0)
-  const [data, setData] = useState<Board & { subscribers: number }>()
+  const [data, setData] = useState<Board & { subscribers: number; ideas: number; votes: number }>()
   const [attempt, setAttempt] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
     setData(undefined); setError('')
-    api('community?status=' + status + '&offset=' + offset).then(result => {
+    api('community?status=' + status + '&sort=' + sort + '&offset=' + offset).then(result => {
       if (active) setData(result)
     }).catch(e => { if (active) setError(e.message) })
     return () => { active = false }
-  }, [status, attempt, offset])
+  }, [status, attempt, offset, sort])
   async function change(id: string, next: string) {
     if (next === 'public' && !window.confirm('Đã rà soát thông tin cá nhân và đồng ý công khai ý tưởng này?')) return
     setBusy(true)
@@ -58,9 +59,13 @@ export default function CommunityAdmin({ api, products }: { api: MemberRequest; 
       </div>
       {feedback && <p role="status">{feedback}</p>}
     </details>
-    <select aria-label="Trạng thái ý tưởng" value={status} disabled={busy} onChange={e => { setStatus(e.target.value); setOffset(0) }}>
+    <div className="customer-row"><select aria-label="Trạng thái ý tưởng" value={status} disabled={busy} onChange={e => { setStatus(e.target.value); setOffset(0) }}>
       <option value="pending">Chờ duyệt</option><option value="public">Công khai</option><option value="hidden">Đã ẩn</option>
     </select>
+    <select aria-label="Sắp xếp ý tưởng" value={sort} disabled={busy} onChange={e => { setSort(e.target.value); setOffset(0) }}>
+      <option value="latest">Mới nhất</option><option value="votes">Nhiều phiếu nhất</option>
+    </select>
+    {data && <span>{data.ideas} đề xuất · {data.votes} phiếu</span>}</div>
     {error && <p role="alert">{error} <button className="btn-secondary" onClick={() => setAttempt(v => v + 1)}>Thử lại</button></p>}
     {data?.items.length === 0 && <p>Chưa có ý tưởng ở mục này.</p>}
     {data?.items.map(item => <article key={item.id} className="nv-vote">

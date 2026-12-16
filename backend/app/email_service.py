@@ -1,11 +1,14 @@
 import logging
+import json
+import os
+import tempfile
 import base64
 import smtplib
 import ssl
 from email.message import EmailMessage
 from email.utils import formataddr
 from html import escape
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -37,6 +40,21 @@ class EmailService:
         return False
 
     async def send_email(self, to_email: str, subject: str, body_html: str, body_text: str | None = None, *, idempotency_key: str | None = None) -> bool:
+        accepted = False
+        try:
+            accepted = await self._deliver(to_email, subject, body_html, body_text, idempotency_key=idempotency_key)
+            return accepted
+        finally:
+            settings = get_settings()
+            try:
+                with tempfile.NamedTemporaryFile(mode="w", dir=settings.log_dir, delete=False) as tmp:
+                    json.dump(dict(accepted=bool(accepted), provider=settings.email_provider,
+                                   at=datetime.now(timezone.utc).isoformat()), tmp)
+                os.replace(tmp.name, settings.log_dir / "mail-status.json")
+            except OSError:
+                logger.warning("Unable to record mail service status")
+
+    async def _deliver(self, to_email, subject, body_html, body_text, *, idempotency_key):
         settings = get_settings()
         provider = settings.email_provider
         if provider == "disabled":

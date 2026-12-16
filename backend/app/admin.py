@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, EmailStr, Field
@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .admin_common import date_filter
+from .admin_common import audit, date_filter
 from .auth import admin_user
 from .catalog import Category, OperatingSystem
 from .db import get_session
@@ -71,9 +71,14 @@ class RefundRequest(BaseModel):
     admin_note: str | None = Field(default=None, max_length=1000)
 
 
-async def persist(session, record, fields):
+async def persist(session, record, fields, user):
     for key, value in fields.model_dump().items():
         setattr(record, key, value)
+    kind = "product" if isinstance(record, Product) else "plan"
+    action = "update" if record.id else "create"
+    if not record.id:
+        record.id = uuid4()
+    audit(session, user, f"{kind}.{action}", record.id, "Danh mục")
     session.add(record)
     try:
         await session.commit()
@@ -108,23 +113,24 @@ async def get_discovery(product_id: UUID, session: AsyncSession = Depends(get_se
 
 
 @router.put('/products/{product_id}/discovery')
-async def update_discovery(product_id: UUID, body: DiscoveryFields, session: AsyncSession = Depends(get_session)):
+async def update_discovery(product_id: UUID, body: DiscoveryFields, user: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
     product = await existing(session, Product, product_id)
     product.category = body.category
     for system in ('windows','macos','linux'):
         setattr(product,'supports_'+system,system in body.operating_systems)
+    audit(session, user, "product.discovery", product.id, "Phân loại")
     await session.commit()
     return body
 
 
 @router.post("/products", status_code=201)
-async def create_product(body: ProductFields, session: AsyncSession = Depends(get_session)):
-    return await persist(session, Product(), body)
+async def create_product(body: ProductFields, user: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    return await persist(session, Product(), body, user)
 
 
 @router.put("/products/{product_id}")
-async def update_product(product_id: UUID, body: ProductFields, session: AsyncSession = Depends(get_session)):
-    return await persist(session, await existing(session, Product, product_id), body)
+async def update_product(product_id: UUID, body: ProductFields, user: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    return await persist(session, await existing(session, Product, product_id), body, user)
 
 
 @router.get("/products/{product_id}/plans")
@@ -134,14 +140,14 @@ async def plans(product_id: UUID, session: AsyncSession = Depends(get_session)):
 
 
 @router.post("/products/{product_id}/plans", status_code=201)
-async def create_plan(product_id: UUID, body: PlanFields, session: AsyncSession = Depends(get_session)):
+async def create_plan(product_id: UUID, body: PlanFields, user: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
     await existing(session, Product, product_id)
-    return await persist(session, ProductPlan(product_id=product_id), body)
+    return await persist(session, ProductPlan(product_id=product_id), body, user)
 
 
 @router.put("/plans/{plan_id}")
-async def update_plan(plan_id: UUID, body: PlanFields, session: AsyncSession = Depends(get_session)):
-    return await persist(session, await existing(session, ProductPlan, plan_id), body)
+async def update_plan(plan_id: UUID, body: PlanFields, user: User = Depends(admin_user), session: AsyncSession = Depends(get_session)):
+    return await persist(session, await existing(session, ProductPlan, plan_id), body, user)
 
 
 @router.get("/settings", response_model=dict[str, Any])
@@ -157,6 +163,7 @@ async def update_setting(
     session: AsyncSession = Depends(get_session),
 ):
     try:
+        audit(session, user, "setting.update", user.id, key)
         await settings_service.write(session, key, body.value, updated_by=user.id)
     except ValueError as err:
         raise HTTPException(400, str(err))
@@ -189,7 +196,6 @@ async def manual_credit_webhook(
     user: User = Depends(admin_user),
     session: AsyncSession = Depends(get_session),
 ):
-    from .admin_common import audit
     from .bank_payload import received_amount
     from .payment_lock import lock_bank_reference
     webhook_log = await session.get(WebhookLog, webhook_id, with_for_update=True)
@@ -363,6 +369,7 @@ async def refund_order(
             for device in active_devices:
                 device.revoked_at = now
 
+    audit(session, user, "order.refund", order.id, body.refund_method)
     from .notifications import notify
     await notify(session,order.user_id,f'refund:{order.id}','Đơn hàng đã được hoàn tiền',
         f'Đơn {order.order_code} đã được hoàn tiền theo phương thức {body.refund_method}. Xem chi tiết trong lịch sử đơn hàng.', '/tai-khoan?tab=orders')
