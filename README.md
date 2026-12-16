@@ -2,6 +2,10 @@
 
 Storefront tiếng Việt với React, Vite, Tailwind CSS, FastAPI và PostgreSQL. Khách có thể duyệt danh mục, xem gói giá và đăng ký tài khoản. Quản trị viên có thể xuất bản sản phẩm, quản lý gói giá và cập nhật cấu hình nghiệp vụ.
 
+## Tự động triển khai
+
+Mỗi lần push hoặc merge vào `main`, [GitHub Actions](https://github.com/HuyLuc/web-phan-mem/actions/workflows/production.yml) kiểm thử và triển khai lên [thieuhuyluc.cv](https://thieuhuyluc.cv). Xem [hướng dẫn vận hành và khôi phục](deploy/GITHUB-ACTIONS.md).
+
 ## Chạy trên Windows
 
 Cần Python 3.11 trở lên, Node.js 22.12 trở lên và Docker Desktop chạy Linux containers. Từ thư mục dự án, tạo cấu hình phát triển và khởi động PostgreSQL.
