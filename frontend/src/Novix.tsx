@@ -1,4 +1,5 @@
 import { useState, type SVGProps } from 'react'
+import HeroEmblem from './HeroEmblem'
 import { Horizon, useHeroLayout, useReveal } from './NovixMotion'
 
 type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid' | 'bell' | 'wallet' | 'library' | 'orders' | 'help' | 'chevron' | 'user' | 'affiliate'
@@ -42,9 +43,11 @@ export function ThemeToggle() {
 }
 export function Hero({ upcoming = false }: { upcoming?: boolean }) {
   const motion = useHeroLayout()
+  const [still, setStill] = useState(false)
+  const motionLabel = still ? 'Tiếp tục chuyển động minh họa' : 'Tạm dừng chuyển động minh họa'
   const platformReveal = useReveal<HTMLDivElement>()
   return <>
-    <div className="novix-hero-stage" ref={motion.ref}>
+    <div className="novix-hero-stage" ref={motion.ref} data-still={still || undefined}>
     <Horizon />
     <header className="novix-hero">
       <div className="novix-hero-copy">
@@ -58,10 +61,16 @@ export function Hero({ upcoming = false }: { upcoming?: boolean }) {
           <div><Icon name="download" /><span><strong>Tải xuống an toàn</strong><small>Kiểm tra SHA-256</small></span></div>
         </div>
       </div>
-      <div className="novix-hero-art"><div className="novix-art-glow" /><img className="novix-hero-light" src="/novix-hero-v2-light.webp" width="1402" height="1122" alt="Biểu tượng N xanh NOVIX bằng vật liệu bóng trên bệ trắng, bao quanh bởi các thẻ phần mềm bằng kính" fetchPriority="high" /><img className="novix-hero-dark" src="/novix-hero-v2-dark.webp" width="1402" height="1122" alt="Biểu tượng N xanh NOVIX với phản chiếu ánh sáng trên bệ kính navy, bao quanh bởi các thẻ phần mềm" /><div className="novix-art-caption"><span /> SOFTWARE. <strong>SIMPLIFIED.</strong></div></div>
+      <HeroEmblem />
     </header>
     <div className="novix-scene-toolbar">
       <a className="novix-scroll-hint" href="#danh-muc"><span aria-hidden="true">↓</span> Cuộn để khám phá</a>
+      <button className="nv-motion-toggle" type="button" aria-label={motionLabel} title={motionLabel}
+        onClick={() => setStill(value => !value)}>
+        <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+          <path d={still ? 'M4 2 14 8 4 14Z' : 'M3 2H6V14H3ZM10 2H13V14H10Z'} />
+        </svg>
+      </button>
     </div>
     </div>
     <div className="novix-platform-strip" ref={platformReveal}><span>CHO CÔNG VIỆC. CHO SÁNG TẠO. CHO BẠN.</span><div><span>Windows</span><i /> <span>macOS</span><i /><span>Linux</span><i /><span>Desktop apps</span></div></div>
