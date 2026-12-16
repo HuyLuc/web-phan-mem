@@ -88,7 +88,7 @@ type AffiliateDashboard = {
 }
 
 const scripts = new Map<string, Promise<void>>()
-function loadScript(url: string) {
+export function loadScript(url: string) {
   if (!scripts.has(url)) {
     scripts.set(url, new Promise<void>((resolve, reject) => {
       const tag = document.createElement('script')

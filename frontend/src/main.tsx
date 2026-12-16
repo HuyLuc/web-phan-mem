@@ -13,6 +13,9 @@ import NotificationsPage from './Notifications'
 import ProductReviews from './ProductReviews'
 import { categories, operatingSystems } from './ProductDiscovery'
 import SiteHeader from './SiteHeader'
+import { Ideas, Newsletter, Subscription } from './Community'
+import { Editorial, editorialPaths } from './Editorial'
+import './community.css'
 import ProductShare from './ProductShare'
 import './style.css'
 import './novix.css'
@@ -29,7 +32,7 @@ if (refParam) {
 const detailLink = (slug: string) => '/san-pham/' + encodeURIComponent(slug)
 const legal = {
   '/dieu-khoan': ['Điều khoản dịch vụ', 'Quy định sử dụng & Bản quyền phần mềm', 'Gói bản quyền quy định rõ thời hạn sử dụng và số thiết bị tối đa được phép kích hoạt. Mọi giấy phép được cấp phát đều có chữ ký số điện tử Ed25519 chống làm giả và bảo đảm quyền lợi chính chủ.'],
-  '/bao-mat': ['Chính sách bảo mật', 'Bảo vệ dữ liệu & Thiết bị khách hàng', 'NOVIX sử dụng thông tin tài khoản, giao dịch và mã nhận diện thiết bị để xử lý đơn hàng, quản lý bản quyền và hỗ trợ bạn. Khi bạn nạp tiền hoặc nhận email, các dịch vụ như payOS và Brevo có thể xử lý thông tin cần thiết cho giao dịch hoặc thư gửi đến bạn.'],
+  '/bao-mat': ['Chính sách bảo mật', 'Bảo vệ dữ liệu & Thiết bị khách hàng', 'NOVIX sử dụng thông tin tài khoản, giao dịch và mã nhận diện thiết bị để xử lý đơn hàng, quản lý bản quyền và hỗ trợ bạn. Khi bạn nạp tiền hoặc nhận email, các dịch vụ như payOS và Brevo có thể xử lý thông tin cần thiết cho giao dịch hoặc thư gửi đến bạn. Email đăng ký bản tin chỉ được dùng để xác nhận và thông báo phần mềm mới. Bạn có thể hủy qua liên kết trong email. Đề xuất có thể được đăng công khai sau khi duyệt. Phiếu bình chọn gắn với tài khoản, chỉ tổng số phiếu được công bố.'],
   '/hoan-tien': ['Chính sách hoàn tiền', 'Cam kết minh bạch trong 7 ngày', 'Nếu phần mềm không tương thích hoặc gặp lỗi kỹ thuật không thể khắc phục, người dùng được quyền gửi yêu cầu hoàn tiền 100% trong vòng 7 ngày kể từ khi tạo mã bản quyền.'],
 } as const
 
@@ -115,19 +118,7 @@ function Catalog() {
       <Hero upcoming={upcoming} />
       <section id="danh-muc" className="catalog-section">
         {upcoming ? (
-          <div className="launch-info">
-            <div>
-              <div className="novix-eyebrow">CÙNG XÂY DỰNG NOVIX</div>
-              <h2 className="catalog-title">Bạn cần công cụ gì<span>?</span></h2>
-              <p>Danh mục chưa mở bán. Bạn có thể gửi ý tưởng ngay trong mục hỗ trợ sau khi đăng nhập. Chưa cần nạp tiền vào ví.</p>
-              <a className="btn-secondary" href="/ho-tro?gop-y=phan-mem">Gửi đề xuất <Icon name="arrow" /></a>
-            </div>
-            <ol>
-              <li>Việc nào đang tốn thời gian của bạn?</li>
-              <li>Bạn dùng Windows, macOS hay Linux?</li>
-              <li>Bạn muốn phần mềm giúp gì?</li>
-            </ol>
-          </div>
+          <Newsletter />
         ) : <>
         <div className="catalog-header" ref={reveal}>
           <div className="catalog-header-top">
@@ -532,6 +523,10 @@ function Footer() {
           <p>Phần mềm phù hợp. Trải nghiệm trọn vẹn.</p>
         </div>
         <div className="footer-links">
+          <a className="footer-link" href="/gioi-thieu">Giới thiệu</a>
+          <a className="footer-link" href="/blog">Blog</a>
+          <a className="footer-link" href="/y-tuong">Ý tưởng</a>
+          <a className="footer-link" href="/nhan-tin">Nhận tin</a>
           <a className="footer-link" href="/dieu-khoan">Điều khoản</a>
           <a className="footer-link" href="/bao-mat">Bảo mật</a>
           <a className="footer-link" href="/hoan-tien">Hoàn tiền</a>
@@ -546,7 +541,13 @@ function Footer() {
 function App() {
   let content = <Catalog />
 
-  if (path === '/thong-bao') {
+  if (path === '/y-tuong' || (path === '/ho-tro' && new URLSearchParams(location.search).get('gop-y') === 'phan-mem')) {
+    content = <Ideas />
+  } else if (path === '/nhan-tin') {
+    content = <Subscription />
+  } else if (editorialPaths.includes(path)) {
+    content = <Editorial path={path} />
+  } else if (path === '/thong-bao') {
     content = <NotificationsPage />
   } else if (path === '/ho-tro') {
     content = <SupportPage />

@@ -66,6 +66,12 @@ async def run(args):
                 await seed_catalog(session)
             elif args.command == "promote-admin":
                 await promote_admin(session, args.email)
+            elif args.command == "announce-product":
+                from .community import announce
+                stats = await announce(session, args.slug, args.send)
+                print(json.dumps(stats))
+                if stats["failed"]:
+                    raise ValueError("Có thư chưa gửi được.")
             elif args.command == "reconcile-payos":
                 from .reconcile import reconcile
                 stats = await reconcile(apply=args.apply)
@@ -95,6 +101,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("seed-catalog", help="Thêm sản phẩm minh họa trong môi trường phát triển.")
     commands.add_parser("remind-expiring-licenses", help="Gửi nhắc hạn một lần, ghi trạng thái chống lặp trong DB.")
+    notice = commands.add_parser("announce-product", help="Kiểm tra số người đăng ký nhận tin.")
+    notice.add_argument("slug")
+    notice.add_argument("--send", action="store_true", help="Gửi tối đa 50 thư cho người đã xác nhận.")
     payos = commands.add_parser("reconcile-payos", help="Kiểm tra lệnh payOS trong 48 giờ qua.")
     payos.add_argument("--apply", action="store_true", help="Ghi nhận lệnh đã xác minh vào ví.")
     promote = commands.add_parser("promote-admin", help="Cấp quyền quản trị viên cho tài khoản.")

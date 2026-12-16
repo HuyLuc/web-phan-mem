@@ -500,3 +500,35 @@ class LicenseReminder(Base):
     last_error: Mapped[str | None] = mapped_column(sa.String(100))
     created_at: Mapped[CreatedAt]
 
+
+
+class CommunityIdea(Base):
+    __tablename__ = "community_ideas"
+    id: Mapped[PrimaryId]
+    title: Mapped[str] = mapped_column(sa.String(100))
+    body: Mapped[str] = mapped_column(sa.String(1500))
+    status: Mapped[str] = mapped_column(sa.String(16), default="pending")
+    editorial: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[CreatedAt]
+
+
+class IdeaVote(Base):
+    __tablename__ = "idea_votes"
+    idea_id: Mapped[UUID] = mapped_column(sa.ForeignKey("community_ideas.id"), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), primary_key=True)
+
+
+class Subscriber(Base):
+    __tablename__ = "subscribers"
+    id: Mapped[PrimaryId]
+    email: Mapped[str] = mapped_column(sa.String(255), unique=True)
+    token_hash: Mapped[str | None] = mapped_column(sa.String(64), unique=True)
+    requested_at: Mapped[Timestamp]
+    confirmed_at: Mapped[Timestamp | None]
+
+
+class ProductNotice(Base):
+    __tablename__ = "product_notices"
+    product_id: Mapped[UUID] = mapped_column(sa.ForeignKey("products.id"), primary_key=True)
+    subscriber_id: Mapped[UUID] = mapped_column(sa.ForeignKey("subscribers.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[CreatedAt]

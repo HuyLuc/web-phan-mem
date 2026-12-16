@@ -34,6 +34,10 @@ export default function SiteHeader() {
       <Brand />
       <div className={`nav-links header-nav-links${menuOpen ? ' is-open' : ''}`} id="header-navigation" ref={menu}>
         <a className="nav-link" href="/" aria-current={path === '/' || path.startsWith('/san-pham/') ? 'page' : undefined}><Icon name="grid" /><span>Phần mềm</span></a>
+        {!user && <>
+          <a className="nav-link" href="/y-tuong" aria-current={path === '/y-tuong' ? 'page' : undefined}><Icon name="note" /><span>Ý tưởng</span></a>
+          <a className="nav-link" href="/blog" aria-current={path.startsWith('/blog') ? 'page' : undefined}><Icon name="library" /><span>Blog</span></a>
+        </>}
         {user && <>
           <a className="nav-link" href="/tai-khoan?tab=licenses" aria-current={path === '/tai-khoan' && tab === 'licenses' ? 'page' : undefined}><Icon name="library" /><span>Thư viện</span></a>
           <a className="nav-link" href="/tai-khoan?tab=orders" aria-current={path === '/tai-khoan' && tab === 'orders' ? 'page' : undefined}><Icon name="orders" /><span>Đơn hàng</span></a>
@@ -43,6 +47,9 @@ export default function SiteHeader() {
         <details className="header-help" ref={help} name="header-menu">
           <summary className={`nav-link${helpActive ? ' is-active' : ''}`}><Icon name="help" /><span>Trợ giúp</span><Icon name="chevron" /></summary>
           <nav className="header-help-panel" aria-label="Menu trợ giúp">
+            <a href="/gioi-thieu"><Icon name="grid" /><span><strong>Giới thiệu NOVIX</strong></span></a>
+            {user && <><a href="/y-tuong"><Icon name="note" /><span><strong>Ý tưởng</strong></span></a>
+              <a href="/blog"><Icon name="library" /><span><strong>Blog</strong></span></a></>}
             <a href="/ho-tro" aria-current={path === '/ho-tro' ? 'page' : undefined}><Icon name="support" /><span><strong>Trung tâm hỗ trợ</strong><small>FAQ và yêu cầu hỗ trợ của bạn</small></span></a>
             <a href="/tai-lieu" aria-current={path === '/tai-lieu' ? 'page' : undefined}><Icon name="note" /><span><strong>Hướng dẫn sử dụng</strong><small>Cài đặt, kích hoạt và tải phần mềm</small></span></a>
           </nav>

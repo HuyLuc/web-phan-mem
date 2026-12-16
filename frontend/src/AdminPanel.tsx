@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import CommunityAdmin from './CommunityAdmin'
 import ProductLaunch from './ProductLaunch'
 import ReleaseUpload from './ReleaseUpload'
 import AdminOperations from './AdminOperations'
@@ -104,7 +105,7 @@ type AdminAffiliateStats = {
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function AdminPanel({ token, renew }: { token: string; renew: () => Promise<string> }) {
-  const [tab, setTab] = useState<'reviews' | 'support' | 'operations' | 'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'affiliate' | 'settings'>('catalog')
+  const [tab, setTab] = useState<'community' | 'reviews' | 'support' | 'operations' | 'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'affiliate' | 'settings'>('catalog')
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
   const [catalogSelection, setCatalogSelection] = useState(0)
@@ -332,6 +333,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       </div>
 
       <div className="admin-tabs">
+        <button className={`admin-tab ${tab === 'community' ? 'active' : ''}`} onClick={() => setTab('community')}>Cộng đồng</button>
         <button className={`admin-tab ${tab === 'reviews' ? 'active' : ''}`} onClick={() => setTab('reviews')}>Đánh giá khách hàng</button>
         <button className={`admin-tab ${tab === 'support' ? 'active' : ''}`} onClick={() => setTab('support')}>Yêu cầu hỗ trợ</button>
         <button className={`admin-tab ${tab === 'operations' ? 'active' : ''}`} onClick={() => setTab('operations')}>License, Hỗ trợ & Báo cáo</button>
@@ -382,7 +384,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
       {message && <div style={{ color: 'var(--color-success-text)', background: 'var(--color-success-bg)', border: '1px solid var(--color-ash)', padding: 10, borderRadius: 6, marginBottom: 16, fontSize: 13 }}>{message}</div>}
 
-      {tab === 'reviews' ? <AdminReviews api={api} /> : tab === 'support' ? <SupportWorkspace request={api} admin /> : tab === 'operations' ? <AdminOperations api={api} token={token} renew={renew} products={products} /> : tab === 'catalog' ? (
+      {tab === 'community' ? <CommunityAdmin api={api} products={products.filter(p => p.status === 'published')} /> : tab === 'reviews' ? <AdminReviews api={api} /> : tab === 'support' ? <SupportWorkspace request={api} admin /> : tab === 'operations' ? <AdminOperations api={api} token={token} renew={renew} products={products} /> : tab === 'catalog' ? (
         <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
           <div className="account-card" style={{ padding: 24 }}>
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>

@@ -1,0 +1,66 @@
+.nv-page, .nv-signup, .nv-vote { color: var(--color-midnight-ink); overflow-wrap: anywhere; }
+.nv-page { max-width: 1120px; margin: 0 auto; padding: clamp(42px,6vw,84px) 24px 90px; }
+.nv-page h1, .nv-signup h2 { font-size: clamp(32px,4.5vw,54px); line-height: 1.18; letter-spacing: -.045em; font-weight: 800; margin: 12px 0 16px; }
+.nv-page h1 span, .nv-signup h2 span, .nv-stories > a > span { color: var(--color-electric-blue); }
+.nv-page p, .nv-vote p, .nv-signup p { color: var(--color-slate); line-height: 1.8; margin: 0 0 20px; }
+.nv-page h2:not(.nv-signup h2) { margin: 0 0 12px; font-size: 23px; line-height: 1.4; letter-spacing: -.025em; font-weight: 750; }
+.nv-page small, .nv-form small, .nv-consent span, .nv-vote small { color: var(--color-steel); font-size: 13px; line-height: 1.65; }
+.nv-page p a, .nv-link, .nv-consent a { color: var(--color-electric-blue); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.nv-signup, .nv-columns { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(340px,1fr); gap: clamp(24px,5vw,64px); align-items: start; }
+.nv-columns { margin-top: 40px; }
+.nv-signup, .nv-propose { scroll-margin-top: 140px; border: 1px solid var(--color-ash); border-radius: 24px; padding: clamp(22px,4vw,48px); background-color: var(--color-paper-mist); }
+.nv-signup { align-items: center; }
+.nv-signup h2 { font-size: clamp(30px,3.6vw,44px); }
+.nv-signup .btn-primary, .nv-propose .btn-primary { width: fit-content; justify-content: center; min-height: 46px; }
+.nv-propose { padding: clamp(20px,2.4vw,32px); }
+.nv-form, .nv-form label { display: grid; gap: 12px; min-width: 0; font-size: 14px; font-weight: 650; }
+.nv-form label { gap: 8px; }
+.nv-form .nv-consent { display: flex; align-items: start; font-weight: 500; }
+.nv-form .nv-consent input { flex: none; margin-top: 2px; width: 18px; height: 18px; accent-color: var(--color-electric-blue); }
+.nv-form input:not([type=checkbox]), .nv-form textarea {
+  width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid var(--color-smoke); border-radius: 10px;
+  background: var(--color-canvas-white); color: var(--color-midnight-ink); font: inherit; font-weight: 500; line-height: 1.6;
+}
+.nv-form textarea { resize: vertical; }
+.nv-form [role=alert] { color: var(--color-error-text); }
+.nv-form button:disabled { opacity: .65; cursor: wait; }
+.nv-challenge { max-width: 100%; min-width: 0; }
+.nv-vote { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--color-ash); padding: 22px 0; }
+.nv-columns .nv-vote:first-of-type { margin-top: 18px; }
+.nv-vote h3 { margin: 4px 0 8px; line-height: 1.45; font-size: 18px; font-weight: 750; }
+.nv-vote p { margin: 0; font-size: 14px; white-space: pre-line; }
+.nv-vote > button { flex: none; width: 90px; padding: 10px 4px; border: 1px solid var(--color-smoke); background: var(--color-paper-mist); color: var(--color-electric-blue); font-size: 12px; font-weight: 650; border-radius: 14px; cursor: pointer; }
+.nv-vote > button span { display: block; font-size: 19px; }
+.nv-vote > button[aria-pressed=true], .nv-vote > button:hover { background: var(--color-electric-blue); color: white; }
+.nv-article { max-width: 790px; }
+.nv-article .novix-eyebrow { margin-top: 32px; }
+.nv-article h1 { font-size: clamp(32px,4.2vw,48px); }
+.nv-page .nv-lead { font-size: 18px; line-height: 1.8; max-width: 68ch; }
+.nv-article section, .nv-article > h2, .nv-article aside { margin-top: 34px !important; }
+.nv-article aside { padding: 26px; background: var(--color-paper-mist); border-radius: 18px; }
+.nv-stories { margin-top: 42px; }
+.nv-stories > a { display: grid; grid-template-columns: 12% 1fr auto; gap: 20px; align-items: start; padding: clamp(24px,4vw,42px) 0; color: inherit; text-decoration: none; border-top: 1px solid var(--color-smoke); }
+.nv-stories > a > strong { color: var(--color-silver); font-size: clamp(24px,5vw,58px); line-height: 1; letter-spacing: -.06em; }
+.nv-stories > a > span { font-size: 28px; }
+.nv-stories .novix-eyebrow { margin-bottom: 10px; }
+.nv-stories a:hover h2 { color: var(--color-electric-blue); }
+.nv-stories p { margin: 0; max-width: 66ch; }
+.footer .footer-links { flex-wrap: wrap; max-width: 720px; row-gap: 16px; }
+@media (max-width: 800px) {
+  .nv-signup, .nv-columns { grid-template-columns: minmax(0,1fr); }
+  .nv-stories > a { grid-template-columns: 1fr auto; gap: 10px; }
+  .nv-stories > a > strong { display: none; }
+  .nv-vote { flex-wrap: wrap; }
+  .nv-vote > button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; width: auto; min-height: 44px; }
+  .nv-vote > button span { font-size: 16px; }
+  .nv-signup .btn-primary, .nv-propose .btn-primary { width: 100%; }
+}
+@media (max-width: 380px) {
+  .nv-page { padding-inline: 16px; }
+  .nv-signup, .nv-propose { padding: 18px 14px; }
+}
+
+.nv-page .nv-jump { display: none; }
+@media (max-width: 800px) {
+  .nv-page .nv-jump { display: inline-flex; white-space: normal; text-align: center; min-height: 44px; }
+}

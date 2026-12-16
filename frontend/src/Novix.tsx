@@ -51,7 +51,7 @@ export function Hero({ upcoming = false }: { upcoming?: boolean }) {
         <div className="novix-eyebrow"><span /> {upcoming ? 'NOVIX · SẮP RA MẮT' : 'PHẦN MỀM TỐT. TRẢI NGHIỆM TỐT HƠN.'}</div>
         <h1>{upcoming ? <>Phần mềm mới.<br /><span>Sắp có tại NOVIX.</span></> : <>Mọi phần mềm bạn cần.<br /><span>Tất cả ở một nơi.</span></>}</h1>
         <p>{upcoming ? 'Chúng mình đang chuẩn bị những ứng dụng đầu tiên. Bạn muốn có công cụ nào để công việc hằng ngày dễ dàng hơn?' : 'Khám phá những ứng dụng giúp bạn làm việc hiệu quả hơn. Chọn phần mềm, nhận bản quyền và bắt đầu — thật đơn giản.'}</p>
-        <div className="novix-hero-actions"><a className="btn-primary" href={upcoming ? '/ho-tro?gop-y=phan-mem' : '#danh-muc'}>{upcoming ? 'Góp ý phần mềm' : 'Khám phá phần mềm'} <Icon name="arrow" /></a><a className="btn-secondary" href="/tai-lieu">Hướng dẫn sử dụng <Icon name="arrow" /></a></div>
+        <div className="novix-hero-actions"><a className="btn-primary" href={upcoming ? '/y-tuong' : '#danh-muc'}>{upcoming ? 'Góp ý phần mềm' : 'Khám phá phần mềm'} <Icon name="arrow" /></a><a className="btn-secondary" href={upcoming ? '#nhan-tin' : '/tai-lieu'}>{upcoming ? 'Nhận tin ra mắt' : 'Hướng dẫn sử dụng'} <Icon name="arrow" /></a></div>
         <div className="novix-trust">
           <div><Icon name="shield" /><span><strong>Bản quyền minh bạch</strong><small>Thông tin gói rõ ràng</small></span></div>
           <div><Icon name="zap" /><span><strong>Kích hoạt thuận tiện</strong><small>Quản lý ngay tại tài khoản</small></span></div>
