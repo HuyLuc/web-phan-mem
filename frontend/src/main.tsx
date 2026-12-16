@@ -5,6 +5,7 @@ import { money, platformName, useApi, type Product, type ProductDetail, type Pub
 import Account, { Admin } from './Account'
 import { refresh } from './session'
 import Checkout from './Checkout'
+import { Favorites, Heart, Compare, Programs, useOffers, offerPrice, PaymentStatus, type Receipt } from './Shopping'
 import { Brand, Hero, Icon } from './Novix'
 import { ScrollEffects, useReveal } from './NovixMotion'
 import PasswordRecovery from './PasswordRecovery'
@@ -96,6 +97,7 @@ function ProductCard({ product }: { product: Product }) {
         </div>
       </div>
 
+      <Heart product={product} />
       <div className="product-card-bottom">
         <div className="product-price-block">
           <span className="product-price-label">Giá từ</span>
@@ -206,6 +208,19 @@ function Catalog() {
 
 function ProductDetailView({ slug }: { slug: string }) {
   const { result, retry } = useApi<ProductDetail>('products/' + encodeURIComponent(slug))
+  const programs = useOffers(result.state === 'ready' && !result.value.is_free ? result.value.id : undefined)
+  const [offerId, setOfferId] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [payment, setPayment] = useState<Receipt>()
+  const purchaseId = payment?.id || new URLSearchParams(location.search).get('purchase')
+  const paying = purchaseId && /^[a-f0-9-]{36}$/i.test(purchaseId)
+  function showPayment(info: Receipt) {
+    const url = new URL(location.href)
+    url.searchParams.set('purchase', info.id)
+    history.replaceState(null, '', url)
+    setPayment(info)
+    document.getElementById('buy')?.scrollIntoView({ block: 'start' })
+  }
   const [selectedPlanId, setSelectedPlanId] = useState<string>(() => new URLSearchParams(location.search).get('plan') || '')
   const [errorMsg, setErrorMsg] = useState('')
   const [downloadingPlatform, setDownloadingPlatform] = useState<string | null>(null)
@@ -257,6 +272,12 @@ function ProductDetailView({ slug }: { slug: string }) {
   const canBuy = !p.is_free && installers.length > 0 && p.plans.length > 0
   const activePlan = p.plans.find(x => x.id === selectedPlanId) || p.plans[0]
 
+  const selected = programs.offers.find(o => o.id === offerId)
+  const offerGone = Boolean(offerId && !selected)
+  function pick(id: string) {
+    setSelectedPlanId(id); setOfferId(''); handleRemoveCoupon()
+  }
+
   async function handleApplyCoupon() {
     if (!couponCode.trim()) return
     setCheckingCoupon(true)
@@ -305,6 +326,7 @@ function ProductDetailView({ slug }: { slug: string }) {
               <div>
                 <h1 className="detail-title">{p.name}</h1>
                 <p className="detail-desc">{p.short_description}</p>
+                <Heart product={p} />
               </div>
             </div>
             <div className="detail-platforms">
@@ -350,11 +372,16 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             </div>
           )}
+          {canBuy && !paying && !submitting && !checkingCoupon && <Compare plans={p.plans} current={selected ? '' : activePlan.id} pick={pick} />}
           <ProductReviews slug={p.slug} />
         </div>
 
         <div className="detail-sidebar">
-          <div className="checkout-card">
+          <div className="checkout-card" id="buy" tabIndex={-1}>
+            {paying ? <>
+              <PaymentStatus id={purchaseId} initial={payment} />
+              <p>Kiểm tra ví và đơn hàng trước khi <a href={detailLink(p.slug)}>chọn lại gói</a>.</p>
+            </> : <fieldset className="nv-selection" disabled={submitting}>
             <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px 0', color: 'var(--color-midnight-ink)' }}>
               {!installers.length ? 'Đang chuẩn bị phát hành' : p.is_free ? 'Tải phần mềm miễn phí' : 'Chọn gói bản quyền'}
             </h2>
@@ -362,14 +389,14 @@ function ProductDetailView({ slug }: { slug: string }) {
             {canBuy && (
               <div className="plan-picker" role="group" aria-label="Chọn gói bản quyền">
                 {p.plans.map(plan => {
-                  const isCur = (activePlan?.id || p.plans[0]?.id) === plan.id
+                  const isCur = !selected && (activePlan?.id || p.plans[0]?.id) === plan.id
                   return (
                     <button
                       key={plan.id}
                       type="button"
                       className={`plan-item ${isCur ? 'selected' : ''}`}
                       aria-pressed={isCur}
-                      onClick={() => { setSelectedPlanId(plan.id); handleRemoveCoupon() }}
+                      disabled={checkingCoupon} onClick={() => pick(plan.id)}
                     >
                       <span>
                         <span className="plan-name">{plan.name}</span>
@@ -384,7 +411,12 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             )}
 
-            {canBuy && (
+            {canBuy && !checkingCoupon && <Programs offers={programs.offers} selected={offerId} choose={key => {
+              handleRemoveCoupon(); setOfferId(key)
+            }} />}
+            {canBuy && programs.error && <p role="alert">{programs.error}</p>}
+            {offerGone && <p role="alert">Ưu đãi không còn hiệu lực. Vui lòng chọn lại gói.</p>}
+            {canBuy && !selected && !offerGone && (
               <div style={{ marginTop: 16, marginBottom: 16, borderTop: '1px solid var(--color-ash)', paddingTop: 14 }}>
                 <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-midnight-ink)', marginBottom: 6 }}>
                   Mã ưu đãi / Giảm giá (Coupon):
@@ -443,7 +475,10 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             )}
 
-            {canBuy && <div style={{ borderTop: '1px solid var(--color-ash)', paddingTop: 12, marginBottom: 16 }}>
+            {selected && <div className="nv-total"><strong>{selected.title}</strong>
+              <p>{selected.kind === 'combo' ? 'Hai bản quyền riêng · ' : ''}Không cộng dồn mã giảm giá.</p>
+              Tổng thanh toán <strong>{money.format(offerPrice(selected))}</strong></div>}
+            {canBuy && !selected && !offerGone && <div style={{ borderTop: '1px solid var(--color-ash)', paddingTop: 12, marginBottom: 16 }}>
               {couponDiscount > 0 && (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--color-fog)', marginBottom: 4 }}>
@@ -472,10 +507,14 @@ function ProductDetailView({ slug }: { slug: string }) {
               </div>
             )}
 
-            {canBuy && activePlan && <Checkout plan={activePlan} productName={p.name} couponCode={appliedCoupon || undefined} discount={couponDiscount} returnUrl={detailLink(p.slug) + '?plan=' + activePlan.id} />}
+            {canBuy && activePlan && !offerGone && !checkingCoupon && <Checkout
+              key={[activePlan.id, appliedCoupon, offerId].join(':')} plan={activePlan} productName={p.name}
+              onPayment={showPayment} lock={setSubmitting} offer={selected} qr={programs.qr} couponCode={selected ? undefined : appliedCoupon || undefined}
+              discount={couponDiscount} returnUrl={detailLink(p.slug) + '?plan=' + activePlan.id} />}
             {!p.is_free && installers.length > 0 && !activePlan && <p role="status">Chưa có gói giá đang bán.</p>}
 
 
+            </fieldset> }
             {downloadInfo && <div role="status" style={{ marginTop: 18, overflowWrap: 'anywhere' }}><a className="btn-primary" href={downloadInfo.url} rel="noreferrer">Tải phiên bản {downloadInfo.version}</a><p>SHA-256: <code>{downloadInfo.sha}</code></p></div>}
             {installers.length ? <div className="installer-list">
               <strong>Bộ cài chính thức</strong>
@@ -591,7 +630,7 @@ function App() {
         Chuyển đến nội dung chính
       </a>
       <SiteHeader />
-      <main>{content}</main>
+      <main>{path === '/' || path.startsWith('/san-pham/') ? <Favorites>{content}</Favorites> : content}</main>
       <Footer />
     </div>
   )

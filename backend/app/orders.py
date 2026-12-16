@@ -14,7 +14,7 @@ from .db import get_session
 from .installers import published_installers
 from .email_service import email_service
 from .enums import LicenseStatus, OrderStatus, OrderType, TransactionType
-from .models import Coupon, License, LicenseActivation, Order, Product, ProductPlan, ReferralCommission, User, Wallet, WalletTransaction
+from .models import Coupon, License, LicenseActivation, Order, Product, ProductPlan, ReferralCommission, TrialClaim, User, Wallet, WalletTransaction
 from .settings_service import settings_service
 from .notifications import notify
 
@@ -63,6 +63,7 @@ class OrderDetailView(BaseModel):
 
 
 class LicenseView(BaseModel):
+    is_trial: bool = False
     id: UUID
     product_id: UUID
     product_name: str
@@ -89,6 +90,14 @@ class UpgradeOptionView(BaseModel):
     amount_to_pay_vnd: int
 
 
+async def paid_basis(session, license_item, price):
+    # A discounted purchase cannot create more upgrade credit than the customer paid.
+    paid = await session.scalar(select(Order.amount_vnd).where(
+        Order.target_license_id == license_item.id, Order.status == "COMPLETED"
+    ).order_by(Order.created_at.desc(), Order.id.desc()).limit(1))
+    return min(paid, price) if paid is not None else price
+
+
 @licenses_router.get("/{license_id}/upgrade-options", response_model=list[UpgradeOptionView])
 async def get_upgrade_options(
     license_id: UUID,
@@ -105,6 +114,8 @@ async def get_upgrade_options(
     if not license_item or license_item.status != LicenseStatus.ACTIVE.value:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Bản quyền không hợp lệ hoặc đã bị khóa/hết hạn.")
 
+    if await session.scalar(select(TrialClaim.license_id).where(TrialClaim.license_id == license_id)):
+        return []
     curr_plan = await session.scalar(select(ProductPlan).where(ProductPlan.id == license_item.plan_id))
     if not curr_plan:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không tìm thấy gói dịch vụ hiện tại.")
@@ -123,7 +134,7 @@ async def get_upgrade_options(
         days_remaining = max(0, int(remaining_seconds / 86400.0))
         # Khấu trừ tỷ lệ ngày còn lại
         ratio = max(0.0, min(1.0, remaining_seconds / (curr_plan.duration_days * 86400.0)))
-        credit_vnd = int(curr_plan.price_vnd * ratio)
+        credit_vnd = int(await paid_basis(session, license_item, curr_plan.price_vnd) * ratio)
 
     # Lấy các gói khác của cùng sản phẩm
     other_plans = await session.scalars(
@@ -163,11 +174,50 @@ async def checkout(
     user: Annotated[User, Depends(current_user)],
     session: DbSession,
 ):
-    """
-    Thực hiện thanh toán đơn hàng mới, gia hạn hoặc nâng cấp từ số dư ví khách hàng.
-    Hỗ trợ áp dụng mã giảm giá (Coupon) và tự động bù trừ tiền gói cũ khi nâng cấp.
-    Sử dụng FOR UPDATE để khóa dòng ví, bảo đảm tính nguyên tử và chống race condition.
-    """
+    view, mail = await stage_checkout(body, user, session)
+    await session.commit()
+    await deliver(mail)
+    return view
+
+
+async def deliver(mail):
+    try:
+        await email_service.send_license_delivery(**mail)
+    except Exception:
+        pass
+
+
+async def price_coupon(session, code, product_id, base_price, now):
+    # 3. Xử lý Mã giảm giá (Coupon) nếu có
+    coupon: Coupon | None = None
+    coupon_discount = 0
+    if code:
+        clean_code = code.strip().upper()
+        coupon = await session.scalar(
+            select(Coupon).where(Coupon.code == clean_code).with_for_update()
+        )
+        if not coupon or not coupon.is_active:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá không hợp lệ hoặc đã bị khóa.")
+        if coupon.expires_at and ensure_utc(coupon.expires_at) <= now:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá đã hết hạn sử dụng.")
+        if coupon.max_uses > 0 and coupon.used_count >= coupon.max_uses:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá đã hết lượt sử dụng.")
+        if coupon.product_id and coupon.product_id != product_id:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá không áp dụng cho sản phẩm này.")
+        if base_price < coupon.min_order_amount_vnd:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                f"Đơn hàng cần đạt tối thiểu {coupon.min_order_amount_vnd:,}đ để áp dụng mã giảm giá.",
+            )
+        coupon_discount = calculate_discount(coupon, base_price)
+    return coupon, coupon_discount
+
+
+async def stage_checkout(body, user, session, offer_discount=0):
+    """Stage a single license and ledger entry. Only the caller can commit the entire basket."""
+    if body.target_license_id and await session.scalar(select(TrialClaim.license_id).where(
+            TrialClaim.license_id == body.target_license_id, TrialClaim.user_id == user.id)):
+        raise HTTPException(409, "Hãy mua bản quyền mới khi kết thúc dùng thử.")
     # 1. Kiểm tra gói dịch vụ và sản phẩm
     plan = await session.scalar(select(ProductPlan).where(ProductPlan.id == body.plan_id))
     if not plan or not plan.is_active:
@@ -209,7 +259,7 @@ async def checkout(
             if curr_expire and curr_expire > now:
                 remaining_sec = (curr_expire - now).total_seconds()
                 ratio = max(0.0, min(1.0, remaining_sec / (old_plan.duration_days * 86400.0)))
-                credit_from_upgrade = int(old_plan.price_vnd * ratio)
+                credit_from_upgrade = int(await paid_basis(session, target_license, old_plan.price_vnd) * ratio)
 
         base_price = max(0, plan.price_vnd - credit_from_upgrade)
 
@@ -233,29 +283,13 @@ async def checkout(
     if installer is None:
         raise HTTPException(409, "Chưa có bộ cài được phát hành. Ví của bạn chưa bị trừ tiền.")
 
-    # 3. Xử lý Mã giảm giá (Coupon) nếu có
-    coupon: Coupon | None = None
-    coupon_discount = 0
-    if body.coupon_code:
-        clean_code = body.coupon_code.strip().upper()
-        coupon = await session.scalar(
-            select(Coupon).where(Coupon.code == clean_code).with_for_update()
-        )
-        if not coupon or not coupon.is_active:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá không hợp lệ hoặc đã bị khóa.")
-        if coupon.expires_at and ensure_utc(coupon.expires_at) <= now:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá đã hết hạn sử dụng.")
-        if coupon.max_uses > 0 and coupon.used_count >= coupon.max_uses:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá đã hết lượt sử dụng.")
-        if coupon.product_id and coupon.product_id != plan.product_id:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Mã giảm giá không áp dụng cho sản phẩm này.")
-        if base_price < coupon.min_order_amount_vnd:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                f"Đơn hàng cần đạt tối thiểu {coupon.min_order_amount_vnd:,}đ để áp dụng mã giảm giá.",
-            )
-        coupon_discount = calculate_discount(coupon, base_price)
+    coupon, coupon_discount = await price_coupon(session, body.coupon_code, plan.product_id, base_price, now)
+    if coupon:
         coupon.used_count += 1
+    if offer_discount:
+        if coupon or body.order_type != "NEW" or not 0 <= offer_discount < base_price:
+            raise HTTPException(409, "Không thể kết hợp ưu đãi.")
+        coupon_discount = offer_discount
 
     final_price = max(0, base_price - coupon_discount)
     total_discount = original_price - final_price
@@ -401,22 +435,9 @@ async def checkout(
 
     await notify(session,user.id,f'order:{order.id}','Đơn hàng đã hoàn tất',
         f'Đơn {order.order_code}: {product.name} · {plan.name}. Bản quyền đã được cập nhật trong thư viện.', '/tai-khoan?tab=orders')
-    await session.commit()
-    await session.refresh(order)
-
-    # 8. Gửi email xác nhận giao dịch (bất đồng bộ)
-    try:
-        await email_service.send_license_delivery(
-            to_email=user.email,
-            product_name=product.name,
-            plan_name=plan.name,
-            license_key=target_license.license_key,
-            max_devices=target_license.max_devices,
-            expires_at=target_license.expires_at,
-        )
-    except Exception:
-        pass
-
+    mail = dict(to_email=user.email, product_name=product.name, plan_name=plan.name,
+                license_key=target_license.license_key, max_devices=target_license.max_devices,
+                expires_at=target_license.expires_at)
     return OrderDetailView(
         id=order.id,
         order_code=order.order_code,
@@ -431,7 +452,7 @@ async def checkout(
         status=order.status,
         license_key=target_license.license_key,
         created_at=order.created_at,
-    )
+    ), mail
 
 
 @orders_router.get("/my-orders", response_model=list[OrderDetailView])
@@ -482,7 +503,8 @@ async def list_my_licenses(
 ):
     """Lấy danh sách bản quyền (License Keys) thuộc quyền sở hữu của người dùng hiện tại."""
     stmt = (
-        select(License, Product.name, ProductPlan.name)
+        select(License, Product.name, ProductPlan.name, TrialClaim.license_id)
+        .outerjoin(TrialClaim, TrialClaim.license_id == License.id)
         .join(Product, License.product_id == Product.id)
         .join(ProductPlan, License.plan_id == ProductPlan.id)
         .where(License.user_id == user.id)
@@ -490,7 +512,7 @@ async def list_my_licenses(
     )
     results = await session.execute(stmt)
     items = []
-    for lic, prod_name, plan_name in results.all():
+    for lic, prod_name, plan_name, trial_id in results.all():
         # Đếm số thiết bị đang active (revoked_at IS NULL)
         device_count = await session.scalar(
             select(func.count(LicenseActivation.id)).where(
@@ -501,6 +523,7 @@ async def list_my_licenses(
         items.append(
             LicenseView(
                 id=lic.id,
+                is_trial=trial_id is not None,
                 product_id=lic.product_id,
                 product_name=prod_name,
                 plan_id=lic.plan_id,

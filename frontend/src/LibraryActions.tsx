@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { type Product } from './catalog'
 import Checkout from './Checkout'
 
-export default function LibraryActions({ license }: { license: { id: string; product_id: string; plan_id: string; status: string; expires_at: string | null } }) {
+export default function LibraryActions({ license }: { license: { is_trial?: boolean; id: string; product_id: string; plan_id: string; status: string; expires_at: string | null } }) {
   const [product, setProduct] = useState<Product | null>(null)
   const [planId, setPlanId] = useState(() => new URLSearchParams(location.search).get('renew') === license.id ? new URLSearchParams(location.search).get('plan') || license.plan_id : license.plan_id)
   const [error, setError] = useState('')
@@ -25,11 +25,11 @@ export default function LibraryActions({ license }: { license: { id: string; pro
   useEffect(() => { if (new URLSearchParams(location.search).get('renew') === license.id) void load() }, [license.id])
   const plan = product?.plans.find(item => item.id === planId)
   return <div style={{ marginTop: 12 }}>
-    {!product && <button className="btn-secondary" disabled={busy} onClick={load}>{busy ? 'Đang tải…' : 'Tải bộ cài / Gia hạn'}</button>}
+    {!product && <button className="btn-secondary" disabled={busy} onClick={load}>{busy ? 'Đang tải…' : license.is_trial ? 'Tải bộ cài / Mua bản quyền' : 'Tải bộ cài / Gia hạn'}</button>}
     {error && <p role="alert">{error}</p>}
     {product && <>
       <a href={'/san-pham/' + encodeURIComponent(product.slug)}>Tải bản cài đặt mới nhất</a>
-      {license.expires_at && license.status !== 'revoked' && <>
+      {!license.is_trial && license.expires_at && license.status !== 'revoked' && <>
         <p>Gia hạn giấy phép hiện tại:</p>
         <select aria-label="Gói gia hạn" value={planId} onChange={e => setPlanId(e.target.value)}>
           <option value="" disabled>Chọn gói gia hạn</option>

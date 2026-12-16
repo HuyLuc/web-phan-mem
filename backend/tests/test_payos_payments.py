@@ -29,7 +29,10 @@ def gateway(store, monkeypatch):
             payload = json.loads(request.content)
             expected = crypto.create_signature_of_payment_request(payload, KEY)
             assert payload['signature'] == expected
-            assert payload['returnUrl'].startswith('http://localhost:5173/tai-khoan?payment_deposit=')
+            if state.get('purchase'):
+                assert payload['returnUrl'].endswith('/tai-khoan?tab=licenses&purchase=' + state['purchase'])
+            else:
+                assert payload['returnUrl'].startswith('http://localhost:5173/tai-khoan?payment_deposit=')
             assert payload['cancelUrl'].endswith('&payment_cancelled=1')
             assert payload['expiredAt'] > datetime.now(timezone.utc).timestamp()
             state['created'] = payload

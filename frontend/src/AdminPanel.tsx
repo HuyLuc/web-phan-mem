@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Overview, Activity, Waitlist } from './Console'
+import OfferAdmin from './OfferAdmin'
 import CommunityAdmin from './CommunityAdmin'
 import ProductLaunch from './ProductLaunch'
 import ReleaseUpload from './ReleaseUpload'
@@ -106,10 +107,10 @@ type AdminAffiliateStats = {
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function AdminPanel({ token, renew }: { token: string; renew: () => Promise<string> }) {
-  const [tab, setTab] = useState<'overview' | 'waitlist' | 'activity' | 'community' | 'reviews' | 'support' | 'operations' | 'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'affiliate' | 'settings'>(() => {
+  const [tab, setTab] = useState<'offers' | 'overview' | 'waitlist' | 'activity' | 'community' | 'reviews' | 'support' | 'operations' | 'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'affiliate' | 'settings'>(() => {
     const initial = new URLSearchParams(window.location.search).get('tab')
     return initial === 'catalog' || initial === 'orders' || initial === 'webhooks' || initial === 'community'
-      || initial === 'activity' || initial === 'waitlist' ? initial : 'overview'
+      || initial === 'offers' || initial === 'activity' || initial === 'waitlist' ? initial : 'overview'
   })
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
@@ -331,7 +332,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       </div>
 
       <div className="admin-tabs">
-        {([['overview', 'Tổng quan'], ['waitlist', 'Danh sách chờ'], ['activity', 'Nhật ký']] as const).map(([key, label]) =>
+        {([['overview', 'Tổng quan'], ['waitlist', 'Danh sách chờ'], ['activity', 'Nhật ký'], ['offers', 'Ưu đãi & dùng thử']] as const).map(([key, label]) =>
           <button key={key} className={'admin-tab' + (tab === key ? ' active' : '')} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
         <button className={`admin-tab ${tab === 'community' ? 'active' : ''}`} onClick={() => setTab('community')}>Cộng đồng</button>
         <button className={`admin-tab ${tab === 'reviews' ? 'active' : ''}`} onClick={() => setTab('reviews')}>Đánh giá khách hàng</button>
@@ -385,6 +386,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       {message && <div style={{ color: 'var(--color-success-text)', background: 'var(--color-success-bg)', border: '1px solid var(--color-ash)', padding: 10, borderRadius: 6, marginBottom: 16, fontSize: 13 }}>{message}</div>}
 
       {tab === 'overview' ? <Overview api={api} open={setTab} />
+        : tab === 'offers' ? <OfferAdmin api={api} />
         : tab === 'activity' ? <Activity api={api} />
         : tab === 'waitlist' ? <Waitlist api={api} />
         : tab === 'community' ? <CommunityAdmin api={api} products={products.filter(p => p.status === 'published')} /> : tab === 'reviews' ? <AdminReviews api={api} /> : tab === 'support' ? <SupportWorkspace request={api} admin /> : tab === 'operations' ? <AdminOperations api={api} token={token} renew={renew} products={products} /> : tab === 'catalog' ? (

@@ -17,7 +17,7 @@ from .config import get_settings
 from .db import get_session
 from .email_service import email_service
 from .enums import DepositStatus, MatchStatus, TransactionType
-from .models import DepositOrder, PayOSPayment, User, Wallet, WalletTransaction, WebhookLog
+from .models import DepositOrder, PayOSPayment, Purchase, User, Wallet, WalletTransaction, WebhookLog
 from .payment_lock import lock_bank_reference
 from .settings_service import settings_service
 from .telegram_service import telegram_service
@@ -120,9 +120,13 @@ async def create_deposit(
     user: Annotated[User, Depends(current_user)],
     session: DbSession,
 ):
+    return await prepare_deposit(body, user, session)
+
+
+async def prepare_deposit(body, user, session, purchase=None):
     settings = await settings_service.read(session)
     min_amount = settings.get("min_deposit_vnd", 10000)
-    if body.amount_vnd < min_amount:
+    if not purchase and body.amount_vnd < min_amount:
         raise HTTPException(400, f"Số tiền nạp tối thiểu là {min_amount:,} đ.")
 
     prefix = settings.get("deposit_code_prefix") or "NAP"
@@ -145,9 +149,13 @@ async def create_deposit(
         await session.flush()
         payment = PayOSPayment(deposit_id=order.id, order_code=secrets.randbelow(2**53 - 1) + 1)
         session.add(payment)
+        if purchase:
+            purchase.deposit_id = order.id
+            session.add(purchase)
         # Persist identity before contacting payOS. A timeout cannot lose the mapping.
         await session.commit()
-        link = await payos_gateway.create_link(order, payment)
+        link = (await payos_gateway.create_link(order, payment, purchase.id) if purchase
+                else await payos_gateway.create_link(order, payment))
         payment.payment_link_id = link.payment_link_id
         payment.checkout_url = link.checkout_url
         payment.qr_code = link.qr_code
@@ -333,6 +341,10 @@ async def receive_payos_webhook(request: Request, session: DbSession, background
     if (len(transactions) != 1 or transactions[0].amount != event.amount
             or payment.account_number not in {transactions[0].account_number, transactions[0].virtual_account_number}):
         raise HTTPException(503, 'Chưa xác minh được giao dịch thực nhận tại payOS.')
+    direct = await session.scalar(select(Purchase.id).where(Purchase.deposit_id == order.id))
+    if direct and (confirmed.status != "PAID" or confirmed.amount_paid != event.amount
+                   or confirmed.amount_remaining != 0 or len(confirmed.transactions) != 1):
+        raise HTTPException(503, "Đang chờ payOS xác nhận thanh toán đầy đủ.")
     result = await apply_bank_transfer(session, {
         'amount': event.amount, 'description': order.deposit_code, 'transferType': 'in',
         'payos': event.model_dump(mode='json'),
@@ -508,7 +520,8 @@ async def process_bank_transfer(session, data, external_tx_ref, background_tasks
     # Tính thưởng khuyến mãi nạp ví (xét trên actual_amount thực nhận)
     bonus_amount = 0
     settings = await settings_service.read(session)
-    if settings.get("deposit_promo_enabled"):
+    purchase = await session.scalar(select(Purchase).where(Purchase.deposit_id == order.id).with_for_update())
+    if not purchase and settings.get("deposit_promo_enabled"):
         promo_percent = int(settings.get("deposit_promo_percent") or 0)
         promo_min_vnd = int(settings.get("deposit_promo_min_vnd") or 0)
         if promo_percent > 0 and actual_amount >= promo_min_vnd:
@@ -542,6 +555,18 @@ async def process_bank_transfer(session, data, external_tx_ref, background_tasks
     )
     session.add(log)
     from .notifications import notify
+    if purchase:
+        from .shopping import settle
+        from .orders import deliver
+        mails = await settle(session, purchase, order, external_tx_ref)
+        await session.commit()
+        for mail in mails:
+            if background_tasks is not None:
+                background_tasks.add_task(deliver, mail)
+            else:
+                await deliver(mail)
+        return {"status": "success", "match_status": match_status,
+                "credited_amount": actual_amount, "bonus_amount": 0}
     await notify(session,order.user_id,f'deposit:{order.id}','Nạp tiền thành công',
         f'Lệnh {order.deposit_code} đã nhận {actual_amount:,} đ. Số dư ví đã được cập nhật.')
     await session.commit()

@@ -1,0 +1,32 @@
+.nv-heart { display: inline-flex; flex-direction: column; align-items: flex-start; }
+.nv-heart button { cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; color: var(--color-steel); border: 0; background: transparent; padding: 6px 0; }
+.nv-heart button span { font-size: 21px; vertical-align: middle; }
+.nv-heart button:is([aria-pressed=true], :hover) { color: var(--color-electric-blue); }
+.nv-saved, .nv-compare, .nv-payment { padding: 18px; border: 1px solid var(--color-ash); border-radius: 14px; margin: 0 0 18px; background: var(--color-canvas-white); }
+.nv-saved summary { cursor: pointer; font-weight: 650; }
+.nv-saved > div { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--color-ash); margin-top: 8px; }
+.nv-compare h2 { font-size: 18px; margin: 0 0 16px; }
+.nv-compare-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
+.nv-compare-grid article, .nv-programs article { background: var(--color-canvas-white); border-radius: 12px; border: 1px solid var(--color-ash); padding: 14px; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+.nv-compare-grid .chosen, .nv-programs .chosen { border-color: var(--color-electric-blue); box-shadow: inset 0 3px 0 var(--color-electric-blue); }
+.nv-compare h3, .nv-programs h3 { font-size: 15px; margin: 0; }
+.nv-compare strong { font-size: 20px; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.nv-compare dl { display: grid; grid-template-columns: auto 1fr; margin: auto 0 6px; font-size: 13px; gap: 8px; }
+.nv-compare dt, .nv-programs p, .nv-saved p, .nv-payment p, .nv-total p { color: var(--color-steel); }
+.nv-compare dd { text-align: right; margin: 0; }
+.nv-programs { margin: 20px 0; display: grid; gap: 10px; font-size: 14px; }
+.nv-programs p, .nv-payment p, .nv-total p { font-size: 13px; line-height: 1.55; margin: 0; }
+.nv-programs small { font-weight: 700; color: var(--color-electric-blue); letter-spacing: .06em; }
+.nv-total { padding: 12px 0; line-height: 2; border-top: 1px solid var(--color-ash); }
+.nv-offers article { padding-block: 16px; border-top: 1px solid var(--color-ash); overflow-wrap: anywhere; }
+.nv-offers .customer-form { display: grid; gap: 14px; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 16px 0 24px; align-items: end; }
+.nv-offers label, .nv-offers input, .nv-offers select { min-width: 0; max-width: 100%; }
+.nv-payment { display: grid; gap: 12px; text-align: center; justify-items: center; }
+.nv-payment img { max-width: 100%; height: auto; }
+.nv-buy { margin-bottom: 10px; width: 100%; }
+#buy { scroll-margin-top: 100px; }
+@media(max-width: 640px) {
+  .nv-offers .customer-form { grid-template-columns: minmax(0,1fr); }
+  .nv-compare, .nv-saved { padding: 12px; }
+}
+.nv-selection { border: 0; padding: 0; margin: 0; min-inline-size: 0; }

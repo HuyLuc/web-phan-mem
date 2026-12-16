@@ -541,3 +541,44 @@ class ProductNotice(Base):
     product_id: Mapped[UUID] = mapped_column(sa.ForeignKey("products.id"), primary_key=True)
     subscriber_id: Mapped[UUID] = mapped_column(sa.ForeignKey("subscribers.id", ondelete="CASCADE"), primary_key=True)
     created_at: Mapped[CreatedAt]
+
+
+class Favorite(Base):
+    __tablename__ = "favorites"
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), primary_key=True)
+    product_id: Mapped[UUID] = mapped_column(sa.ForeignKey("products.id"), primary_key=True)
+    created_at: Mapped[CreatedAt]
+
+
+class ShopOffer(Base):
+    __tablename__ = "shop_offers"
+    id: Mapped[PrimaryId]
+    kind: Mapped[str] = mapped_column(sa.String(10))
+    title: Mapped[str] = mapped_column(sa.String(100))
+    plan_id: Mapped[UUID] = mapped_column(sa.ForeignKey("product_plans.id"))
+    second_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("product_plans.id"))
+    percent: Mapped[int]
+    days: Mapped[int]
+    starts_at: Mapped[Timestamp]
+    ends_at: Mapped[Timestamp]
+    enabled: Mapped[bool]
+    created_at: Mapped[CreatedAt]
+
+
+class TrialClaim(Base):
+    __tablename__ = "trial_claims"
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), primary_key=True)
+    product_id: Mapped[UUID] = mapped_column(sa.ForeignKey("products.id"), primary_key=True)
+    license_id: Mapped[UUID] = mapped_column(sa.ForeignKey("licenses.id"), unique=True)
+
+
+class Purchase(Base):
+    __tablename__ = "shop_purchases"
+    id: Mapped[PrimaryId]
+    user_id: Mapped[UUID] = mapped_column(sa.ForeignKey("users.id"), index=True)
+    deposit_id: Mapped[UUID | None] = mapped_column(sa.ForeignKey("deposit_orders.id"), unique=True)
+    request: Mapped[dict] = mapped_column(JsonValue)
+    quote: Mapped[list] = mapped_column(JsonValue)
+    status: Mapped[str] = mapped_column(sa.String(16))
+    orders: Mapped[list] = mapped_column(JsonValue)
+    created_at: Mapped[CreatedAt]

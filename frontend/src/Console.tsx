@@ -165,6 +165,7 @@ export function Waitlist({ api }: Props) {
 }
 
 const actions: Record<string, string> = {
+  'offer.create': 'Tạo ưu đãi', 'offer.enable': 'Bật ưu đãi', 'offer.disable': 'Tắt ưu đãi',
   'product.create': 'Tạo sản phẩm', 'product.update': 'Sửa sản phẩm', 'product.discovery': 'Phân loại sản phẩm',
   'plan.create': 'Tạo gói giá', 'plan.update': 'Sửa gói giá', 'order.refund': 'Hoàn tiền', 'setting.update': 'Sửa cài đặt',
   'wallet.adjust': 'Điều chỉnh ví', 'license.manual': 'Cấp bản quyền', 'license.extend': 'Gia hạn bản quyền',

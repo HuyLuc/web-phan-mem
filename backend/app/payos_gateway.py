@@ -20,9 +20,10 @@ def client():
                       checksum_key=settings.payos_checksum_key, timeout=12, max_retries=0)
 
 
-async def create_link(order, payment):
+async def create_link(order, payment, purchase_id=None):
     base = str(get_settings().frontend_url).rstrip('/')
-    return_url = f'{base}/tai-khoan?payment_deposit={order.id}'
+    return_url = (f'{base}/tai-khoan?tab=licenses&purchase={purchase_id}' if purchase_id
+                  else f'{base}/tai-khoan?payment_deposit={order.id}')
     try:
         async with client() as gateway:
             result = await gateway.payment_requests.create(CreatePaymentLinkRequest(

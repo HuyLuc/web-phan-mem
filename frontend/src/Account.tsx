@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import WalletView from './Wallet'
+import { Favorites, SavedList, PaymentStatus } from './Shopping'
 import LibraryActions from './LibraryActions'
 import LicenseDevices from './LicenseDevices'
 import { Icon } from './Novix'
@@ -25,6 +26,7 @@ declare global {
 }
 
 type LicenseItem = {
+  is_trial?: boolean
   id: string
   product_id: string
   product_name: string
@@ -404,6 +406,9 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               />
             ) : activeTab === 'licenses' ? (
               <div>
+                {new URLSearchParams(location.search).get('purchase') &&
+                  <PaymentStatus id={new URLSearchParams(location.search).get('purchase')!} />}
+                <Favorites><SavedList /></Favorites>
                 {listLoading ? <p role="status">Đang tải thư viện…</p> : listError ? <p role="alert">{listError} <button onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : licenses.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {licenses.map(lic => (
@@ -411,7 +416,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                           <div>
                             <strong style={{ fontSize: 15, color: 'var(--color-midnight-ink)' }}>{lic.product_name}</strong>
-                            <span style={{ fontSize: 12, color: 'var(--color-fog)', marginLeft: 8 }}>({lic.plan_name})</span>
+                            <span style={{ fontSize: 12, color: 'var(--color-fog)', marginLeft: 8 }}>({lic.is_trial ? 'Dùng thử · ' : ''}{lic.plan_name})</span>
                           </div>
                           <span className={`feature-pill ${lic.status === 'active' ? 'mint' : 'tangerine'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
                             {lic.status === 'active' ? 'Đang hoạt động' : lic.status === 'revoked' ? 'Đã thu hồi' : 'Hết hạn'}
@@ -449,7 +454,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                                 {expandedLicId === lic.id ? '▲' : '▼'}
                               </span>
                             </button>
-                            {lic.expires_at && lic.status === 'active' && (
+                            {!lic.is_trial && lic.expires_at && lic.status === 'active' && (
                               <button
                                 type="button"
                                 className="btn-secondary"
