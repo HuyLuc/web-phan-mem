@@ -95,7 +95,7 @@ export function Overview({ api, open }: Props & { open: (key: Link) => void }) {
   const [days, setDays] = useState(7)
   const { data, message, refresh } = useReport<Stats>(api, 'overview?days=' + days)
   return <section className="nv-report">
-    <div className="nv-report-row console-heading"><h1>Tổng quan</h1>
+    <div className="nv-report-row console-heading"><h2>Hoạt động trong kỳ</h2>
       <div className="customer-row"><select aria-label="Kỳ báo cáo" value={days} onChange={e => setDays(+e.target.value)}>
         <option value={7}>7 ngày qua</option><option value={30}>30 ngày qua</option></select>
         <button className="btn-secondary" onClick={refresh}>Làm mới</button></div></div>
@@ -143,7 +143,7 @@ export function Waitlist({ api }: Props) {
     } catch (e) { setNotice((e as Error).message) }
     finally { setBusy(false) }
   }
-  return <section className="nv-report nv-report-card"><h2>Danh sách chờ sản phẩm</h2>
+  return <section className="nv-report nv-report-card"><h2>Đăng ký nhận tin</h2>
     <form className="customer-row" onSubmit={e => {
       e.preventDefault()
       setNotice('')
@@ -188,7 +188,7 @@ export function Activity({ api }: Props) {
   const { data, message, refresh } = useReport<{ actions: string[]; more: boolean; items: Entry[] }>(
     api, 'audit?offset=' + offset + '&action=' + encodeURIComponent(action))
   return <section className="nv-report nv-report-card">
-    <div className="nv-report-row"><h2>Nhật ký quản trị</h2>
+    <div className="nv-report-row"><h2>Hoạt động quản trị</h2>
       <div className="customer-row"><select aria-label="Loại thao tác" value={action} onChange={e => { setAction(e.target.value); setOffset(0) }}>
         <option value="">Tất cả thao tác</option>
         {(data?.actions || (action ? [action] : [])).map(key => <option key={key} value={key}>{actions[key] || key}</option>)}

@@ -58,11 +58,11 @@ export default function OfferAdmin({ api }: { api: MemberRequest }) {
 
   const option = (item: Item) => <option key={item.id} value={item.id}>{item.name} · {item.plan} · {duration(item.days)} · {money.format(item.price)}</option>
   return <section className="customer-panel nv-offers">
-    <div className="customer-row"><h2>Ưu đãi và dùng thử</h2>
+    <div className="customer-row"><h2>Chương trình ưu đãi</h2>
       <button className="btn-secondary" disabled={busy || pending} onClick={() => { setMessage(''); setAttempt(v => v + 1) }}>Làm mới</button></div>
     <p>Tất cả mốc giờ theo giờ Việt Nam. Khuyến mãi và combo không cộng dồn mã giảm giá. Một tài khoản chỉ được thử một lần cho mỗi phần mềm, trên một máy.</p>
     {message && <p role="status">{message}</p>}
-    {pending ? <p>Đang tải…</p> : plans.length === 0 ? <p>Chưa có gói đủ điều kiện. Hãy công khai phần mềm trả phí cùng bộ cài và bật ít nhất một gói có giá lớn hơn 0 ₫.</p> :
+    {pending ? <p>Đang tải…</p> : plans.length === 0 ? <p className="editor-empty">Chưa có gói đủ điều kiện. Hãy công khai phần mềm trả phí cùng bộ cài và bật ít nhất một gói có giá lớn hơn 0 ₫.</p> :
       <form onSubmit={save} className="customer-form">
         <label>Chương trình<select value={kind} onChange={e => setKind(e.target.value as Offer['kind'])}>
           {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>

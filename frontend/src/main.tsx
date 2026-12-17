@@ -539,13 +539,11 @@ function ProductDetailView({ slug }: { slug: string }) {
 function LegalPage({ item }: { item: readonly [string, string, string] }) {
   const [title, lead, body] = item
   return (
-    <article className="detail-view" style={{ maxWidth: 760 }}>
-
-      <div className="detail-section-card" style={{ padding: 36 }}>
-        <h1 style={{ fontSize: 26, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 12px 0' }}>{title}</h1>
-        <p style={{ fontSize: 15, fontWeight: 500, color: 'var(--color-charcoal)', lineHeight: 1.6, marginBottom: 20 }}>{lead}</p>
-        <p style={{ color: 'var(--color-steel)', lineHeight: 1.8 }}>{body}</p>
-      </div>
+    <article className="nv-page nv-article nv-reference">
+      <div className="novix-eyebrow">CHÍNH SÁCH NOVIX</div>
+      <h1>{title}</h1>
+      <p className="nv-lead">{lead}</p>
+      <div className="customer-panel"><p>{body}</p></div>
     </article>
   )
 }
@@ -559,15 +557,16 @@ function DocumentationPage() {
     ['Tải và kích hoạt', 'Vào Tài khoản → Bản quyền của tôi để lấy mã và mở trang tải. Chọn bộ cài phù hợp, kiểm tra SHA-256 rồi cài đặt theo hướng dẫn của sản phẩm. Giữ kín mã bản quyền.'],
     ['Đổi máy hoặc gia hạn', 'Trong Bản quyền của tôi, gỡ thiết bị cũ khi đã đạt giới hạn. Với gói có thời hạn, chọn Gia hạn và kiểm tra gói mới trước khi xác nhận.'],
   ]
-  return <article className="detail-view" style={{ maxWidth: 840 }}>
-    <div className="detail-section-card">
-      <h1 className="catalog-title">Hướng dẫn sử dụng NOVIX</h1>
-      {steps.map(([title, body], index) => <section key={title}>
-        <h2 className="detail-section-title" style={{ marginTop: 24 }}>{index + 1}. {title}</h2>
-        <p style={{ color: 'var(--color-steel)', lineHeight: 1.75 }}>{body}</p>
-      </section>)}
-      <a className="btn-secondary" href="/ho-tro" style={{ marginTop: 20 }}>Xem câu hỏi thường gặp</a>
-    </div>
+  return <article className="nv-page nv-article nv-reference">
+    <div className="novix-eyebrow">TÀI LIỆU NOVIX</div>
+    <h1>Hướng dẫn sử dụng NOVIX</h1>
+    <ol className="nv-steps customer-panel">
+      {steps.map(([title, body]) => <li key={title}>
+        <h2>{title}</h2>
+        <p>{body}</p>
+      </li>)}
+    </ol>
+    <a className="btn-secondary" href="/ho-tro">Xem câu hỏi thường gặp</a>
   </article>
 }
 

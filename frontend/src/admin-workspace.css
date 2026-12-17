@@ -30,7 +30,6 @@
 .console-content { min-width: 0; scroll-margin: 100px; }
 .console-content :is(input,select,textarea) { max-width: 100%; }
 .console-content .account-card { min-width: 0; overflow-wrap: anywhere; }
-.console-heading h1 { font-size: clamp(25px,2.2vw,34px); letter-spacing: -.045em; font-weight: 800; margin: 0; color: var(--color-midnight-ink); }
 .console-heading :is(select,button) { min-height: 40px; padding: 8px 14px; border: 1px solid var(--color-ash); border-radius: 10px; background: var(--color-canvas-white); color: var(--color-midnight-ink); font-size: 13px; font-weight: 600; cursor: pointer; }
 .console-heading button { color: var(--color-blue-text); }
 .console-content .nv-stats { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
@@ -69,7 +68,6 @@
   .console-content .nv-report-grid { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 980px) {
-  .console-heading h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .console-heading .customer-row { width: 100%; justify-content: space-between; }
   .admin-container { grid-template-columns: minmax(0,1fr); padding-top: 15px; gap: 18px; }
   .console-menu { position: static; padding: 0; border-radius: 12px; }
@@ -84,3 +82,69 @@
   .console-content .nv-stats small, .console-days small { font-size: 10px; }
   .console-content .admin-grid .account-card { padding: 14px !important; }
 }
+
+.console-page-heading { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; }
+.console-page-heading > svg {
+  width: 48px; height: 48px; padding: 12px; border-radius: var(--radius-card); color: var(--color-blue-text);
+  border: 1px solid var(--color-ash); background: var(--color-canvas-white); box-shadow: var(--panel-shadow);
+}
+.console-page-heading small { display: block; color: var(--color-steel); font-size: 11px; font-weight: 700; }
+.console-page-heading h1 { margin: 2px 0 0; font-weight: 800; font-size: clamp(24px,2.1vw,30px); letter-spacing: -.04em; line-height: 1.25; }
+.console-content :is(.account-card,.customer-panel,.nv-report-card,.editor-guide,.admin-stat-card,.nv-stats > *) {
+  border-radius: var(--radius-card); box-shadow: var(--panel-shadow);
+}
+.console-content > .customer-panel, .console-content > .customer-workspace > .customer-panel:first-child,
+.console-content .customer-panel > .customer-row:first-child { margin-top: 0; }
+.console-content :is(.account-card,.customer-panel,.nv-report,.console-toolbar,.release-toolbar,.orders-heading) h2 {
+  font-weight: 750; font-size: 18px; line-height: 1.4; letter-spacing: -.025em; color: var(--color-midnight-ink);
+}
+.console-toolbar, .console-operations nav, .console-notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.console-toolbar { justify-content: space-between; margin-bottom: 16px; }
+.console-toolbar h2, .release-toolbar h2, .console-operations h2 { margin: 0; }
+.console-content :is(.console-payments,.console-operations,.release-toolbar,.release-columns > div:first-child) {
+  border: 1px solid var(--color-ash); padding: var(--panel-padding); border-radius: var(--radius-card);
+  background: var(--color-canvas-white); box-shadow: var(--panel-shadow); min-width: 0;
+}
+.console-content .release-toolbar { gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.console-content .release-product-picker { min-width: 0; flex-wrap: wrap; }
+.console-content .release-product-picker select { max-width: 100%; min-height: 42px; color: var(--color-midnight-ink); background: var(--input-surface); }
+.console-content .console-filter { grid-template-columns: repeat(auto-fit,minmax(min(100%,205px),1fr)); align-items: end; }
+@media (min-width: 1200px) {
+  .console-content .console-filter { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+.console-content .console-filter label { display: grid; gap: 6px; margin: 0; }
+.console-operations .admin-tabs { margin: 18px 0; gap: 6px; flex-wrap: wrap; overflow: visible; padding: 0 0 15px; }
+.console-operations .admin-tab { min-height: 38px; border-radius: var(--radius-btn); font-size: 13px; color: var(--color-steel); }
+.console-operations .admin-tab[aria-pressed=true] { background: var(--color-soft-blue); color: var(--color-blue-text); font-weight: 700; }
+.console-content :is(.console-operations,.console-payments) button:not([class]) {
+  padding: 9px 14px; background: var(--color-canvas-white); border: 1px solid var(--color-ash);
+  border-radius: var(--radius-btn); color: var(--color-blue-text); font-size: 13px; font-weight: 650; min-height: 40px; cursor: pointer;
+}
+.console-content :is(.console-operations,.console-payments) button:not([class]):hover { background: var(--color-soft-blue); }
+.console-content button:disabled { opacity: .55; cursor: not-allowed; }
+.console-operations :is(p,details), .console-payments p { font-size: 13px; color: var(--color-steel); line-height: 1.7; overflow-wrap: anywhere; }
+.console-operations details { margin-top: 16px; border-top: 1px solid var(--color-ash); padding-top: 14px; }
+.console-operations summary { font-size: 14px; color: var(--color-blue-text); font-weight: 650; cursor: pointer; }
+.console-notice, .console-content p[role=alert]:not(:empty) {
+  margin: 0 0 16px; padding: 12px 16px; border-radius: var(--radius-input);
+  font-size: 13px; font-weight: 600; overflow-wrap: anywhere;
+  color: var(--color-error-text); background: var(--color-error-bg);
+}
+.console-notice { flex-wrap: nowrap; position: sticky; top: 76px; z-index: 3; box-shadow: var(--panel-shadow); }
+.console-notice[role=status] { color: var(--color-success-text); background: var(--color-success-bg); }
+.console-notice svg { flex: none; }
+.console-notice button { margin-left: auto; padding: 4px 8px; color: inherit; background: transparent; border: 0; font-size: 20px; cursor: pointer; }
+@media (max-width: 980px) {
+  .console-page-heading { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+}
+@media (max-width: 660px) {
+  .console-content .customer-row > :is(input,select) { width: 100%; }
+  .console-content .customer-form-row { grid-template-columns: minmax(0,1fr); }
+}
+.console-content .customer-panel > p, .release-columns p {
+  line-height: 1.75; font-size: 14px; color: var(--color-steel); margin: 10px 0;
+}
+.console-content .customer-panel > p[role=alert] { color: var(--color-error-text); }
+.console-content .console-empty { padding-block: clamp(28px,5vw,64px); text-align: center; }
+.console-empty .btn-primary { margin-top: 12px; }
+.console-payments nav { display: flex; gap: 10px; flex-wrap: wrap; }

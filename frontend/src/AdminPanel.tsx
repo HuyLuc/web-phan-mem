@@ -129,6 +129,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     }
     return 'overview'
   })
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
   const [catalogSelection, setCatalogSelection] = useState(0)
@@ -138,6 +139,8 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [webhooks, setWebhooks] = useState<WebhookItem[]>([])
   const [orderSearch, setOrderSearch] = useState('')
   const [orders, setOrders] = useState<OrderItem[]>([])
+  const activeGroup = sections.find(([, items]) => items.some(([key]) => key === tab))!
+  const activeItem = activeGroup[1].find(([key]) => key === tab)!
   const search = orderSearch.trim().toLocaleLowerCase('vi')
   const shownOrders = orders.filter(order => [order.order_code, order.user_email, order.product_name, order.plan_name]
     .some(value => value?.toLocaleLowerCase('vi').includes(search)))
@@ -154,7 +157,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [affiliateCommissions, setAffiliateCommissions] = useState<AdminCommissionItem[]>([])
   const [affiliateStats, setAffiliateStats] = useState<AdminAffiliateStats | null>(null)
   const [affiliateLoading, setAffiliateLoading] = useState(false)
-  const [message, setMessage] = useState('')
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
+  const setMessage = (text: string) => setNotice(text ? { text, error: false } : null)
+  const showError = (text: string) => setNotice({ text, error: true })
   const [busy, setBusy] = useState(false)
   const product = products.find(item => item.id === current)
 
@@ -173,7 +178,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       const items = await api('webhooks?' + webhookFilter + '&limit=50&offset=' + webhookOffset)
       setWebhooks(items)
     } catch (e) {
-      setMessage((e as Error).message)
+      showError((e as Error).message)
     }
   }
 
@@ -186,7 +191,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       setOrders(orderList)
       setRevenue(revData)
     } catch (e) {
-      setMessage((e as Error).message)
+      showError((e as Error).message)
     }
   }
 
@@ -197,13 +202,13 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       setReleases(list)
       setSelectedRelId(list[0]?.id || '')
     } catch (e) {
-      setMessage((e as Error).message)
+      showError((e as Error).message)
     }
   }
 
   useEffect(() => {
-    Promise.all([api('products'), api('settings')]).then(([items, values]) => { setProducts(items); setSettings(values) })
-      .catch(err => setMessage(err.message))
+    Promise.all([api('products'), api('settings')]).then(([items, values]) => { setProducts(items); setSettings(values); setCatalogState('ready') })
+      .catch(err => { showError(err.message); setCatalogState('error') })
   }, [])
 
   useEffect(() => {
@@ -217,7 +222,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     if (busy) return
     setBusy(true); setMessage('')
     try { await action(new FormData(event.currentTarget)); setMessage('Đã lưu thay đổi thành công.') }
-    catch (err) { setMessage((err as Error).message) }
+    catch (err) { showError((err as Error).message) }
     finally { setBusy(false) }
   }
 
@@ -232,7 +237,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         refund_reason: form.get('refund_reason'),
         admin_note: form.get('admin_note'),
       })
-      setMessage('Hoàn tiền đơn hàng thành công và đã tự động thu hồi License Key.')
+      setMessage('Đã hoàn tiền và thu hồi giấy phép.')
       setRefund(null)
       loadOrders()
     } catch (err) {
@@ -251,7 +256,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       const data = await res.json()
       if (Array.isArray(data)) setCoupons(data)
     } catch {
-      setMessage('Không tải được danh sách mã giảm giá.')
+      showError('Không tải được danh sách mã giảm giá.')
     } finally {
       setCouponLoading(false)
     }
@@ -273,7 +278,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         setAffiliateStats(stats)
       }
     } catch {
-      setMessage('Không tải được dữ liệu tiếp thị liên kết.')
+      showError('Không tải được dữ liệu tiếp thị liên kết.')
     } finally {
       setAffiliateLoading(false)
     }
@@ -306,7 +311,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       ;(e.target as HTMLFormElement).reset()
       loadCoupons()
     } catch (err) {
-      alert((err as Error).message)
+      showError((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -321,9 +326,10 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         body: JSON.stringify({ is_active: !currentStatus }),
       })
       if (!res.ok) throw new Error('Không thể cập nhật trạng thái mã.')
+      setMessage(`Đã ${currentStatus ? 'khóa' : 'bật'} mã ${code}.`)
       loadCoupons()
     } catch (err) {
-      alert((err as Error).message)
+      showError((err as Error).message)
     }
   }
 
@@ -338,7 +344,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       setMessage(`Đã xóa mã ${code}.`)
       loadCoupons()
     } catch (err) {
-      alert((err as Error).message)
+      showError((err as Error).message)
     }
   }
 
@@ -379,7 +385,15 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         </select>
       </nav>
       <div className="console-content" id="console-content" tabIndex={-1}>
-      {message && <div style={{ color: 'var(--color-success-text)', background: 'var(--color-success-bg)', border: '1px solid var(--color-ash)', padding: 10, borderRadius: 6, marginBottom: 16, fontSize: 13 }}>{message}</div>}
+        <header className="console-page-heading">
+          <Icon name={activeItem[2]} />
+          <div><small>{activeGroup[0]}</small><h1>{activeItem[1]}</h1></div>
+        </header>
+        {notice && <div className="console-notice" role={notice.error ? 'alert' : 'status'}>
+          <Icon name={notice.error ? 'help' : 'shield'} />
+          <span>{notice.text}</span>
+          <button type="button" aria-label="Đóng thông báo" onClick={() => setNotice(null)}>×</button>
+        </div>}
 
       {tab === 'overview' ? <Overview api={api} open={selectTab} />
         : tab === 'offers' ? <OfferAdmin api={api} />
@@ -484,7 +498,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               </div>
               <div className="admin-stat-card">
                 <div className="admin-stat-label">Đã hoàn tiền</div>
-                <div className="admin-stat-value" style={{ color: '#dc2626' }}>{money.format(revenue.refunded_amount_vnd)}</div>
+                <div className="admin-stat-value" style={{ color: 'var(--color-error-text)' }}>{money.format(revenue.refunded_amount_vnd)}</div>
               </div>
               <div className="admin-stat-card">
                 <div className="admin-stat-label">Tổng đơn hàng</div>
@@ -494,7 +508,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           )}
 
           <div className="orders-heading">
-            <h2>Đơn hàng <span>{orders.length}</span></h2>
+            <h2>Danh sách đơn <span>{orders.length}</span></h2>
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn-secondary" disabled={busy} onClick={async () => {
                 setBusy(true); setMessage('')
@@ -508,10 +522,10 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                   link.href = url; link.download = 'bao_cao_don_hang.csv'; link.click()
                   setTimeout(() => URL.revokeObjectURL(url), 1000)
                   setMessage('Đã tải báo cáo CSV.')
-                } catch (e) { setMessage((e as Error).message) }
+                } catch (e) { showError((e as Error).message) }
                 finally { setBusy(false) }
               }}><Icon name="download" width="15" height="15" /> Xuất CSV</button>
-              <button className="btn-secondary" onClick={loadOrders}>Làm mới ↻</button>
+              <button className="btn-secondary" onClick={loadOrders}>Làm mới</button>
             </div>
           </div>
 
@@ -694,12 +708,12 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           </div>
 
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
+            <div className="console-toolbar">
+              <h2>
                 Danh sách mã ưu đãi ({coupons.length})
               </h2>
               <button className="btn-secondary" onClick={loadCoupons} disabled={couponLoading}>
-                {couponLoading ? 'Đang tải…' : 'Làm mới ↻'}
+                {couponLoading ? 'Đang tải…' : 'Làm mới'}
               </button>
             </div>
 
@@ -752,9 +766,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                               {c.used_count}/{c.max_uses === 0 ? '∞' : c.max_uses}
                             </span>
                           </td>
-                          <td data-label="Hạn dùng" style={{ fontSize: 12, color: isExpired ? '#dc2626' : 'var(--color-fog)' }}>
+                          <td data-label="Hạn dùng" style={{ fontSize: 12, color: isExpired ? 'var(--color-error-text)' : 'var(--color-fog)' }}>
                             {c.expires_at ? new Date(c.expires_at).toLocaleDateString('vi-VN') : 'Vĩnh viễn'}
-                            {isExpired && <span style={{ display: 'block', fontSize: 10, color: '#dc2626' }}>Hết hạn</span>}
+                            {isExpired && <span style={{ display: 'block', fontSize: 10, color: 'var(--color-error-text)' }}>Hết hạn</span>}
                           </td>
                           <td data-label="Trạng thái">
                             <span
@@ -777,7 +791,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                               <button
                                 type="button"
                                 className="btn-secondary"
-                                style={{ fontSize: 11, padding: '2px 6px', color: '#dc2626' }}
+                                style={{ fontSize: 11, padding: '2px 6px', color: 'var(--color-error-text)' }}
                                 aria-label={'Xóa mã ' + c.code} onClick={() => deleteCoupon(c.id, c.code)}
                               >
                                 Xóa
@@ -794,21 +808,29 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           </div>
         </div>
       ) : tab === 'webhooks' ? (
-        <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>Nhật ký Webhook thanh toán VietQR</h2>
-            <button className="btn-secondary" onClick={() => loadWebhooks()}>Làm mới ↻</button>
+        <div className="account-card console-payments">
+          <div className="console-toolbar">
+            <h2>Nhật ký thanh toán</h2>
+            <button className="btn-secondary" onClick={() => loadWebhooks()}>Làm mới</button>
           </div>
 
-          <form onSubmit={e => save(e, async form => {
+          <form className="console-filter" onSubmit={async e => {
+            e.preventDefault()
+            const form = new FormData(e.currentTarget)
             const params = new URLSearchParams()
             for (const key of ['provider','match_status']) if (form.get(key)) params.set(key, String(form.get(key)))
-            setWebhookFilter(params.toString()); setWebhookOffset(0)
-            setWebhooks(await api('webhooks?' + params + '&limit=50&offset=0'))
-          })}>
+            setBusy(true)
+            setNotice(null)
+            try {
+              const items = await api('webhooks?' + params + '&limit=50&offset=0')
+              setWebhookFilter(params.toString()); setWebhookOffset(0)
+              setWebhooks(items)
+            } catch (error) { showError((error as Error).message) }
+            finally { setBusy(false) }
+          }}>
             <label>Nhà cung cấp<input name="provider" /></label>
             <label>Trạng thái<select name="match_status"><option value="">Tất cả</option>{['UNMATCHED','REUSED_QR','MATCHED','MANUAL_RESOLVED'].map(value => <option key={value}>{value}</option>)}</select></label>
-            <button disabled={busy}>Lọc webhook</button>
+            <button className="btn-primary" disabled={busy}>Lọc giao dịch</button>
           </form>
           {manualLogId && <form key={manualLogId} onSubmit={e => save(e, async form => {
             await api('webhooks/' + manualLogId + '/manual-credit','POST', {
@@ -824,10 +846,10 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             <button disabled={busy}>Gán giao dịch và cộng đúng tiền vào ví</button>
             <button type="button" onClick={() => setManualLogId('')}>Hủy</button>
           </form>}
-          <nav aria-label="Phân trang webhook">
-            <button disabled={busy || webhookOffset === 0} onClick={async () => { const next=Math.max(0,webhookOffset-50); setWebhookOffset(next); try { setWebhooks(await api('webhooks?'+webhookFilter+'&limit=50&offset='+next)) } catch(e) { setMessage((e as Error).message) } }}>Trang trước</button>
-            <button disabled={busy || webhooks.length < 50} onClick={async () => { const next=webhookOffset+50; setWebhookOffset(next); try { setWebhooks(await api('webhooks?'+webhookFilter+'&limit=50&offset='+next)) } catch(e) { setMessage((e as Error).message) } }}>Trang sau</button>
-          </nav>
+          {(webhookOffset > 0 || webhooks.length >= 50) && <nav aria-label="Phân trang webhook">
+            <button disabled={busy || webhookOffset === 0} onClick={async () => { const next=Math.max(0,webhookOffset-50); setWebhookOffset(next); try { setWebhooks(await api('webhooks?'+webhookFilter+'&limit=50&offset='+next)) } catch(e) { showError((e as Error).message) } }}>Trang trước</button>
+            <button disabled={busy || webhooks.length < 50} onClick={async () => { const next=webhookOffset+50; setWebhookOffset(next); try { setWebhooks(await api('webhooks?'+webhookFilter+'&limit=50&offset='+next)) } catch(e) { showError((e as Error).message) } }}>Trang sau</button>
+          </nav>}
           <div className="tx-table-wrap">
             <table className="tx-table">
               <thead>
@@ -869,7 +891,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                 ) : (
                   <tr>
                     <td colSpan={5} style={{ textAlign: 'center', padding: 24, color: 'var(--color-fog)' }}>
-                      Chưa có nhật ký giao dịch webhook nào.
+                      Chưa có giao dịch phù hợp.
                     </td>
                   </tr>
                 )}
@@ -877,16 +899,23 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             </table>
           </div>
         </div>
+      ) : tab === 'releases' && !products.length ? (
+        <section className="customer-panel console-empty">
+          {catalogState === 'error' ? <p role="alert">Không tải được danh sách sản phẩm. <button className="btn-secondary" onClick={() => window.location.reload()}>Tải lại</button></p> : catalogState === 'ready' ? <>
+            <h2>Thêm sản phẩm đầu tiên</h2>
+            <p>Lưu sản phẩm dưới dạng bản nháp để tạo phiên bản và tải bộ cài lên.</p>
+            <button className="btn-primary" onClick={() => selectTab('catalog')}>Thêm sản phẩm <Icon name="arrow" /></button>
+          </> : <p role="status">Đang tải sản phẩm…</p>}
+        </section>
       ) : tab === 'releases' ? (
         <div>
           <div className="release-toolbar">
             <div className="release-product-picker">
-              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>Quản lý Phiên bản & Bộ cài đặt (MinIO)</h2>
-              <select
+              <h2>Chọn sản phẩm</h2>
+              <select aria-label="Sản phẩm cần quản lý"
                 value={current}
                 onChange={e => {
                   setCurrent(e.target.value)
-                  loadReleases(e.target.value)
                 }}
                 style={{ padding: '6px 12px', borderRadius: 6, border: '1px solid var(--color-ash)', fontSize: 13 }}
               >
@@ -895,13 +924,13 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                 ))}
               </select>
             </div>
-            <button className="btn-secondary" onClick={() => loadReleases(current)}>Làm mới ↻</button>
+            <button className="btn-secondary" onClick={() => loadReleases(current)}>Làm mới</button>
           </div>
 
-          <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 24 }}>
+          <div className="admin-grid release-columns" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 24 }}>
             <div>
               <h3 style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 12px' }}>
-                Danh sách Releases đã phát hành
+                Các phiên bản
               </h3>
               {releases.length > 0 ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -930,7 +959,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                         if (!await confirmAdmin(rel.is_published ? 'Ẩn phiên bản' : 'Phát hành', (product?.name || '') + ' · v' + rel.version + (rel.is_published ? ' sẽ bị ẩn khỏi kênh tải và cập nhật.' : ' sẽ được công khai. Hãy kiểm tra bộ cài, mã băm và chữ ký trước khi tiếp tục.'), rel.is_published)) return
                         setBusy(true); setMessage('')
                         try { await api('releases/'+rel.id,'PATCH',{is_published:!rel.is_published}); await loadReleases(current); setMessage(rel.is_published ? 'Đã ẩn phiên bản.' : 'Đã phát hành phiên bản.') }
-                        catch(err) { setMessage((err as Error).message) }
+                        catch(err) { showError((err as Error).message) }
                         finally { setBusy(false) }
                       }}>{rel.is_published ? 'Ẩn phát hành' : 'Phát hành sau kiểm tra'}</button>
                       <p style={{ fontSize: 12, color: 'var(--color-charcoal)', margin: '0 0 10px', whiteSpace: 'pre-line' }}>
@@ -939,11 +968,11 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
                       <div style={{ borderTop: '1px solid var(--color-ash)', paddingTop: 8 }}>
                         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-midnight-ink)', marginBottom: 6 }}>
-                          Tập tin bộ cài đặt & Updater ({rel.assets.length}):
+                          Bộ cài và gói cập nhật ({rel.assets.length}):
                         </div>
                         {rel.assets.length === 0 ? (
                           <div style={{ fontSize: 11, color: 'var(--color-fog)', fontStyle: 'italic' }}>
-                            Chưa có file cài đặt nào được gắn. Vui lòng thêm asset ở cột bên phải.
+                            Chưa có bộ cài. Chọn phiên bản này để tải tệp lên.
                           </div>
                         ) : (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -967,7 +996,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                                     {a.r2_object_key}
                                   </div>
                                 </div>
-                                <span style={{ color: a.tauri_signature ? '#16a34a' : 'var(--color-fog)' }}>
+                                <span style={{ color: a.tauri_signature ? 'var(--color-success-text)' : 'var(--color-fog)' }}>
                                   {a.tauri_signature ? '✓ Kèm chữ ký Tauri' : 'Chưa có chữ ký'}
                                 </span>
                               </div>
@@ -980,7 +1009,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                 </div>
               ) : (
                 <div style={{ padding: 32, textAlign: 'center', color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
-                  Sản phẩm này chưa có bản Release nào.
+                  Sản phẩm này chưa có phiên bản nào.
                 </div>
               )}
             </div>
@@ -997,19 +1026,16 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                   await loadReleases(current)
                 })}>
                   <label>
-                    Phiên bản (SemVer, vd: 1.0.0)
+                    Số phiên bản
                     <input name="version" required placeholder="1.0.0" pattern="^[0-9]+\.[0-9]+\.[0-9]+.*$" />
                   </label>
                   <label>
-                    Nhật ký thay đổi (Changelog Markdown)
+                    Nhật ký thay đổi (Markdown)
                     <textarea name="changelog_md" rows={3} placeholder="- Sửa lỗi hiệu năng&#10;- Bổ sung tính năng mới" />
                   </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0', cursor: 'pointer' }}>
-                    <input type="checkbox" name="is_published" disabled />
-                    <span>Tạo bản nháp; sau khi upload xong, chọn Phát hành trên bản tương ứng.</span>
-                  </label>
+                  <p>Phiên bản được lưu dưới dạng bản nháp. Hãy tải lên và kiểm tra bộ cài trước khi phát hành.</p>
                   <button className="btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={busy}>
-                    Tạo Release
+                    Tạo bản nháp
                   </button>
                 </form>
               </div>
@@ -1017,7 +1043,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               {selectedRelId && (
                 <div id="release-upload-panel" className="account-card" style={{ padding: 20 }}>
                   <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px' }}>
-                    Thêm File Cài đặt vào Release đã chọn
+                    Thêm tệp vào phiên bản đã chọn
                   </h3>
 
                   <ReleaseUpload key={selectedRelId} api={api} releaseId={selectedRelId} onSaved={() => loadReleases(current)} />
@@ -1059,12 +1085,12 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
           {/* Commissions table */}
           <div className="account-card" style={{ padding: 20 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>
-                Nhật ký trích thưởng hoa hồng Tiếp thị liên kết
+            <div className="console-toolbar">
+              <h2>
+                Lịch sử hoa hồng
               </h2>
               <button className="btn-secondary" onClick={loadAffiliateData} style={{ fontSize: 12, padding: '4px 10px' }}>
-                ↻ Tải lại
+                Làm mới
               </button>
             </div>
 

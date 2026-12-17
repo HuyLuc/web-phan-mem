@@ -254,3 +254,51 @@ html:has(.account-dashboard) { scrollbar-gutter: stable; }
  .account-card .account-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
  .account-card .account-tab { flex-direction: column; gap: 6px; min-height: 76px; padding: 10px 4px; font-size: 12px; }
 }
+
+/* Shared page and control styles for the storefront and console. */
+:root {
+  --input-surface: color-mix(in srgb, var(--color-canvas-white) 55%, var(--color-paper-mist));
+  --input-edge: color-mix(in srgb, var(--color-ash) 83%, var(--color-steel));
+  --input-ring: color-mix(in srgb, var(--color-electric-blue) 14%, transparent);
+  --panel-padding: clamp(16px,2vw,26px);
+}
+main :is(.customer-page,.nv-page) {
+  padding-block: clamp(34px,5vw,68px) 80px;
+  padding-inline: clamp(16px,3vw,24px);
+}
+main :is(.customer-page,.nv-page) > h1 {
+  margin: 12px 0 18px; font-size: clamp(30px,4vw,46px);
+  font-weight: 800; letter-spacing: -.045em; line-height: 1.22; color: var(--color-midnight-ink);
+}
+main .nv-article > .novix-eyebrow:first-child { margin-top: 0; }
+main .nv-reference .customer-panel p { margin: 0; }
+.nv-steps { list-style: none; counter-reset: guide; margin-bottom: 22px; }
+.nv-steps li { position: relative; counter-increment: guide; padding-left: 46px; }
+.nv-steps li::before {
+  content: counter(guide,decimal-leading-zero); position: absolute; left: 0; top: 0;
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px;
+  font-size: 12px; font-weight: 750; background: var(--color-soft-blue); color: var(--color-blue-text);
+}
+.nv-steps li + li { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--color-ash); }
+.nv-steps li + li::before { top: 22px; }
+main .nv-reference .nv-steps h2 { font-size: 19px; margin-bottom: 8px; }
+main :is(.customer-panel,.nv-propose,.nv-vote,.nv-signup,.nv-stories > a) {
+  border-radius: var(--radius-card); border-color: var(--color-ash); box-shadow: var(--novix-shadow);
+}
+main .customer-panel { padding: var(--panel-padding); }
+main :is(.customer-form,.nv-form,.customer-row) :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea) {
+  color: var(--color-midnight-ink); border: 1px solid var(--input-edge); border-radius: var(--radius-input);
+  background: var(--input-surface); min-width: 0; max-width: 100%; min-height: 44px; padding: 10px 12px;
+}
+main :is(.customer-form,.nv-form,.customer-row) :is(input,select,textarea):focus {
+  outline: 2px solid transparent; border-color: var(--color-electric-blue); box-shadow: 0 0 0 4px var(--input-ring);
+}
+main :is(.customer-page,.nv-page,.console-content) :is(.btn-primary,.btn-secondary) {
+  border-radius: var(--radius-btn); font-weight: 650; font-size: 13px; min-height: 42px;
+}
+main :is(.customer-page,.nv-page,.console-content) :is(button,a,summary):focus-visible {
+  outline: 2px solid var(--color-electric-blue); outline-offset: 3px;
+}
+@media (max-width: 660px) {
+  main :is(.customer-form,.nv-form,.customer-row) :is(input:not([type=checkbox],[type=radio]),select,textarea) { font-size: 16px; }
+}

@@ -1,9 +1,3 @@
-﻿/* Form surfaces are scoped to the authenticated console. */
-.console-content {
-  --input-surface: color-mix(in srgb, var(--color-canvas-white) 55%, var(--color-paper-mist));
-  --input-edge: color-mix(in srgb, var(--color-ash) 83%, var(--color-steel));
-  --input-ring: color-mix(in srgb, var(--color-electric-blue) 14%, transparent);
-}
 .console-content .admin-grid { align-items: start; }
 .console-content .editor-title {
   display: flex; align-items: center; gap: 12px; margin: 0 0 20px;
