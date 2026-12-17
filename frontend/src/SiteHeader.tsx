@@ -60,7 +60,7 @@ export default function SiteHeader() {
       </div>
       <div className="nav-actions">
         <button className="header-navigation-toggle header-tool" type="button" ref={toggle} aria-label={menuOpen ? 'Đóng điều hướng' : 'Mở điều hướng'} aria-expanded={menuOpen} aria-controls="header-navigation" onClick={() => setMenuOpen(value => !value)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d={menuOpen ? 'm6 6 12 12M6 18 18 6' : 'M4 6h16M4 12h16M4 18h16'} /></svg></button>
-        {user && token && <NotificationLink token={token} compact />}
+        {user && token && <NotificationLink token={token} />}
         <ThemeToggle />
         <AccountMenu />
       </div>
