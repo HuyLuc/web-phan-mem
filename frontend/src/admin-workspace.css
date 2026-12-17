@@ -1,0 +1,86 @@
+﻿/* Keep the console independent of the storefront layout. */
+.shell:has(.admin-container) { background: var(--color-paper-mist); }
+.shell:has(.admin-container) > .footer,
+.site-header[data-console] :is(.header-nav-links,.header-navigation-toggle) { display: none; }
+.site-header[data-console] { height: 68px; min-height: 64px; }
+.site-header[data-console] .navigation, .admin-container {
+  width: 100%; max-width: 1560px; margin: 0 auto; padding-inline: clamp(16px,3vw,48px);
+}
+.console-title { margin-right: auto; border-left: 1px solid var(--color-ash); padding-left: 16px; font-size: 14px; font-weight: 650; color: var(--color-steel); }
+.admin-container {
+  display: grid; grid-template-columns: 238px minmax(0,1fr); gap: clamp(20px,2.2vw,36px);
+  align-items: start; padding-block: 28px 64px; color: var(--color-midnight-ink);
+  --panel-shadow: 0 4px 14px rgba(12,46,91,.035);
+}
+.console-menu, .console-content :is(.account-card,.nv-stats > *,.nv-report-card) {
+  border-radius: 18px; border: 1px solid var(--color-ash); background: var(--color-canvas-white); box-shadow: var(--panel-shadow);
+}
+.console-menu { position: sticky; top: 88px; max-height: calc(100dvh - 108px); overflow-y: auto; scrollbar-width: thin; padding: 8px 10px 12px; }
+.console-menu h2 { margin: 16px 12px 6px; color: var(--color-steel); font-size: 10px; letter-spacing: .12em; font-weight: 750; text-transform: uppercase; }
+.console-menu button {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px; text-align: left;
+  width: 100%; border: none; border-radius: 10px; cursor: pointer;
+  background: transparent; color: var(--color-steel); font: inherit; font-weight: 600; font-size: 13px;
+}
+.console-menu svg { width: 17px; height: 17px; flex: none; }
+.console-menu button:hover { background: var(--color-paper-mist); color: var(--color-midnight-ink); }
+.console-menu button[aria-current] { background: var(--color-soft-blue); color: var(--color-blue-text); font-weight: 750; }
+.console-menu button[aria-current]::after { content: ''; margin-left: auto; height: 6px; width: 6px; border-radius: 50%; background: currentColor; }
+.console-menu select { display: none; }
+.console-content { min-width: 0; scroll-margin: 100px; }
+.console-content :is(input,select,textarea) { max-width: 100%; }
+.console-content .account-card { min-width: 0; overflow-wrap: anywhere; }
+.console-heading h1 { font-size: clamp(25px,2.2vw,34px); letter-spacing: -.045em; font-weight: 800; margin: 0; color: var(--color-midnight-ink); }
+.console-heading :is(select,button) { min-height: 40px; padding: 8px 14px; border: 1px solid var(--color-ash); border-radius: 10px; background: var(--color-canvas-white); color: var(--color-midnight-ink); font-size: 13px; font-weight: 600; cursor: pointer; }
+.console-heading button { color: var(--color-blue-text); }
+.console-content .nv-stats { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.console-content .nv-stats > * { padding: 16px 18px; font-weight: 600; }
+.nv-stats svg { float: right; width: 34px; height: 34px; padding: 8px; border-radius: 11px; color: var(--color-blue-text); background: var(--color-soft-blue); }
+.console-content .nv-stats > :first-child { background: linear-gradient(122deg,#123ba5,#096ade); color: white; border-color: transparent; }
+.nv-stats > :first-child strong { color: inherit; }
+.nv-stats > :first-child svg { background: #ffffff26; color: white; }
+.console-content .nv-stats strong { font-size: clamp(22px,2.1vw,32px); line-height: 1.3; }
+.console-content .nv-stats small { font-weight: 500; }
+.console-content .nv-stats button:hover { border-color: var(--color-electric-blue); }
+.console-content .nv-report-grid { grid-template-columns: minmax(0,1.5fr) minmax(300px,1fr); gap: 16px; }
+.console-content .nv-report-card { padding: clamp(16px,1.7vw,26px); }
+.console-content .nv-report h3 { font-size: 17px; font-weight: 700; letter-spacing: -.025em; }
+.console-content .nv-page-count meter { height: 8px; border: none; border-radius: 8px; background: var(--color-paper-mist); }
+.console-content .nv-page-count meter::-webkit-meter-bar { border: none; background: var(--color-paper-mist); height: 8px; }
+.console-content .nv-page-count meter::-webkit-meter-optimum-value { border-radius: 8px; }
+.console-content .nv-page-count meter::-moz-meter-bar { background: var(--color-electric-blue); border-radius: 8px; }
+.console-content .nv-chart { height: 172px; }
+.console-content .nv-chart button span { background: linear-gradient(var(--color-electric-blue),var(--scene-particle)); opacity: .32; }
+.console-content .nv-chart button[aria-pressed=true] span { opacity: 1; }
+.console-days { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; margin-bottom: 22px; }
+.console-content .nv-health dt { margin-top: 16px; padding-top: 16px; }
+.console-content .nv-health dt span { font-size: 11px; padding: 4px 9px; border-radius: 20px; }
+.console-content .nv-health .console-healthy { color: var(--color-success-text); background: var(--color-success-bg); }
+.console-content .nv-health dd { line-height: 1.75; }
+.console-content .nv-report > details { margin-top: 20px; font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  .console-menu button, .console-content .nv-stats button { transition: background-color .18s, border-color .18s, translate .2s; }
+  .console-content .nv-stats button:hover { translate: 0 -2px; }
+  .console-content .nv-chart button span { transition: opacity .18s; transform-origin: bottom; animation: console-bars .45s var(--motion-ease); }
+}
+@keyframes console-bars { from { transform: scaleY(.15); } }
+@media (max-width: 1199px) {
+  .console-content .admin-grid { grid-template-columns: minmax(0,1fr) !important; }
+  .console-content .nv-report-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 980px) {
+  .console-heading h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .console-heading .customer-row { width: 100%; justify-content: space-between; }
+  .admin-container { grid-template-columns: minmax(0,1fr); padding-top: 15px; gap: 18px; }
+  .console-menu { position: static; padding: 0; border-radius: 12px; }
+  .console-menu > div { display: none; }
+  .console-menu select { display: block; width: 100%; min-height: 46px; border: 0; background: var(--color-canvas-white); color: var(--color-blue-text); font-size: 14px; font-weight: 700; padding: 10px 14px; }
+}
+@media (max-width: 660px) {
+  .console-title { display: none; }
+  .console-content .nv-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .console-content .nv-stats > * { padding: 12px; font-size: 12px; border-radius: 14px; }
+  .nv-stats svg { float: none; display: block; margin-bottom: 7px; width: 26px; height: 26px; padding: 5px; border-radius: 8px; }
+  .console-content .nv-stats small, .console-days small { font-size: 10px; }
+  .console-content .admin-grid .account-card { padding: 14px !important; }
+}

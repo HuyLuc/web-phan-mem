@@ -2,8 +2,11 @@ import { useState, type SVGProps } from 'react'
 import HeroEmblem from './HeroEmblem'
 import { Horizon, useHeroLayout, useReveal } from './NovixMotion'
 
-type IconName = 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid' | 'bell' | 'wallet' | 'library' | 'orders' | 'help' | 'chevron' | 'user' | 'affiliate'
+type IconName = 'star' | 'history' | 'sliders' | 'shield' | 'zap' | 'download' | 'support' | 'search' | 'arrow' | 'sun' | 'moon' | 'folder' | 'image' | 'note' | 'grid' | 'bell' | 'wallet' | 'library' | 'orders' | 'help' | 'chevron' | 'user' | 'affiliate'
 const paths: Record<IconName, string> = {
+  star: 'M12 3l3 6 6.6 1-4.8 4.6 1.1 6.5-5.9-3-5.9 3 1.1-6.5L2.4 10 9 9Z',
+  history: 'M3 4v5h5M3.5 9a9 9 0 1 1 0 6M12 7v5l3 2',
+  sliders: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   affiliate: 'M9 8 7 6a4 4 0 0 0-5 6l4 4a4 4 0 0 0 6 0m0-8a4 4 0 0 1 6 0l3 3a4 4 0 0 1-5 6l-2-2M8 12l8 0',
   shield: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Zm-4 9 3 3 5-6',
   zap: 'm13 2-9 12h7l-1 8 10-13h-7l1-7Z',

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MemberRequest } from './customerApi'
 import './console.css'
+import { Icon } from './Novix'
 
 type Props = { api: MemberRequest }
 type Link = 'orders' | 'community' | 'waitlist' | 'webhooks'
@@ -49,7 +50,7 @@ function Operations({ data, open }: { data: Stats; open: (key: Link) => void }) 
   return <section className="nv-report-card">
     <h3>Vận hành</h3>
     <dl className="nv-health">
-      <dt>Máy chủ <span>{stale ? 'Thiếu dữ liệu mới' : host?.issues.length ? 'Cần kiểm tra' : 'Ổn định'}</span></dt>
+      <dt>Máy chủ <span className={host && !stale && !host.issues.length ? 'console-healthy' : ''}>{!host || stale ? 'Thiếu dữ liệu mới' : host.issues.length ? 'Cần kiểm tra' : 'Ổn định'}</span></dt>
       <dd>{host ? <>Kiểm tra lúc {date(host.checked_at)}<br />Còn {host.ram_free_mib} MiB RAM · {host.disk_free_gib} GiB đĩa
         {host.issues.map(item => <div key={item} className="nv-warning">{item}</div>)}</> : 'Đang chờ báo cáo máy chủ.'}</dd>
       <dt>Thanh toán <span>{data.payment === 'payos' ? 'payOS' : 'Chuyển khoản'}</span></dt>
@@ -68,6 +69,7 @@ function Traffic({ data }: { data: Stats }) {
   const rows = Object.entries(data.daily)
   const max = Math.max(1, ...Object.values(data.daily))
   const [selected, select] = useState(rows.length - 1)
+  if (!rows.length) return <section className="nv-report-card"><h3>Lượt xem theo ngày</h3><p>Chưa có dữ liệu trong kỳ này.</p></section>
   const [day, count] = rows[selected]
   const label = (s: string) => s.slice(5).split('-').reverse().join('/')
   return <section className="nv-report-card">
@@ -77,7 +79,8 @@ function Traffic({ data }: { data: Stats }) {
         onFocus={() => select(i)} onMouseEnter={() => select(i)} onClick={() => select(i)}>
         <span style={{ height: value * 100 / max + '%' }} />
       </button>)}</div>
-    <div className="nv-report-row"><small>{label(rows[0][0])}</small><small>Hôm nay</small></div>
+    {rows.length === 7 ? <div className="console-days">{rows.map(([key]) => <small key={key}>{label(key)}</small>)}</div>
+      : <div className="nv-report-row"><small>{label(rows[0][0])}</small><small>Hôm nay</small></div>}
     <h3>Nhóm trang</h3>
     {Object.entries(data.pages).sort((a, b) => b[1] - a[1]).map(([page, views]) =>
       <div className="nv-page-count" key={page}><span>{pages[page]}</span>
@@ -91,19 +94,19 @@ export function Overview({ api, open }: Props & { open: (key: Link) => void }) {
   const [days, setDays] = useState(7)
   const { data, message, refresh } = useReport<Stats>(api, 'overview?days=' + days)
   return <section className="nv-report">
-    <div className="nv-report-row"><h2>Tổng quan</h2>
+    <div className="nv-report-row console-heading"><h1>Tổng quan</h1>
       <div className="customer-row"><select aria-label="Kỳ báo cáo" value={days} onChange={e => setDays(+e.target.value)}>
         <option value={7}>7 ngày qua</option><option value={30}>30 ngày qua</option></select>
         <button className="btn-secondary" onClick={refresh}>Làm mới</button></div></div>
     {message}
     {data && <>
       <div className="nv-stats">
-        <div>Lượt xem<strong>{format(data.views)}</strong><small>Trang công khai</small></div>
-        <div>Khách mới<strong>{format(data.new)}</strong><small>Tổng {format(data.customers)} khách</small></div>
-        <div>Khách hoạt động<strong>{format(data.active)}</strong><small>Trong kỳ</small></div>
-        <button onClick={() => open('orders')}>Doanh thu<strong>{format(data.revenue_vnd)} ₫</strong><small>{data.sales} đơn hoàn tất →</small></button>
-        <button onClick={() => open('waitlist')}>Chờ sản phẩm<strong>{format(data.confirmed)}</strong><small>Đã xác nhận →</small></button>
-        <button onClick={() => open('community')}>Đề xuất<strong>{format(data.pending)}</strong><small>Chờ duyệt →</small></button>
+        <div><Icon name="grid" />Lượt xem<strong>{format(data.views)}</strong><small>Trang công khai</small></div>
+        <div><Icon name="user" />Khách mới<strong>{format(data.new)}</strong><small>Tổng {format(data.customers)} khách</small></div>
+        <div><Icon name="zap" />Khách hoạt động<strong>{format(data.active)}</strong><small>Trong kỳ</small></div>
+        <button onClick={() => open('orders')}><Icon name="wallet" />Doanh thu<strong>{format(data.revenue_vnd)} ₫</strong><small>{data.sales} đơn hoàn tất →</small></button>
+        <button onClick={() => open('waitlist')}><Icon name="bell" />Chờ sản phẩm<strong>{format(data.confirmed)}</strong><small>Đã xác nhận →</small></button>
+        <button onClick={() => open('community')}><Icon name="note" />Đề xuất<strong>{format(data.pending)}</strong><small>Chờ duyệt →</small></button>
       </div>
       <div className="nv-report-grid"><Traffic data={data} /><Operations data={data} open={open} /></div>
       <details><summary>Cách tính · Cập nhật lúc {date(data.as_of)} (giờ Việt Nam)</summary>

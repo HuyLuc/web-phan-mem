@@ -29,10 +29,12 @@ export default function SiteHeader() {
   const path = location.pathname
   const tab = new URLSearchParams(location.search).get('tab') || 'wallet'
   const token = getSessionAccessToken()
+  const admin = path.replace(/\/+$/, '') === '/quan-tri' && user?.role === 'admin'
   const helpActive = path === '/ho-tro' || path === '/tai-lieu'
-  return <div className="nav-wrapper site-header">
+  return <div className="nav-wrapper site-header" data-console={admin || undefined}>
     <nav className="navigation" aria-label="Điều hướng chính">
       <Brand />
+      {admin && <span className="console-title">Quản trị</span>}
       <div className={`nav-links header-nav-links${menuOpen ? ' is-open' : ''}`} id="header-navigation" ref={menu}>
         <a className="nav-link" href="/" aria-current={path === '/' || path.startsWith('/san-pham/') ? 'page' : undefined}><Icon name="grid" /><span>Phần mềm</span></a>
         {!user && <>

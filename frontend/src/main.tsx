@@ -628,7 +628,7 @@ function App() {
   return (
     <div className="shell">
       <ScrollEffects />
-      <a className="skip" href="#danh-muc">
+      <a className="skip" href={path === '/quan-tri' ? '#console-content' : '#danh-muc'}>
         Chuyển đến nội dung chính
       </a>
       <SiteHeader />

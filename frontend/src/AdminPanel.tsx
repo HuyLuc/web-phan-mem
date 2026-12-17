@@ -1,3 +1,4 @@
+import { Icon } from './Novix'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Overview, Activity, Waitlist } from './Console'
 import OfferAdmin from './OfferAdmin'
@@ -9,6 +10,7 @@ import SystemSettingsForm from './SystemSettingsForm'
 import { SupportWorkspace } from './Support'
 import ProductDiscovery from './ProductDiscovery'
 import { AdminReviews } from './ProductReviews'
+import './admin-workspace.css'
 
 type Product = { id: string; slug: string; name: string; short_description: string; content_md: string; status: 'draft' | 'published' | 'archived'; is_free: boolean }
 type Settings = Record<string, unknown>
@@ -106,11 +108,21 @@ type AdminAffiliateStats = {
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
+const sections = [
+  ['Điều hành', [['overview', 'Tổng quan', 'grid'], ['orders', 'Đơn hàng & hoàn tiền', 'orders'], ['webhooks', 'Đối soát VietQR', 'wallet']]],
+  ['Cửa hàng', [['catalog', 'Sản phẩm', 'folder'], ['releases', 'Phiên bản & tệp cài', 'download'], ['offers', 'Ưu đãi & dùng thử', 'zap'], ['coupons', 'Mã giảm giá', 'note'], ['affiliate', 'Tiếp thị liên kết', 'affiliate']]],
+  ['Khách hàng', [['waitlist', 'Danh sách chờ', 'user'], ['community', 'Cộng đồng', 'library'], ['reviews', 'Đánh giá', 'star'], ['support', 'Yêu cầu hỗ trợ', 'support']]],
+  ['Hệ thống', [['operations', 'Giấy phép & báo cáo', 'shield'], ['activity', 'Nhật ký', 'history'], ['settings', 'Cấu hình', 'sliders']]],
+] as const
+type Tab = typeof sections[number][1][number][0]
+
 export default function AdminPanel({ token, renew }: { token: string; renew: () => Promise<string> }) {
-  const [tab, setTab] = useState<'offers' | 'overview' | 'waitlist' | 'activity' | 'community' | 'reviews' | 'support' | 'operations' | 'catalog' | 'orders' | 'coupons' | 'webhooks' | 'releases' | 'affiliate' | 'settings'>(() => {
+  const [tab, setTab] = useState<Tab>(() => {
     const initial = new URLSearchParams(window.location.search).get('tab')
-    return initial === 'catalog' || initial === 'orders' || initial === 'webhooks' || initial === 'community'
-      || initial === 'offers' || initial === 'activity' || initial === 'waitlist' ? initial : 'overview'
+    for (const [, items] of sections) {
+      for (const [key] of items) if (key === initial) return key
+    }
+    return 'overview'
   })
   const [products, setProducts] = useState<Product[]>([])
   const [current, setCurrent] = useState('')
@@ -318,74 +330,45 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     }
   }
 
+  useEffect(() => {
+    if (tab === 'coupons') loadCoupons()
+    if (tab === 'affiliate') loadAffiliateData()
+  }, [tab])
+
+  useEffect(() => {
+    if (tab === 'releases' && !current && products.length) setCurrent(products[0].id)
+  }, [tab, current, products])
+
+  function selectTab(key: Tab) {
+    if (key === tab) return
+    setTab(key)
+    setMessage('')
+    const url = new URL(window.location.href)
+    url.searchParams.set('tab', key)
+    window.history.replaceState(window.history.state, '', url)
+    if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
   return (
     <div className="admin-container">
-      <div className="admin-header">
-        <div>
-          <h1 style={{ fontSize: 22, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: 0 }}>
-            Quản trị hệ thống · NOVIX Console
-          </h1>
-          <p style={{ fontSize: 13, color: 'var(--color-fog)', margin: '4px 0 0' }}>
-            Quản lý sản phẩm, đối soát webhook, hoàn tiền đơn hàng và báo cáo doanh thu.
-          </p>
-        </div>
-      </div>
-
-      <div className="admin-tabs">
-        {([['overview', 'Tổng quan'], ['waitlist', 'Danh sách chờ'], ['activity', 'Nhật ký'], ['offers', 'Ưu đãi & dùng thử']] as const).map(([key, label]) =>
-          <button key={key} className={'admin-tab' + (tab === key ? ' active' : '')} aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
-        <button className={`admin-tab ${tab === 'community' ? 'active' : ''}`} onClick={() => setTab('community')}>Cộng đồng</button>
-        <button className={`admin-tab ${tab === 'reviews' ? 'active' : ''}`} onClick={() => setTab('reviews')}>Đánh giá khách hàng</button>
-        <button className={`admin-tab ${tab === 'support' ? 'active' : ''}`} onClick={() => setTab('support')}>Yêu cầu hỗ trợ</button>
-        <button className={`admin-tab ${tab === 'operations' ? 'active' : ''}`} onClick={() => setTab('operations')}>License, Hỗ trợ & Báo cáo</button>
-        <button className={`admin-tab ${tab === 'catalog' ? 'active' : ''}`} onClick={() => setTab('catalog')}>
-          Danh mục sản phẩm
-        </button>
-        <button className={`admin-tab ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
-          Đơn hàng & Hoàn tiền
-        </button>
-        <button
-          className={`admin-tab ${tab === 'coupons' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('coupons')
-            loadCoupons()
-          }}
-        >
-          Mã giảm giá (Coupons)
-        </button>
-        <button className={`admin-tab ${tab === 'webhooks' ? 'active' : ''}`} onClick={() => setTab('webhooks')}>
-          Đối soát Webhook VietQR
-        </button>
-        <button
-          className={`admin-tab ${tab === 'releases' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('releases')
-            if (current) loadReleases(current)
-            else if (products.length > 0) {
-              setCurrent(products[0].id)
-              loadReleases(products[0].id)
-            }
-          }}
-        >
-          Phiên bản & File cài (MinIO)
-        </button>
-        <button
-          className={`admin-tab ${tab === 'affiliate' ? 'active' : ''}`}
-          onClick={() => {
-            setTab('affiliate')
-            loadAffiliateData()
-          }}
-        >
-          Tiếp thị liên kết (Affiliate)
-        </button>
-        <button className={`admin-tab ${tab === 'settings' ? 'active' : ''}`} onClick={() => setTab('settings')}>
-          Cấu hình hệ thống
-        </button>
-      </div>
-
+      <nav className="console-menu" aria-label="Quản trị">
+        {sections.map(([title, items]) => <div key={title}>
+          <h2>{title}</h2>
+          {items.map(([key, label, icon]) =>
+            <button key={key} aria-current={key === tab ? 'page' : undefined} onClick={() => selectTab(key)}>
+              <Icon name={icon} />{label}
+            </button>)}
+        </div>)}
+        <select aria-label="Mục quản trị" value={tab} onChange={e => selectTab(e.target.value as Tab)}>
+          {sections.map(([title, items]) => <optgroup key={title} label={title}>
+            {items.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </optgroup>)}
+        </select>
+      </nav>
+      <div className="console-content" id="console-content" tabIndex={-1}>
       {message && <div style={{ color: 'var(--color-success-text)', background: 'var(--color-success-bg)', border: '1px solid var(--color-ash)', padding: 10, borderRadius: 6, marginBottom: 16, fontSize: 13 }}>{message}</div>}
 
-      {tab === 'overview' ? <Overview api={api} open={setTab} />
+      {tab === 'overview' ? <Overview api={api} open={selectTab} />
         : tab === 'offers' ? <OfferAdmin api={api} />
         : tab === 'activity' ? <Activity api={api} />
         : tab === 'waitlist' ? <Waitlist api={api} />
@@ -427,7 +410,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           </div>
 
           <div>
-            {product ? <ProductLaunch key={'launch-' + product.id} product={product} api={api} openReleases={() => setTab('releases')} />
+            {product ? <ProductLaunch key={'launch-' + product.id} product={product} api={api} openReleases={() => selectTab('releases')} />
               : <div className="customer-panel"><h2>Chuẩn bị phát hành</h2>
                 <p>Hãy lưu bản nháp trước. Sau đó bạn có thể chọn hệ điều hành, tạo gói giá và tải bộ cài lên. Chỉ chuyển sang “Đã phát hành” khi đã thử cài đặt.</p>
               </div>}
@@ -1101,6 +1084,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       ) : (
         <SystemSettingsForm settings={settings} api={api} onSaved={(key, value) => setSettings(previous => ({ ...previous, [key]: value }))} />
       )}
+      </div>
     </div>
   )
 }

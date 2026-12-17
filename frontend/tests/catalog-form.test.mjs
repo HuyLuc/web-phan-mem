@@ -240,3 +240,19 @@ test('Tổng quan mặc định, đổi kỳ và cảnh báo thiếu dữ liệu
   assert.equal(container.querySelectorAll('.nv-chart button').length, 30)
   assert.match(container.textContent, /Chưa có lượt xem/)
 })
+
+test('Menu quản trị đồng bộ nút, danh sách di động và URL', async t => {
+  const { container } = await mount(t)
+  const menu = container.querySelector('.console-menu')
+  const select = menu.querySelector('select')
+  assert.equal(select.value, 'catalog')
+  await act(async () => menu.querySelector('button').click())
+  assert.equal(select.value, 'overview')
+  assert.equal(window.location.search, '?tab=overview')
+  await act(async () => {
+    select.value = 'catalog'
+    select.dispatchEvent(new window.Event('change', { bubbles: true }))
+  })
+  assert.equal(menu.querySelector('[aria-current="page"]').textContent, 'Sản phẩm')
+  assert.equal(window.location.search, '?tab=catalog')
+})
