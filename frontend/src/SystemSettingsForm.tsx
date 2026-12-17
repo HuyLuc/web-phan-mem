@@ -78,16 +78,20 @@ export default function SystemSettingsForm({ settings, api, onSaved }: {
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }
   }
-  return <section className="account-card" style={{ maxWidth: 540 }}>
-    <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>Cấu hình tham số hệ thống</h2>
+  return <section className="account-card settings-editor">
+    <h2 className="editor-title">Cấu hình hệ thống</h2>
     <form onSubmit={submit} noValidate aria-busy={busy} aria-label="Cấu hình tham số hệ thống">
       <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
         <label>Tham số<select name="setting_key" value={key} onChange={e => { setKey(e.target.value); setError(''); setMessage('') }}>{Object.entries(definitions).map(([name, item]) => <option key={name} value={name}>{item.label}</option>)}</select></label>
-        <p>Giá trị đang lưu: <output aria-label="Giá trị đang lưu">{settings[key] === undefined ? 'Chưa được khởi tạo' : JSON.stringify(settings[key])}</output></p>
-        <label htmlFor="sys-val">Giá trị</label>
-        {definition.type === 'boolean' ? <select id="sys-val" name="value" value={draft} aria-invalid={!!error} aria-describedby="setting-hint setting-error" onChange={e => setDraft(e.target.value)}><option value="">Chọn Bật / Tắt</option><option value="true">Bật</option><option value="false">Tắt</option></select> :
-          <input id="sys-val" name="value" type="text" inputMode={definition.type === 'integer' ? 'numeric' : undefined} value={draft} aria-invalid={!!error} aria-describedby="setting-hint setting-error" onChange={e => setDraft(e.target.value)} />}
-        <p id="setting-hint">{definition.type === 'integer' ? `Nhập số nguyên từ ${definition.min} đến ${definition.max}.` : definition.type === 'boolean' ? 'Chọn Bật hoặc Tắt; hệ thống lưu giá trị logic.' : 'Lưu dưới dạng văn bản, tối đa 254 ký tự. Giữ nguyên số 0 đầu nếu có.'}</p>
+        <div className="setting-current"><span>Giá trị đang lưu</span>
+          <output aria-label="Giá trị đang lưu">{settings[key] === undefined ? 'Chưa được khởi tạo' : JSON.stringify(settings[key])}</output>
+        </div>
+        <div className="setting-change">
+          <label htmlFor="sys-val">Giá trị mới</label>
+          {definition.type === 'boolean' ? <select id="sys-val" name="value" value={draft} aria-invalid={!!error} aria-describedby="setting-hint setting-error" onChange={e => setDraft(e.target.value)}><option value="">Chọn Bật / Tắt</option><option value="true">Bật</option><option value="false">Tắt</option></select> :
+            <input id="sys-val" name="value" type="text" inputMode={definition.type === 'integer' ? 'numeric' : undefined} value={draft} aria-invalid={!!error} aria-describedby="setting-hint setting-error" onChange={e => setDraft(e.target.value)} />}
+          <p id="setting-hint">{definition.type === 'integer' ? `Nhập số nguyên từ ${definition.min} đến ${definition.max}.` : definition.type === 'boolean' ? 'Chọn Bật hoặc Tắt rồi lưu để áp dụng.' : 'Tối đa 254 ký tự. Giữ nguyên số 0 đầu nếu có.'}</p>
+        </div>
         <button className="btn-primary" type="submit" style={{ marginTop: 12 }}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
       </fieldset>
       {error && <p id="setting-error" role="alert">{error}</p>}

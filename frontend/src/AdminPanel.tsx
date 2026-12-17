@@ -11,6 +11,8 @@ import { SupportWorkspace } from './Support'
 import ProductDiscovery from './ProductDiscovery'
 import { AdminReviews } from './ProductReviews'
 import './admin-workspace.css'
+import './admin-forms.css'
+import './admin-forms.css'
 
 type Product = { id: string; slug: string; name: string; short_description: string; content_md: string; status: 'draft' | 'published' | 'archived'; is_free: boolean }
 type Settings = Record<string, unknown>
@@ -138,6 +140,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [releases, setReleases] = useState<ReleaseItem[]>([])
   const [selectedRelId, setSelectedRelId] = useState<string>('')
   const [coupons, setCoupons] = useState<CouponItem[]>([])
+  const [preview, setPreview] = useState({ code: '', amount: '' })
   const [couponLoading, setCouponLoading] = useState(false)
   const [couponDiscountType, setCouponDiscountType] = useState<'PERCENT' | 'FIXED_VND'>('PERCENT')
   const [affiliateCommissions, setAffiliateCommissions] = useState<AdminCommissionItem[]>([])
@@ -341,6 +344,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
   function selectTab(key: Tab) {
     if (key === tab) return
+    setPreview({ code: '', amount: '' })
     setTab(key)
     setMessage('')
     const url = new URL(window.location.href)
@@ -375,9 +379,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         : tab === 'community' ? <CommunityAdmin api={api} products={products.filter(p => p.status === 'published')} /> : tab === 'reviews' ? <AdminReviews api={api} /> : tab === 'support' ? <SupportWorkspace request={api} admin /> : tab === 'operations' ? <AdminOperations api={api} token={token} renew={renew} products={products} /> : tab === 'catalog' ? (
         <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
           <div className="account-card" style={{ padding: 24 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>
-              {product ? 'Chỉnh sửa: ' + product.name : 'Thêm phần mềm mới'}
-            </h2>
+            <h2 className="editor-title"><Icon name="folder" />{product ? 'Chỉnh sửa: ' + product.name : 'Thêm phần mềm mới'}</h2>
             <form key={catalogSelection + ':' + (product ? JSON.stringify(product) : 'new-product')} aria-label="Thông tin sản phẩm" onSubmit={e => save(e, async form => {
               const body = Object.fromEntries(form)
               const saved = await api(product ? 'products/' + product.id : 'products', product ? 'PUT' : 'POST', {
@@ -386,23 +388,28 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               setProducts(cur => product ? cur.map(p => p.id === saved.id ? saved : p) : [saved, ...cur])
               setCurrent(saved.id)
             })}>
-              <label>Tên phần mềm <input name="name" defaultValue={product?.name ?? ''} required /></label>
-              <label>Đường dẫn tĩnh (Slug) <input name="slug" defaultValue={product?.slug ?? ''} required /></label>
-              <label>Mô tả ngắn gọn <textarea name="short_description" rows={2} defaultValue={product?.short_description ?? ''} required /></label>
-              <label>Nội dung chi tiết (Markdown) <textarea name="content_md" rows={4} defaultValue={product?.content_md ?? ''} /></label>
-              <small>Gợi ý nội dung: tính năng, ảnh chụp, cấu hình tối thiểu và hướng dẫn kích hoạt.</small>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: 0, cursor: 'pointer' }}>
+              <fieldset className="editor-group">
+                <legend>Thông tin cơ bản</legend>
+                <label>Tên phần mềm<input name="name" placeholder="Nhập tên hiển thị" defaultValue={product?.name ?? ''} required /></label>
+                <label>Đường dẫn sản phẩm
+                  <span className="editor-slug"><span aria-hidden="true">/san-pham/</span><input name="slug" placeholder="ten-phan-mem" defaultValue={product?.slug ?? ''} required /></span>
+                </label>
+                <label>Mô tả ngắn<textarea name="short_description" rows={2} placeholder="Phần mềm giúp người dùng làm gì?" defaultValue={product?.short_description ?? ''} required /></label>
+                <label>Nội dung chi tiết (Markdown)<textarea name="content_md" rows={5} placeholder="Tính năng, cấu hình tối thiểu và hướng dẫn kích hoạt…" defaultValue={product?.content_md ?? ''} /></label>
+              </fieldset>
+              <fieldset className="editor-group">
+                <legend>Phát hành</legend>
+                <label className="editor-check">
                   <input type="checkbox" name="is_free" defaultChecked={product?.is_free ?? false} />
                   <span>Phần mềm miễn phí</span>
                 </label>
-                <select name="status" aria-label="Trạng thái sản phẩm" defaultValue={product?.status ?? 'draft'}>
+                <label>Trạng thái sản phẩm<select name="status" aria-label="Trạng thái sản phẩm" defaultValue={product?.status ?? 'draft'}>
                   <option value="published">Đã phát hành</option>
                   <option value="draft">Bản nháp</option>
                   <option value="archived">Lưu trữ</option>
-                </select>
-              </div>
-              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                </select></label>
+              </fieldset>
+              <div className="editor-actions">
                 <button className="btn-primary" disabled={busy}>Lưu thông tin</button>
                 {product && <button type="button" className="btn-secondary" disabled={busy} onClick={() => setCurrent('')}>Hủy chọn</button>}
               </div>
@@ -411,12 +418,17 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
           <div>
             {product ? <ProductLaunch key={'launch-' + product.id} product={product} api={api} openReleases={() => selectTab('releases')} />
-              : <div className="customer-panel"><h2>Chuẩn bị phát hành</h2>
-                <p>Hãy lưu bản nháp trước. Sau đó bạn có thể chọn hệ điều hành, tạo gói giá và tải bộ cài lên. Chỉ chuyển sang “Đã phát hành” khi đã thử cài đặt.</p>
+              : <div className="editor-guide">
+                <h2 className="editor-title"><Icon name="zap" />Chuẩn bị phát hành</h2>
+                <ol>
+                  <li><strong>Lưu bản nháp</strong>Điền thông tin và giữ trạng thái Bản nháp.</li>
+                  <li><strong>Thiết lập sản phẩm</strong>Chọn hệ điều hành, thêm gói giá và tải bộ cài.</li>
+                  <li><strong>Kiểm tra trước khi phát hành</strong>Thử cài đặt rồi chuyển sang Đã phát hành.</li>
+                </ol>
               </div>}
             {current && <ProductDiscovery key={current} productId={current} api={api} />}
-            <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px' }}>Danh sách sản phẩm hiện có</h3>
-            <div className="tx-table-wrap">
+            <h3 className="editor-list-title">Sản phẩm hiện có <span>{products.length}</span></h3>
+            {!products.length ? <p className="editor-empty">Sản phẩm sẽ xuất hiện ở đây sau khi lưu.</p> : <div className="tx-table-wrap">
               <table className="tx-table">
                 <thead>
                   <tr>
@@ -445,7 +457,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                   ))}
                 </tbody>
               </table>
-            </div>
+            </div>}
           </div>
         </div>
       ) : tab === 'orders' ? (
@@ -588,74 +600,85 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
       ) : tab === 'coupons' ? (
         <div className="admin-grid coupon-layout">
           <div className="account-card" style={{ padding: 20 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px' }}>Tạo mã giảm giá mới</h2>
-            <form onSubmit={handleCreateCoupon}>
-              <label>
-                Mã giảm giá (Code)
-                <input
-                  name="code"
-                  placeholder="VD: BANMOI, SALE20, TRIAN..."
-                  required
-                  style={{ textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}
-                />
-              </label>
-
-              <label>
-                Loại chiết khấu
-                <select
-                  value={couponDiscountType}
-                  onChange={e => setCouponDiscountType(e.target.value as 'PERCENT' | 'FIXED_VND')}
-                >
-                  <option value="PERCENT">Giảm theo % (Phần trăm)</option>
-                  <option value="FIXED_VND">Giảm theo số tiền cố định (VNĐ)</option>
-                </select>
-              </label>
-
-              <label>
-                {couponDiscountType === 'PERCENT' ? 'Phần trăm giảm (%)' : 'Số tiền giảm (VNĐ)'}
-                <input
-                  name="discount_value"
-                  type="number"
-                  min="1"
-                  max={couponDiscountType === 'PERCENT' ? 100 : undefined}
-                  placeholder={couponDiscountType === 'PERCENT' ? 'VD: 20' : 'VD: 50000'}
-                  required
-                />
-              </label>
-
-              {couponDiscountType === 'PERCENT' && (
+            <h2 className="editor-title"><Icon name="note" />Tạo mã giảm giá</h2>
+            <form className="coupon-editor" onSubmit={handleCreateCoupon} onReset={() => setPreview({ code: '', amount: '' })}>
+              <div className="coupon-preview">
+                <small>Xem trước</small>
+                <strong>{preview.code.trim().toUpperCase() || 'MÃ ƯU ĐÃI'}</strong>
+                <span>{preview.amount ? 'Giảm ' + (couponDiscountType === 'PERCENT' ? preview.amount + '%' : money.format(Number(preview.amount))) : 'Chưa nhập mức giảm'}</span>
+              </div>
+              <fieldset className="editor-group">
+                <legend>Mức ưu đãi</legend>
                 <label>
-                  Mức giảm tối đa (VNĐ, để trống nếu không giới hạn)
-                  <input name="max_discount_vnd" type="number" min="1000" step="1000" placeholder="VD: 100000" />
+                  Mã giảm giá
+                  <input
+                    name="code"
+                    placeholder="Ví dụ: SALE20"
+                    onInput={e => setPreview({ ...preview, code: e.currentTarget.value })}
+                    required
+                    style={{ textTransform: 'uppercase', fontFamily: 'var(--font-mono)' }}
+                  />
                 </label>
-              )}
 
-              <label>
-                Giá trị đơn hàng tối thiểu (VNĐ)
-                <input name="min_order_amount_vnd" type="number" min="0" defaultValue="0" step="1000" />
-              </label>
+                <label>
+                  Loại chiết khấu
+                  <select
+                    value={couponDiscountType}
+                    onChange={e => setCouponDiscountType(e.target.value as 'PERCENT' | 'FIXED_VND')}
+                  >
+                    <option value="PERCENT">Giảm theo % (Phần trăm)</option>
+                    <option value="FIXED_VND">Giảm theo số tiền cố định (VNĐ)</option>
+                  </select>
+                </label>
 
-              <label>
-                Giới hạn lượt dùng (0 = không giới hạn)
-                <input name="max_uses" type="number" min="0" defaultValue="0" />
-              </label>
+                <label>
+                  {couponDiscountType === 'PERCENT' ? 'Phần trăm giảm (%)' : 'Số tiền giảm (VNĐ)'}
+                  <input
+                    name="discount_value"
+                    onInput={e => setPreview({ ...preview, amount: e.currentTarget.value })}
+                    type="number"
+                    min="1"
+                    max={couponDiscountType === 'PERCENT' ? 100 : undefined}
+                    placeholder={couponDiscountType === 'PERCENT' ? 'VD: 20' : 'VD: 50000'}
+                    required
+                  />
+                </label>
 
-              <label>
-                Áp dụng cho sản phẩm
-                <select name="product_id" defaultValue="">
-                  <option value="">Tất cả sản phẩm</option>
-                  {products.map(p => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
-              </label>
+                {couponDiscountType === 'PERCENT' && (
+                  <label>
+                    Mức giảm tối đa (₫)
+                    <input name="max_discount_vnd" type="number" min="1000" step="1000" placeholder="Không giới hạn" />
+                  </label>
+                )}
+              </fieldset>
+              <fieldset className="editor-group">
+                <legend>Điều kiện áp dụng</legend>
+                <label>
+                  Đơn hàng tối thiểu (₫)
+                  <input name="min_order_amount_vnd" type="number" min="0" defaultValue="0" step="1000" />
+                </label>
 
-              <label>
-                Ngày hết hạn (để trống nếu vĩnh viễn)
-                <input name="expires_at" type="datetime-local" />
-              </label>
+                <label>
+                  Giới hạn lượt dùng (0 = không giới hạn)
+                  <input name="max_uses" type="number" min="0" defaultValue="0" />
+                </label>
 
-              <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: 12 }} disabled={busy}>
+                <label>
+                  Áp dụng cho sản phẩm
+                  <select name="product_id" defaultValue="">
+                    <option value="">Tất cả sản phẩm</option>
+                    {products.map(p => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Ngày hết hạn (không bắt buộc)
+                  <input name="expires_at" type="datetime-local" />
+                </label>
+              </fieldset>
+              <button className="btn-primary" disabled={busy}>
                 Tạo mã giảm giá →
               </button>
             </form>
@@ -955,7 +978,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
               <div className="account-card" style={{ padding: 20 }}>
-                <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px' }}>Tạo phiên bản Release mới</h3>
+                <h3 className="editor-title"><Icon name="download" />Tạo phiên bản mới</h3>
                 <form onSubmit={e => save(e, async form => {
                   if (!current) throw new Error('Vui lòng chọn sản phẩm trước.')
                   const version = form.get('version') as string
