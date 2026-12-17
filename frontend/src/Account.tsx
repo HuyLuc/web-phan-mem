@@ -6,7 +6,7 @@ import LicenseDevices from './LicenseDevices'
 import { Icon } from './Novix'
 import { loadLicenseDevices, type DeviceItem } from './licenseDeviceApi'
 import './account.css'
-import './member-auth.css'
+import { AuthHeading, AuthIntro, PasswordField } from './MemberAuth'
 
 import { auth, refresh, type Session } from './session'
 const AdminPanel = lazy(() => import('./AdminPanel'))
@@ -114,30 +114,6 @@ const accountPages = {
   orders: { icon: 'orders', title: 'Đơn hàng của tôi', description: 'Xem lại các lần mua phần mềm, gia hạn và hoàn tiền.' },
   affiliate: { icon: 'affiliate', title: 'Tiếp thị liên kết', description: 'Quản lý liên kết giới thiệu và theo dõi hoa hồng của bạn.' },
 } as const
-
-function PasswordField({ register }: { register: boolean }) {
-  const [visible, setVisible] = useState(false)
-  return <div className="auth-password">
-    <div className="auth-password-heading">
-      <label htmlFor="member-password">Mật khẩu</label>
-      {!register && <a href="/quen-mat-khau">Quên mật khẩu?</a>}
-    </div>
-    <div className="auth-password-control">
-      <input id="member-password" name="password" type={visible ? 'text' : 'password'}
-        autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 10 : 1}
-        maxLength={128} required placeholder="Nhập mật khẩu" aria-describedby={register ? 'password-help' : undefined} />
-      <button type="button" aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-        aria-controls="member-password" onClick={() => setVisible(value => !value)}>
-        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-          <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
-          <circle cx="12" cy="12" r="3" />
-          {visible && <path d="M3 3L21 21" />}
-        </svg>
-      </button>
-    </div>
-    {register && <small id="password-help">Dùng ít nhất 10 ký tự.</small>}
-  </div>
-}
 
 function AccountView({ admin = false }: { admin?: boolean }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -403,21 +379,9 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
   return (
     <section className={session ? 'account-wrap account-dashboard' : 'account-wrap member-auth'}>
-      {!session && <aside className="auth-intro">
-        <div className="auth-art" aria-hidden="true" />
-        <div>
-          <p>Phần mềm của bạn.<br /><span>Một tài khoản NOVIX.</span></p>
-          <small>Quản lý bản quyền, tải bộ cài và theo dõi đơn hàng ở cùng một nơi.</small>
-        </div>
-      </aside>}
+      {!session && <AuthIntro />}
       <div className={session ? 'account-card account-workspace' : 'account-card'}>
-        {!session && <header className="member-auth-heading">
-          <span className="member-icon"><Icon name="user" /></span>
-          <div>
-            <small>Tài khoản NOVIX</small>
-            <h1>{register ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
-          </div>
-        </header>}
+        {!session && <AuthHeading title={register ? 'Tạo tài khoản' : 'Đăng nhập'} />}
 
         {message && <div className="member-error" role="alert">{message}</div>}
 
@@ -777,7 +741,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 Địa chỉ email
                 <input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="name@example.com" />
               </label>
-              <PasswordField key={register ? 'register' : 'login'} register={register} />
+              <PasswordField key={register ? 'register' : 'login'} mode={register ? 'register' : 'login'} />
               {register && <label className="registration-referral">
                 Mã giới thiệu (tùy chọn)
                 <input name="referral_code" value={referralCode} onChange={event => setReferralCode(event.target.value.toUpperCase())} maxLength={32} autoComplete="off" placeholder="Nhập mã của người giới thiệu" aria-describedby="referral-hint" />

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { auth } from './session'
 import './account.css'
+import { AuthHeading, AuthIntro, PasswordField } from './MemberAuth'
+import { Icon } from './Novix'
 
 function RecoveryChallenge({ onToken, attempt }: { onToken: (token: string) => void; attempt: number }) {
   const box = useRef<HTMLDivElement>(null)
@@ -12,7 +14,8 @@ function RecoveryChallenge({ onToken, attempt }: { onToken: (token: string) => v
     let widget: string | undefined
     const render = () => {
       if (active && box.current && window.turnstile) widget = window.turnstile.render(box.current, {
-        sitekey: key, callback: onToken, 'expired-callback': () => onToken(''), 'error-callback': () => onToken(''),
+        sitekey: key, size: box.current.clientWidth < 300 ? 'compact' : 'normal',
+        callback: onToken, 'expired-callback': () => onToken(''), 'error-callback': () => onToken(''),
       })
     }
     if (window.turnstile) render()
@@ -26,7 +29,7 @@ function RecoveryChallenge({ onToken, attempt }: { onToken: (token: string) => v
     }
     return () => { active = false; if (widget) window.turnstile?.remove(widget); onToken('') }
   }, [onToken, attempt])
-  return <><div ref={box} />{error && <p role="alert">{error}</p>}</>
+  return <><div ref={box} className="auth-challenge" />{error && <p className="member-error" role="alert">{error}</p>}</>
 }
 
 export default function PasswordRecovery({ reset = false }: { reset?: boolean }) {
@@ -36,6 +39,7 @@ export default function PasswordRecovery({ reset = false }: { reset?: boolean })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [mismatch, setMismatch] = useState(false)
   const [done, setDone] = useState(false)
   useEffect(() => {
     if (reset) history.replaceState(null, '', location.pathname)
@@ -47,6 +51,7 @@ export default function PasswordRecovery({ reset = false }: { reset?: boolean })
     event.preventDefault(); setError(''); setMessage('')
     const form = new FormData(event.currentTarget)
     if (reset && form.get('password') !== form.get('confirm_password')) { setError('Hai mật khẩu chưa khớp.'); return }
+    setMismatch(false)
     setBusy(true)
     try {
       const result = await auth(reset ? 'reset-password' : 'forgot-password', reset
@@ -56,16 +61,45 @@ export default function PasswordRecovery({ reset = false }: { reset?: boolean })
     } catch (error) { setError((error as Error).message) }
     finally { setBusy(false); if (!reset) setAttempt(value => value + 1) }
   }
-  return <section className="account-wrap"><div className="account-card">
+  const missingLink = reset && !token
+  const title = done ? 'Đã đổi mật khẩu' : missingLink ? 'Liên kết không hợp lệ'
+    : reset ? 'Đặt mật khẩu mới' : 'Quên mật khẩu?'
 
-    <h1>{reset ? 'Đặt mật khẩu mới' : 'Quên mật khẩu?'}</h1>
-    <p className="auth-desc">{reset ? 'Chọn mật khẩu mới từ 10 ký tự để bảo vệ tài khoản của bạn.' : 'Nhập email đăng ký, chúng tôi sẽ gửi liên kết giúp bạn lấy lại quyền truy cập.'}</p>
-    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-    {reset && !token ? <p>Liên kết không hợp lệ. <a href="/quen-mat-khau">Yêu cầu liên kết mới</a>.</p> : !done && <form onSubmit={submit}>
-      {reset ? <><label>Mật khẩu mới<input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required /></label><label>Nhập lại mật khẩu<input name="confirm_password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required /></label></> : <><label>Email đăng ký<input name="email" type="email" autoComplete="email" maxLength={255} required /></label><RecoveryChallenge onToken={setChallenge} attempt={attempt} /></>}
-      <button className="btn-primary" disabled={busy}>{busy ? 'Đang xử lý…' : reset ? 'Lưu mật khẩu mới' : 'Gửi liên kết đặt lại'}</button>
-    </form>}
-    {done && <a className="btn-primary" href="/tai-khoan">Đăng nhập với mật khẩu mới</a>}
-    <p><a href="/ho-tro">Cần trợ giúp?</a></p>
-  </div></section>
+  return <section className="account-wrap member-auth">
+    <AuthIntro />
+    <div className="account-card recovery-card">
+      <AuthHeading title={title} icon="shield" />
+      {missingLink && <p className="member-description">Mở liên kết trong email đặt lại mật khẩu hoặc yêu cầu một liên kết mới.</p>}
+      {!reset && !message && <p className="member-description">Nhập email đăng ký tài khoản NOVIX để nhận liên kết đặt lại mật khẩu.</p>}
+      {error && <div className="member-error" role="alert">
+        {error} {reset && <a href="/quen-mat-khau">Y?u c?u li?n k?t m?i</a>}
+      </div>}
+      {message && <p className="member-info" role="status">{message}</p>}
+
+      {missingLink ? <a className="btn-primary auth-submit" href="/quen-mat-khau">Yêu cầu liên kết mới</a>
+        : done ? <a className="btn-primary auth-submit" href="/tai-khoan">Đăng nhập với mật khẩu mới</a>
+        : <form onSubmit={submit} onInput={() => setMismatch(false)}>
+          {reset ? <>
+            <PasswordField mode="reset" />
+            <PasswordField mode="confirm" />
+            {mismatch && <div className="member-error" role="alert">Hai m?t kh?u ch?a kh?p.</div>}
+          </> : <>
+            <label>Email đăng ký
+              <input name="email" type="email" autoComplete="email" placeholder="name@example.com" maxLength={255} required />
+            </label>
+            <RecoveryChallenge onToken={setChallenge} attempt={attempt} />
+          </>}
+          <button type="submit" className="btn-primary auth-submit" disabled={busy}>
+            {busy ? 'Đang xử lý…' : reset ? 'Lưu mật khẩu mới' : message ? 'Gửi lại liên kết' : 'Gửi liên kết đặt lại'}
+            {!busy && <Icon name="arrow" />}
+          </button>
+        </form>}
+
+      <div className="recovery-links">
+        {!done && <a href="/tai-khoan"><Icon name="arrow" />Quay lại đăng nhập</a>}
+        {reset && error && <a href="/quen-mat-khau">Yêu cầu liên kết mới</a>}
+        <a href="/ho-tro">Cần trợ giúp?</a>
+      </div>
+    </div>
+  </section>
 }

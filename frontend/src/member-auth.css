@@ -49,3 +49,16 @@
   .member-auth .account-card form { gap: 14px; margin-top: 18px; }
   .member-auth-heading { margin-bottom: 18px; }
 }
+.member-auth .recovery-card form { margin-top: 0; }
+.recovery-card :is(.member-error,.member-info) { line-height: 1.65; margin-top: 0; }
+.recovery-card .auth-submit { white-space: normal; line-height: 1.5; text-align: center; height: auto; }
+.recovery-links {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  column-gap: 14px; margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--color-ash);
+}
+.recovery-links a { display: inline-flex; gap: 6px; align-items: center; min-height: 42px; font-size: 13px; font-weight: 600; color: var(--color-blue-text); }
+.recovery-links a:last-child { color: var(--color-steel); }
+.recovery-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.recovery-links svg { width: 16px; height: 16px; transform: rotate(180deg); }
+.recovery-card .member-error a { color: inherit; font-weight: 650; text-decoration: underline; }
+.recovery-card form .member-error { margin: 0; }
