@@ -1,0 +1,51 @@
+.account-wrap.member-auth {
+  width: 100%; max-width: 1020px; display: grid; grid-template-columns: 1fr 1fr;
+  align-items: stretch; margin: clamp(24px,5vh,64px) auto 72px;
+}
+.member-auth .auth-intro {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding: 32px 24px 48px; border: 1px solid var(--color-ash); border-right: 0;
+  border-radius: 22px 0 0 22px; text-align: center;
+  background: radial-gradient(ellipse at 48% 36%, var(--color-canvas-white), transparent 66%), var(--color-soft-blue);
+}
+.auth-art {
+  width: 100%; aspect-ratio: 1.25; max-width: 410px;
+  background: url('/novix-hero-v2-light.webp') center / contain no-repeat;
+}
+[data-theme=dark] .auth-art { background-image: url('/novix-hero-v2-dark.webp'); }
+.auth-intro p { margin: 0 0 14px; font-weight: 800; font-size: clamp(25px,2.5vw,32px); line-height: 1.28; letter-spacing: -.045em; color: var(--color-midnight-ink); }
+.auth-intro span { color: var(--color-blue-text); }
+.auth-intro small { display: block; max-width: 310px; line-height: 1.75; font-size: 14px; color: var(--color-steel); }
+.account-wrap.member-auth:not(.account-dashboard) .account-card {
+  display: flex; flex-direction: column; justify-content: center;
+  border-radius: 0 22px 22px 0; padding: clamp(28px,3.4vw,46px); box-shadow: var(--novix-shadow);
+}
+.member-auth-heading { display: flex; gap: 14px; align-items: center; margin-bottom: 24px; }
+.member-auth-heading small { color: var(--color-steel); font-size: 12px; font-weight: 650; }
+.member-auth .account-card form { gap: 17px; margin: 22px 0 0; }
+.member-auth .account-card label { color: var(--color-midnight-ink); min-width: 0; }
+.member-auth .account-card form input { width: 100%; min-width: 0; font-weight: 450; }
+.member-auth .account-card form small { margin: 0; color: var(--color-steel); font-size: 12px; font-weight: 400; line-height: 1.55; }
+.auth-password { display: grid; gap: 6px; }
+.auth-password-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+.auth-password-heading a { color: var(--color-blue-text); font-size: 12px; font-weight: 650; }
+.auth-password-heading a:hover { text-decoration: underline; }
+.auth-password-control { position: relative; }
+.account-wrap.member-auth .account-card form .auth-password-control input { padding-right: 48px; }
+.auth-password-control button {
+  position: absolute; inset: 1px 1px 1px auto; width: 44px; display: grid; place-items: center;
+  border-radius: var(--radius-input); color: var(--color-steel); background: transparent; border: 0; cursor: pointer;
+}
+.auth-password-control button:hover { color: var(--color-blue-text); }
+.member-auth .auth-submit.btn-primary { display: flex; width: 100%; gap: 10px; min-height: 48px; font-size: 14px; align-items: center; }
+.auth-submit svg { width: 18px; height: 18px; }
+.auth-provider > span { display: flex; gap: 12px; align-items: center; color: var(--color-steel); font-size: 12px; margin: 20px 0; }
+.auth-provider > span::before, .auth-provider > span::after { content: ''; flex: 1; height: 1px; background: var(--color-ash); }
+.auth-provider > div, .auth-challenge:not(:empty) { display: flex; justify-content: center; }
+@media (max-width: 850px) {
+  .account-wrap.member-auth { display: block; max-width: 510px; padding-inline: 14px; margin: 22px auto 48px; }
+  .member-auth .auth-intro { display: none; }
+  .account-wrap.member-auth:not(.account-dashboard) .account-card { border-radius: var(--radius-card); padding: clamp(16px,5vw,28px); }
+  .member-auth .account-card form { gap: 14px; margin-top: 18px; }
+  .member-auth-heading { margin-bottom: 18px; }
+}

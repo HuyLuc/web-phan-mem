@@ -1,7 +1,7 @@
 ﻿/* The site header owns account navigation. */
 .shell:has(.account-wrap) { background: var(--color-paper-mist); }
 .account-wrap { --panel-shadow: 0 4px 14px rgba(12,46,91,.035); }
-.account-dashboard { margin-top: 28px; }
+.account-wrap.account-dashboard { margin-top: 28px; max-width: 1200px; }
 .account-dashboard > .account-workspace { display: block; padding: 0; }
 .account-main, .account-wrap:not(.account-dashboard) .account-card {
   min-width: 0; padding: var(--panel-padding); border: 1px solid var(--color-ash);
@@ -14,11 +14,11 @@
 }
 .member-heading small { display: block; color: var(--color-steel); font-size: 11px; font-weight: 700; }
 .account-wrap .account-card h1 { font-size: clamp(24px,2.1vw,30px); letter-spacing: -.04em; font-weight: 800; margin: 2px 0 0; line-height: 1.25; }
-.member-description, .account-wrap .member-auth-heading .auth-desc {
+.member-description {
   color: var(--color-steel); font-size: 14px; line-height: 1.7; margin: 0 0 20px;
 }
-.member-auth-heading .member-icon { background: var(--color-soft-blue); border: none; margin-bottom: 16px; }
-.account-wrap .member-auth-heading .auth-desc { margin-top: 8px; }
+.member-auth-heading .member-icon { background: var(--color-soft-blue); border: none; }
+
 .member-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 13px; background: var(--color-paper-mist); }
 .member-auth-tabs .category-pill { background: transparent; border: none; border-radius: var(--radius-btn); font-size: 13px; padding: 8px 4px; min-height: 42px; white-space: normal; color: var(--color-steel); }
 .member-auth-tabs .category-pill.active { color: var(--color-blue-text); background: var(--color-canvas-white); box-shadow: var(--panel-shadow); }

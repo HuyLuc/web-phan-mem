@@ -6,6 +6,7 @@ import LicenseDevices from './LicenseDevices'
 import { Icon } from './Novix'
 import { loadLicenseDevices, type DeviceItem } from './licenseDeviceApi'
 import './account.css'
+import './member-auth.css'
 
 import { auth, refresh, type Session } from './session'
 const AdminPanel = lazy(() => import('./AdminPanel'))
@@ -113,6 +114,30 @@ const accountPages = {
   orders: { icon: 'orders', title: 'Đơn hàng của tôi', description: 'Xem lại các lần mua phần mềm, gia hạn và hoàn tiền.' },
   affiliate: { icon: 'affiliate', title: 'Tiếp thị liên kết', description: 'Quản lý liên kết giới thiệu và theo dõi hoa hồng của bạn.' },
 } as const
+
+function PasswordField({ register }: { register: boolean }) {
+  const [visible, setVisible] = useState(false)
+  return <div className="auth-password">
+    <div className="auth-password-heading">
+      <label htmlFor="member-password">Mật khẩu</label>
+      {!register && <a href="/quen-mat-khau">Quên mật khẩu?</a>}
+    </div>
+    <div className="auth-password-control">
+      <input id="member-password" name="password" type={visible ? 'text' : 'password'}
+        autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 10 : 1}
+        maxLength={128} required placeholder="Nhập mật khẩu" aria-describedby={register ? 'password-help' : undefined} />
+      <button type="button" aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+        aria-controls="member-password" onClick={() => setVisible(value => !value)}>
+        <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+          {visible && <path d="M3 3L21 21" />}
+        </svg>
+      </button>
+    </div>
+    {register && <small id="password-help">Dùng ít nhất 10 ký tự.</small>}
+  </div>
+}
 
 function AccountView({ admin = false }: { admin?: boolean }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -377,15 +402,21 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   }
 
   return (
-    <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 1200 : 520 }}>
-
-      <div className={`account-card${session ? ' account-workspace' : ''}`}>
+    <section className={session ? 'account-wrap account-dashboard' : 'account-wrap member-auth'}>
+      {!session && <aside className="auth-intro">
+        <div className="auth-art" aria-hidden="true" />
+        <div>
+          <p>Phần mềm của bạn.<br /><span>Một tài khoản NOVIX.</span></p>
+          <small>Quản lý bản quyền, tải bộ cài và theo dõi đơn hàng ở cùng một nơi.</small>
+        </div>
+      </aside>}
+      <div className={session ? 'account-card account-workspace' : 'account-card'}>
         {!session && <header className="member-auth-heading">
           <span className="member-icon"><Icon name="user" /></span>
-          <h1>{register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
-          <p className="auth-desc">
-            {register ? 'Dùng email của bạn để tạo tài khoản NOVIX.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
-          </p>
+          <div>
+            <small>Tài khoản NOVIX</small>
+            <h1>{register ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
+          </div>
         </header>}
 
         {message && <div className="member-error" role="alert">{message}</div>}
@@ -720,18 +751,18 @@ function AccountView({ admin = false }: { admin?: boolean }) {
           </>
         ) : (
           <>
-            <div className="member-auth-tabs">
+            <div className="member-auth-tabs" role="group" aria-label="Truy cập tài khoản">
               <button
                 className={`category-pill ${!register ? 'active' : ''}`}
-                aria-pressed={!register} onClick={() => { setRegister(false); setMessage('') }}
+                disabled={busy} aria-pressed={!register} onClick={() => { setRegister(false); setMessage('') }}
               >
                 Đăng nhập
               </button>
               <button
                 className={`category-pill ${register ? 'active' : ''}`}
-                aria-pressed={register} onClick={() => { setRegister(true); setMessage('') }}
+                disabled={busy} aria-pressed={register} onClick={() => { setRegister(true); setMessage('') }}
               >
-                Đăng ký tài khoản
+                Đăng ký
               </button>
             </div>
 
@@ -746,33 +777,24 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 Địa chỉ email
                 <input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="name@example.com" />
               </label>
-              <label>
-                Mật khẩu
-                <input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 10 : 1} maxLength={128} required placeholder="••••••••" />
-              </label>
-
-              <div className="auth-challenge" ref={challengeBox} style={{ margin: '8px 0' }} />
+              <PasswordField key={register ? 'register' : 'login'} register={register} />
               {register && <label className="registration-referral">
-                Mã giới thiệu (không bắt buộc)
+                Mã giới thiệu (tùy chọn)
                 <input name="referral_code" value={referralCode} onChange={event => setReferralCode(event.target.value.toUpperCase())} maxLength={32} autoComplete="off" placeholder="Nhập mã của người giới thiệu" aria-describedby="referral-hint" />
-                <small id="referral-hint">Được điền sẵn khi bạn mở link giới thiệu. Bạn có thể sửa hoặc xóa mã trước khi tạo tài khoản.</small>
+                <small id="referral-hint">Bạn có thể sửa hoặc xóa mã được điền sẵn.</small>
               </label>}
 
-              <button className="btn-primary" style={{ width: '100%', justifyContent: 'center', padding: '10px 0', fontSize: 14 }} disabled={busy}>
+              <div className="auth-challenge" ref={challengeBox} />
+              <button className="btn-primary auth-submit" type="submit" disabled={busy}>
                 {busy ? 'Đang xác thực…' : register ? 'Tạo tài khoản' : 'Đăng nhập'}
+                {!busy && <Icon name="arrow" />}
               </button>
             </form>
 
-            {!register && <p><a href="/quen-mat-khau">Quên mật khẩu?</a></p>}
-
-            {import.meta.env.VITE_GOOGLE_CLIENT_ID && <div style={{ textAlign: 'center', margin: '20px 0', position: 'relative' }}>
-              <span style={{ background: 'var(--color-canvas-white)', padding: '0 12px', color: 'var(--color-fog)', fontSize: 12, position: 'relative', zIndex: 1 }}>
-                hoặc tiếp tục với
-              </span>
-              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, background: 'var(--color-ash)' }} />
+            {import.meta.env.VITE_GOOGLE_CLIENT_ID && <div className="auth-provider">
+              <span>hoặc tiếp tục với</span>
+              <div ref={googleButton} />
             </div>}
-
-            <div ref={googleButton} style={{ display: 'flex', justifyContent: 'center' }} />
           </>
         )}
       </div>
