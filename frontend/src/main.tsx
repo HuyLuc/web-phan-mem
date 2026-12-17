@@ -25,6 +25,7 @@ import './novix-motion.css'
 import './page-motion.css'
 import './account-refinement.css'
 import './account-layout.css'
+import './record-tables.css'
 import './launch.css'
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'

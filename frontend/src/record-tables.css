@@ -1,0 +1,41 @@
+﻿:is(.console-content,.member-records) .tx-table-wrap {
+  container-type: inline-size;
+  background: var(--color-canvas-white);
+  border-radius: 16px;
+  box-shadow: var(--panel-shadow);
+  max-height: 68dvh;
+  scrollbar-width: thin;
+}
+:is(.console-content,.member-records) .tx-table {
+  border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums;
+  line-height: 1.55; min-width: 0;
+}
+:is(.console-content,.member-records) .tx-table th {
+  position: sticky; top: 0; z-index: 1; padding: 14px;
+  color: var(--color-steel); background: var(--input-surface);
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+:is(.console-content,.member-records) .tx-table td { padding: 16px 14px; overflow-wrap: anywhere; color: var(--color-midnight-ink); min-width: 85px; }
+:is(.console-content,.member-records) .tx-table td:first-child { font-weight: 650; min-width: 104px; }
+:is(.console-content,.member-records) .tx-table td[colspan] { padding-block: 40px !important; font-weight: 500; }
+:is(.console-content,.member-records) .tx-table tr:is(:hover,:focus-within) td:not([colspan]) { background: var(--input-surface); }
+:is(.console-content,.member-records) .tx-table .feature-pill { white-space: nowrap; border-radius: 20px; font-weight: 650; }
+@container (max-width: 740px) {
+  :is(.console-content,.member-records) .tx-table, :is(.console-content,.member-records) .tx-table tbody { display: block; width: 100%; }
+  :is(.console-content,.member-records) .tx-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  :is(.console-content,.member-records) .tx-table tbody tr { display: grid; grid-template-columns: minmax(0,1fr); padding: 12px 16px; }
+  :is(.console-content,.member-records) .tx-table tbody tr + tr { border-top: 6px solid var(--color-paper-mist); }
+  :is(.console-content,.member-records) .tx-table tbody td { display: block; border: 0; padding: 5px 0; min-width: 0; }
+  :is(.console-content,.member-records) .tx-table td[data-label] { display: flow-root; padding-left: 40%; text-align: right; }
+  :is(.console-content,.member-records) .tx-table td[data-label]::before {
+    content: attr(data-label); float: left; margin-left: -66.66%; width: 62%; text-align: left;
+    font-size: 12px; font-weight: 500; line-height: 1.45; color: var(--color-steel);
+  }
+  :is(.console-content,.member-records) .tx-table td[data-label] > div { justify-content: flex-end; flex-wrap: wrap; }
+  :is(.console-content,.member-records) .tx-table td[data-label]:first-child { padding: 4px 0 10px; margin-bottom: 5px; border-bottom: 1px solid var(--color-ash); color: var(--color-blue-text); font-size: 14px; text-align: left; }
+  :is(.console-content,.member-records) .tx-table td:first-child::before { display: none; }
+  :is(.console-content,.member-records) .tx-table td[data-label]:last-child:has(button) { padding-left: 0; margin-top: 4px; }
+  :is(.console-content,.member-records) .tx-table td:last-child:has(button)::before { display: none; }
+  :is(.console-content,.member-records) .tx-table td[data-label]:not(:first-child,:has(button)) { min-height: 32px; }
+  :is(.console-content,.member-records) .tx-table button.btn-secondary { min-height: 40px; }
+}

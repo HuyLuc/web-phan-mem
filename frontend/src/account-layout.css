@@ -1,21 +1,92 @@
-/* Account sections use the full content width; navigation lives in the header. */
+﻿/* The site header owns account navigation. */
+.shell:has(.account-wrap) { background: var(--color-paper-mist); }
+.account-wrap { --panel-shadow: 0 4px 14px rgba(12,46,91,.035); }
 .account-dashboard { margin-top: 28px; }
-.account-dashboard > .account-workspace { display: block; }
-.account-main { min-width: 0; min-height: 440px; padding: 28px; border: 1px solid var(--color-ash); border-radius: 16px; background: var(--color-canvas-white); }
-.account-dashboard .account-main .account-page-heading { margin-bottom: 26px; padding-bottom: 24px; border-bottom: 1px solid var(--color-ash); }
-.account-dashboard .account-page-heading h1 { font-size: 28px; margin: 8px 0; }
-.account-dashboard .account-page-heading .auth-desc { font-size: 12px; margin: 0; line-height: 1.8; }
-.account-main .account-eyebrow { font-size: 9px; color: var(--color-fog); }
-.account-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 280px; padding: 28px 12px; text-align: center; }
-.account-empty-symbol { display: grid; place-items: center; width: 62px; height: 62px; margin-bottom: 20px; border: 1px solid var(--color-ash); border-radius: 20px; background: var(--color-subtle-bg); color: var(--color-blue-text); }
-.account-empty-symbol svg { width: 27px; height: 27px; }
-.account-empty-state h2 { margin: 0 0 9px; font-size: 17px; color: var(--color-midnight-ink); letter-spacing: -.025em; }
-.account-empty-state p { max-width: 360px; margin: 0 0 24px; font-size: 12px; line-height: 1.9; color: var(--color-fog); }
-.account-empty-state .btn-primary { min-height: 44px; padding: 12px 16px; font-size: 11px; }
+.account-dashboard > .account-workspace { display: block; padding: 0; }
+.account-main, .account-wrap:not(.account-dashboard) .account-card {
+  min-width: 0; padding: var(--panel-padding); border: 1px solid var(--color-ash);
+  border-radius: var(--radius-card); background: var(--color-canvas-white); box-shadow: var(--panel-shadow);
+}
+.member-heading { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.member-icon {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: var(--radius-card);
+  color: var(--color-blue-text); background: var(--color-canvas-white); border: 1px solid var(--color-ash); box-shadow: var(--panel-shadow);
+}
+.member-heading small { display: block; color: var(--color-steel); font-size: 11px; font-weight: 700; }
+.account-wrap .account-card h1 { font-size: clamp(24px,2.1vw,30px); letter-spacing: -.04em; font-weight: 800; margin: 2px 0 0; line-height: 1.25; }
+.member-description, .account-wrap .member-auth-heading .auth-desc {
+  color: var(--color-steel); font-size: 14px; line-height: 1.7; margin: 0 0 20px;
+}
+.member-auth-heading .member-icon { background: var(--color-soft-blue); border: none; margin-bottom: 16px; }
+.account-wrap .member-auth-heading .auth-desc { margin-top: 8px; }
+.member-auth-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 13px; background: var(--color-paper-mist); }
+.member-auth-tabs .category-pill { background: transparent; border: none; border-radius: var(--radius-btn); font-size: 13px; padding: 8px 4px; min-height: 42px; white-space: normal; color: var(--color-steel); }
+.member-auth-tabs .category-pill.active { color: var(--color-blue-text); background: var(--color-canvas-white); box-shadow: var(--panel-shadow); }
+.account-wrap:not(.account-dashboard) .account-card form { grid-template-columns: minmax(0,1fr); }
+.account-wrap:not(.account-dashboard) .account-card label { display: grid; gap: 6px; font-weight: 600; margin: 0; }
+.account-wrap:not(.account-dashboard) .account-card form input {
+  background: var(--input-surface); border: 1px solid var(--input-edge); color: var(--color-midnight-ink);
+  font-size: 14px; padding: 11px 12px; min-height: 46px; border-radius: var(--radius-input);
+}
+.account-wrap:not(.account-dashboard) .account-card form input:focus {
+  background: var(--color-canvas-white); border-color: var(--color-electric-blue); box-shadow: 0 0 0 4px var(--input-ring);
+}
+.account-wrap form + p a { font-size: 13px; font-weight: 650; color: var(--color-blue-text); }
+.auth-challenge:empty { display: none; }
+.member-error, .account-main > div > p[role=alert], .member-info {
+  border-radius: var(--radius-input); padding: 14px; margin-bottom: 16px; font-size: 13px;
+  color: var(--color-error-text); background: var(--color-error-bg); overflow-wrap: anywhere;
+}
+.member-info { background: var(--color-soft-blue); color: var(--color-blue-text); }
+.account-empty-state { display: grid; justify-items: center; align-content: center; min-height: 260px; text-align: center; padding: 24px 0; }
+.account-empty-symbol { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 18px; border-radius: 18px; background: var(--color-soft-blue); color: var(--color-blue-text); }
+.account-empty-state h2, .member-section-title, .account-main .wallet-section-heading h2 { margin: 0; font-size: 18px; font-weight: 750; color: var(--color-midnight-ink); letter-spacing: -.025em; }
+.account-empty-state p { max-width: 360px; margin: 8px 0 20px; font-size: 13px; line-height: 1.75; color: var(--color-steel); }
+.account-wrap :is(.btn-primary,.btn-secondary) { min-height: 42px; border-radius: var(--radius-btn); justify-content: center; }
+.account-wrap :is(button,a):focus-visible { outline: 2px solid var(--color-electric-blue); outline-offset: 3px; }
+.account-main .wallet-history { padding: var(--panel-padding); border-radius: var(--radius-card); }
+.account-main .wallet-section-heading p { font-size: 13px; color: var(--color-steel); }
+.member-license, .member-records { overflow-wrap: anywhere; min-width: 0; }
+.license-top,.license-code,.license-tools,.license-meta,.license-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; }
+.license-code { background: var(--color-canvas-white); padding: 10px 12px; border: 1px solid var(--color-ash); border-radius: var(--radius-input); margin: 14px 0; }
+.license-code span { min-width: 140px; }
+.license-meta { font-size: 13px; color: var(--color-steel); }
+.member-license .btn-secondary,.affiliate-share-actions button { font-size: 13px !important; padding: 8px 12px !important; }
+.member-stats { margin: 18px 0 28px; display: grid; gap: 12px; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.member-stats div { padding: 16px; border: 1px solid var(--color-ash); border-radius: var(--radius-card); }
+.member-stats dt { color: var(--color-steel); font-size: 13px; font-weight: 600; }
+.member-stats dd { margin: 6px 0 0; color: var(--color-midnight-ink); font-size: 24px; font-weight: 750; letter-spacing: -.04em; }
+.member-stats div:last-child { background: var(--color-soft-blue); border-color: transparent; }
+.member-stats div:last-child dd { color: var(--color-blue-text); }
+.member-section-title { margin-bottom: 14px; }
+.affiliate-share-actions input { min-height: 42px; }
 @media (max-width: 700px) {
-  .account-dashboard { margin-top: 20px; padding-inline: 16px; }
-  .account-main { min-height: 360px; padding: 20px 16px; }
-  .account-dashboard .account-main .account-page-heading { margin-bottom: 22px; padding-bottom: 20px; }
-  .account-dashboard .account-page-heading h1 { font-size: 25px; }
-  .account-empty-state { min-height: 245px; padding-inline: 0; }
+  .account-dashboard { margin-top: 18px; padding-inline: 16px; }
+  .member-heading { margin-bottom: 16px; }
+  .member-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .member-stats div { padding: 12px; }
+  .member-stats div:last-child { grid-column: 1/-1; }
+  .member-stats dd { font-size: 20px; }
+  .license-code span, .affiliate-share-actions input[readonly] { flex-basis: 100% !important; }
+  .license-code button, .license-tools button { flex: 1 1 auto; }
+  .account-wrap:not(.account-dashboard) .account-card form input { font-size: 16px; }
+  .account-main:has(.wallet-view) { background: transparent; padding: 0; border: none; box-shadow: none; }
+  .account-main .member-description { font-size: 13px; margin-bottom: 14px; }
+}
+.member-license { border: 1px solid var(--color-ash); border-radius: var(--radius-card); padding: 16px; background: var(--input-surface); }
+.license-tools button[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.account-main .member-records .tx-table-wrap { max-height: none; }
+.account-main .member-records .tx-table th { position: static; }
+.account-main .wallet-balance-box { position: relative; isolation: isolate; overflow: hidden; }
+.account-main .wallet-balance-box::before {
+  content: ''; position: absolute; pointer-events: none; z-index: -1;
+  width: 64%; height: 135%; right: -14%; top: 12%; border-radius: 50%;
+  transform: rotate(-22deg); border: 1px solid #ffffff2b;
+  box-shadow: 0 0 0 24px #ffffff09, 0 0 0 25px #ffffff19, 0 0 0 60px #ffffff08, 0 0 0 61px #ffffff14;
+}
+.account-main .wallet-history-count, .account-main .wallet-fund-action > span { font-size: 12px; }
+.account-main .wallet-view .tx-table th { font-size: 12px; font-weight: 700; color: var(--color-steel); }
+@media (max-width: 720px) {
+  .account-main .wallet-view .tx-table td:is(:first-child,:nth-child(4),:nth-child(5)) { font-size: 12px; }
+  .account-main .wallet-balance-box::before { width: 82%; height: 84%; top: -32%; right: -32%; }
 }

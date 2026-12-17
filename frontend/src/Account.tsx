@@ -107,6 +107,13 @@ export function loadScript(url: string) {
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
+const accountPages = {
+  wallet: { icon: 'wallet', title: 'Ví & nạp tiền', description: 'Theo dõi số dư và lịch sử giao dịch của bạn.' },
+  licenses: { icon: 'library', title: 'Bản quyền của tôi', description: 'Tải phần mềm và quản lý bản quyền, thiết bị của bạn.' },
+  orders: { icon: 'orders', title: 'Đơn hàng của tôi', description: 'Xem lại các lần mua phần mềm, gia hạn và hoàn tiền.' },
+  affiliate: { icon: 'affiliate', title: 'Tiếp thị liên kết', description: 'Quản lý liên kết giới thiệu và theo dõi hoa hồng của bạn.' },
+} as const
+
 function AccountView({ admin = false }: { admin?: boolean }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
@@ -118,7 +125,9 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     try { return (localStorage.getItem('affiliate_ref') || '').slice(0, 32) } catch { return '' }
   })
   const [message, setMessage] = useState('')
-  const [activeTab, setActiveTab] = useState<'wallet' | 'licenses' | 'orders' | 'affiliate'>('wallet')
+  const tab = new URLSearchParams(window.location.search).get('tab')
+  const activeTab = tab === 'licenses' || tab === 'orders' || tab === 'affiliate' ? tab : 'wallet'
+  const page = accountPages[activeTab]
   const [listLoading, setListLoading] = useState(false)
   const [listError, setListError] = useState('')
   const [listAttempt, setListAttempt] = useState(0)
@@ -144,12 +153,8 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   const challenge = useRef('')
   const widget = useRef<string | undefined>(undefined)
 
-  // Xem trước UI nếu có param preview
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('tab') === 'licenses') setActiveTab('licenses')
-    if (params.get('tab') === 'orders') setActiveTab('orders')
-    if (params.get('tab') === 'affiliate') setActiveTab('affiliate')
     if (params.get('ref')) {
       try { localStorage.setItem('affiliate_ref', params.get('ref')!.trim().toUpperCase()) } catch {}
     }
@@ -211,7 +216,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     }).catch(report)
     if (sitekey) loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit').then(() => {
       if (!active || !challengeBox.current) return
-      widget.current = window.turnstile!.render(challengeBox.current, { sitekey,
+      widget.current = window.turnstile!.render(challengeBox.current, { sitekey, size: (challengeBox.current.parentElement?.clientWidth ?? 0) < 300 ? 'compact' : 'normal',
         callback: (token: string) => { challenge.current = token },
         'expired-callback': () => { challenge.current = '' } })
     }).catch(report)
@@ -372,29 +377,29 @@ function AccountView({ admin = false }: { admin?: boolean }) {
   }
 
   return (
-    <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 1200 : 680 }}>
+    <section className={`account-wrap${session ? ' account-dashboard' : ''}`} style={{ maxWidth: session ? 1200 : 520 }}>
 
       <div className={`account-card${session ? ' account-workspace' : ''}`}>
-        {!session && <header>
+        {!session && <header className="member-auth-heading">
+          <span className="member-icon"><Icon name="user" /></span>
           <h1>{register ? 'Tạo tài khoản mới' : 'Đăng nhập'}</h1>
           <p className="auth-desc">
-            {session ? 'Quản lý số dư, phần mềm và các giao dịch của bạn.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
+            {register ? 'Dùng email của bạn để tạo tài khoản NOVIX.' : 'Truy cập để quản lý bản quyền phần mềm và giao dịch.'}
           </p>
         </header>}
 
-        {message && <div style={{ color: 'var(--color-error-text)', fontSize: 13, background: 'var(--color-error-bg)', padding: 12, borderRadius: 6, marginBottom: 16 }}>{message}</div>}
+        {message && <div className="member-error" role="alert">{message}</div>}
 
         {session ? (
           <>
 
 
+            <header className="member-heading">
+              <span className="member-icon"><Icon name={page.icon} /></span>
+              <div><small>Tài khoản</small><h1>{page.title}</h1></div>
+            </header>
             <div className="account-main">
-              <header className="account-page-heading">
-                <span className="account-eyebrow">TÀI KHOẢN / {activeTab === 'wallet' ? 'VÍ' : activeTab === 'licenses' ? 'BẢN QUYỀN' : activeTab === 'orders' ? 'ĐƠN HÀNG' : 'TIẾP THỊ LIÊN KẾT'}</span>
-                <h1>{activeTab === 'wallet' ? 'Ví & nạp tiền' : activeTab === 'licenses' ? 'Bản quyền của tôi' : activeTab === 'orders' ? 'Đơn hàng của tôi' : 'Tiếp thị liên kết'}</h1>
-                <p className="auth-desc">{activeTab === 'wallet' ? 'Theo dõi số dư và các giao dịch trong ví của bạn.' : activeTab === 'licenses' ? 'Tải phần mềm và quản lý bản quyền, thiết bị của bạn.' : activeTab === 'orders' ? 'Theo dõi các lần mua phần mềm, gia hạn và hoàn tiền.' : 'Chia sẻ phần mềm bạn yêu thích và theo dõi hoa hồng.'}</p>
-              </header>
-
+              <p className="member-description">{page.description}</p>
             {activeTab === 'wallet' ? (
               <WalletView
                 token={session.access_token}
@@ -409,11 +414,11 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 {new URLSearchParams(location.search).get('purchase') &&
                   <PaymentStatus id={new URLSearchParams(location.search).get('purchase')!} />}
                 <Favorites><SavedList /></Favorites>
-                {listLoading ? <p role="status">Đang tải thư viện…</p> : listError ? <p role="alert">{listError} <button onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : licenses.length > 0 ? (
+                {listLoading ? <p role="status">Đang tải thư viện…</p> : listError ? <p role="alert">{listError} <button className="btn-secondary" onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : licenses.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {licenses.map(lic => (
-                      <div key={lic.id} style={{ border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16, background: 'var(--color-subtle-bg)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                      <div key={lic.id} className="member-license">
+                        <div className="license-top">
                           <div>
                             <strong style={{ fontSize: 15, color: 'var(--color-midnight-ink)' }}>{lic.product_name}</strong>
                             <span style={{ fontSize: 12, color: 'var(--color-fog)', marginLeft: 8 }}>({lic.is_trial ? 'Dùng thử · ' : ''}{lic.plan_name})</span>
@@ -422,7 +427,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                             {lic.status === 'active' ? 'Đang hoạt động' : lic.status === 'revoked' ? 'Đã thu hồi' : 'Hết hạn'}
                           </span>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--color-canvas-white)', border: '1px solid var(--color-ash)', padding: '8px 12px', borderRadius: 6, margin: '8px 0' }}>
+                        <div className="license-code">
                           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 600, color: 'var(--color-electric-blue)', flex: 1 }}>
                             {visibleKeys[lic.id] ? lic.license_key : '••••-••••-••••-' + lic.license_key.slice(-4)}
                           </span>
@@ -436,47 +441,43 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                             {copiedKey === lic.id ? '✓ Đã chép' : 'Sao chép'}
                           </button>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--color-fog)', marginTop: 8 }}>
+                        <div className="license-meta">
                           <span>Thiết bị: {lic.active_devices_count}/{lic.max_devices} máy</span>
                           <span>Hạn dùng: {lic.expires_at ? new Date(lic.expires_at).toLocaleDateString('vi-VN') : 'Vĩnh viễn'}</span>
                         </div>
 
                         <div style={{ marginTop: 12, borderTop: '1px solid var(--color-ash)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                          <div style={{ display: 'flex', gap: 8 }}>
+                          <div className="license-tools">
                             <button
                               type="button"
                               className="btn-secondary"
                               style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6 }}
-                              onClick={() => toggleDevices(lic.id)}
+                              aria-expanded={expandedLicId === lic.id} onClick={() => toggleDevices(lic.id)}
                             >
-                              <span>🖥️ Quản lý thiết bị ({lic.active_devices_count}/{lic.max_devices})</span>
-                              <span style={{ fontSize: 10, color: 'var(--color-fog)' }}>
-                                {expandedLicId === lic.id ? '▲' : '▼'}
-                              </span>
+                              <Icon name="grid" width="16" height="16" /> Quản lý thiết bị
+                              <Icon name="chevron" width="14" height="14" />
                             </button>
                             {!lic.is_trial && lic.expires_at && lic.status === 'active' && (
                               <button
                                 type="button"
                                 className="btn-secondary"
-                                style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6, color: '#2563eb' }}
-                                onClick={() => toggleUpgrade(lic.id)}
+                                style={{ fontSize: 12, padding: '4px 10px', display: 'flex', alignItems: 'center', gap: 6, color: 'var(--color-blue-text)' }}
+                                aria-expanded={upgradingLicId === lic.id} onClick={() => toggleUpgrade(lic.id)}
                               >
-                                <span>⚡ Nâng cấp gói</span>
-                                <span style={{ fontSize: 10 }}>
-                                  {upgradingLicId === lic.id ? '▲' : '▼'}
-                                </span>
+                                <Icon name="zap" width="16" height="16" /> Nâng cấp gói
+                                <Icon name="chevron" width="14" height="14" />
                               </button>
                             )}
                           </div>
                           {lic.active_devices_count >= lic.max_devices && (
-                            <span style={{ fontSize: 11, color: '#dc2626', fontWeight: 500 }}>Đã dùng hết số máy</span>
+                            <span style={{ fontSize: 11, color: 'var(--color-error-text)', fontWeight: 500 }}>Đã dùng hết số máy</span>
                           )}
                         </div>
 
                         <LibraryActions license={lic} />
                         {upgradingLicId === lic.id && (
-                          <div style={{ marginTop: 12, padding: 12, background: 'var(--color-subtle-bg)', border: '1px solid #cbd5e1', borderRadius: 8 }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <div style={{ marginTop: 12, padding: 12, background: 'var(--color-subtle-bg)', border: '1px solid var(--color-ash)', borderRadius: 8 }}>
+                            <div className="license-buttons">
                               <strong style={{ fontSize: 13, color: 'var(--color-midnight-ink)' }}>
                                 ⚡ Nâng cấp gói bản quyền (Tự động bù trừ giá gói cũ)
                               </strong>
@@ -525,13 +526,13 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                                         {opt.target_plan_name} ({opt.target_plan_duration_days ? `${opt.target_plan_duration_days} ngày` : 'Vĩnh viễn'}, {opt.target_plan_max_devices} máy)
                                       </div>
                                       <div style={{ fontSize: 11, color: 'var(--color-fog)', marginTop: 2 }}>
-                                        Giá niêm yết: {money.format(opt.target_plan_price_vnd)} · Đã bù trừ {opt.days_remaining} ngày cũ: <span style={{ color: '#16a34a' }}>-{money.format(opt.credit_vnd)}</span>
+                                        Giá niêm yết: {money.format(opt.target_plan_price_vnd)} · Đã bù trừ {opt.days_remaining} ngày cũ: <span style={{ color: 'var(--color-success-text)' }}>-{money.format(opt.credit_vnd)}</span>
                                       </div>
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                                       <div style={{ textAlign: 'right' }}>
                                         <div style={{ fontSize: 11, color: 'var(--color-fog)' }}>Cần thanh toán:</div>
-                                        <div style={{ fontSize: 14, fontWeight: 700, color: '#2563eb' }}>
+                                        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-blue-text)' }}>
                                           {money.format(opt.amount_to_pay_vnd)}
                                         </div>
                                       </div>
@@ -568,39 +569,42 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                     ))}
                   </div>
                 ) : (
-                  <div style={{ textAlign: 'center', padding: 32, color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
-                    Bạn chưa có License Key nào. Hãy khám phá và mua gói phần mềm ngay!
+                  <div className="account-empty-state">
+                    <span className="account-empty-symbol"><Icon name="library" /></span>
+                    <h2>Thư viện của bạn đang trống</h2>
+                    <p>Phần mềm đã mua hoặc dùng thử sẽ xuất hiện tại đây.</p>
+                    <a className="btn-primary" href="/#danh-muc">Khám phá phần mềm <Icon name="arrow" /></a>
                   </div>
                 )}
               </div>
             ) : activeTab === 'orders' ? (
-              <div>
-                {listLoading ? <p role="status">Đang tải đơn hàng…</p> : listError ? <p role="alert">{listError} <button onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : orders.length > 0 ? (
+              <div className="member-records">
+                {listLoading ? <p role="status">Đang tải đơn hàng…</p> : listError ? <p role="alert">{listError} <button className="btn-secondary" onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : orders.length > 0 ? (
                   <div className="tx-table-wrap">
                     <table className="tx-table">
                       <thead>
                         <tr>
-                          <th>Mã đơn</th>
-                          <th>Phần mềm</th>
-                          <th>Gói</th>
-                          <th>Số tiền</th>
-                          <th>Trạng thái</th>
-                          <th>Ngày mua</th>
+                          <th scope="col">Mã đơn</th>
+                          <th scope="col">Phần mềm</th>
+                          <th scope="col">Gói</th>
+                          <th scope="col">Số tiền</th>
+                          <th scope="col">Trạng thái</th>
+                          <th scope="col">Ngày mua</th>
                         </tr>
                       </thead>
                       <tbody>
                         {orders.map(o => (
                           <tr key={o.id}>
-                            <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{o.order_code}</td>
-                            <td>{o.product_name}</td>
-                            <td style={{ color: 'var(--color-fog)' }}>{o.plan_name}</td>
-                            <td style={{ fontWeight: 600 }}>{money.format(o.amount_vnd)}</td>
-                            <td>
+                            <td data-label="Mã đơn" style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{o.order_code}</td>
+                            <td data-label="Phần mềm">{o.product_name}</td>
+                            <td data-label="Gói" style={{ color: 'var(--color-fog)' }}>{o.plan_name}</td>
+                            <td data-label="Số tiền" style={{ fontWeight: 600 }}>{money.format(o.amount_vnd)}</td>
+                            <td data-label="Trạng thái">
                               <span className={`feature-pill ${o.status === 'COMPLETED' ? 'mint' : 'tangerine'}`} style={{ padding: '2px 6px', fontSize: 11 }}>
                                 {o.status === 'COMPLETED' ? 'Hoàn tất' : 'Đã hoàn tiền'}
                               </span>
                             </td>
-                            <td style={{ color: 'var(--color-fog)' }}>{new Date(o.created_at).toLocaleDateString('vi-VN')}</td>
+                            <td data-label="Ngày mua" style={{ color: 'var(--color-fog)' }}>{new Date(o.created_at).toLocaleDateString('vi-VN')}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -616,20 +620,10 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 )}
               </div>
             ) : (
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                  <div>
-                    <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: 0 }}>
-                      Chương trình Cộng tác viên (Affiliate)
-                    </h3>
-                    <p style={{ fontSize: 13, color: 'var(--color-steel)', margin: '4px 0 0' }}>
-                      Chia sẻ link giới thiệu để nhận hoa hồng tự động vào ví khi khách mua bản quyền.
-                    </p>
-                  </div>
-                </div>
-
-                {affiliateData ? (
+              <div className="member-records">
+                {listError ? <p role="alert">{listError} <button className="btn-secondary" onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : affiliateData ? (
                   <>
+                    {!affiliateData.is_enabled && <p className="member-info">Chương trình tiếp thị liên kết đang tạm dừng.</p>}
                     <div className="affiliate-share-grid">
                       <div style={{ background: 'var(--color-subtle-bg)', border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16 }}>
                         <div style={{ fontSize: 12, color: 'var(--color-fog)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>
@@ -652,11 +646,11 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
                       <div style={{ background: 'var(--color-subtle-bg)', border: '1px solid var(--color-ash)', borderRadius: 10, padding: 16 }}>
                         <div style={{ fontSize: 12, color: 'var(--color-fog)', textTransform: 'uppercase', fontWeight: 600, marginBottom: 8 }}>
-                          Link giới thiệu trực tiếp
+                          Liên kết giới thiệu
                         </div>
                         <div className="affiliate-share-actions">
                           <input
-                            readOnly
+                            readOnly aria-label="Liên kết giới thiệu"
                             value={`${window.location.origin}/?ref=${affiliateData.referral_code}`}
                             style={{ flex: 1, padding: '4px 8px', fontSize: 12, border: '1px solid var(--color-ash)', borderRadius: 6, background: 'var(--color-canvas-white)', color: 'var(--color-slate)' }}
                           />
@@ -666,58 +660,40 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                             style={{ fontSize: 11, padding: '4px 10px', whiteSpace: 'nowrap' }}
                             onClick={() => copy(`${window.location.origin}/?ref=${affiliateData.referral_code}`, 'ref_link')}
                           >
-                            {copiedKey === 'ref_link' ? '✓ Đã chép' : 'Sao chép link'}
+                            {copiedKey === 'ref_link' ? '✓ Đã chép' : 'Sao chép'}
                           </button>
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 24 }}>
-                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: 'var(--color-canvas-white)' }}>
-                        <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Mức hoa hồng hiện tại</div>
-                        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-midnight-ink)', marginTop: 4 }}>
-                          {affiliateData.commission_rate_percent}%
-                        </div>
-                      </div>
-                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: 'var(--color-canvas-white)' }}>
-                        <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Khách hàng đã giới thiệu</div>
-                        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-midnight-ink)', marginTop: 4 }}>
-                          {affiliateData.total_referred_users} <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--color-fog)' }}>người</span>
-                        </div>
-                      </div>
-                      <div style={{ border: '1px solid var(--color-ash)', borderRadius: 8, padding: 14, background: 'var(--color-canvas-white)' }}>
-                        <div style={{ fontSize: 12, color: 'var(--color-fog)' }}>Tổng hoa hồng tích lũy</div>
-                        <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--color-mint-text)', marginTop: 4 }}>
-                          {money.format(affiliateData.total_commission_earned_vnd)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-midnight-ink)', margin: '0 0 12px 0' }}>
-                      Lịch sử nhận hoa hồng
-                    </h4>
+                    <dl className="member-stats">
+                      <div><dt>Tỷ lệ hoa hồng</dt><dd>{affiliateData.commission_rate_percent}%</dd></div>
+                      <div><dt>Khách đã giới thiệu</dt><dd>{affiliateData.total_referred_users}</dd></div>
+                      <div><dt>Tổng hoa hồng</dt><dd>{money.format(affiliateData.total_commission_earned_vnd)}</dd></div>
+                    </dl>
+                    <h2 className="member-section-title">Lịch sử hoa hồng</h2>
                     {affiliateData.recent_commissions.length > 0 ? (
                       <div className="tx-table-wrap">
                         <table className="tx-table">
                           <thead>
                             <tr>
-                              <th>Thời gian</th>
-                              <th>Khách hàng</th>
-                              <th>Giá trị đơn</th>
-                              <th>Tỷ lệ</th>
-                              <th>Tiền hoa hồng</th>
-                              <th>Trạng thái</th>
+                              <th scope="col">Thời gian</th>
+                              <th scope="col">Khách hàng</th>
+                              <th scope="col">Giá trị đơn</th>
+                              <th scope="col">Tỷ lệ</th>
+                              <th scope="col">Tiền hoa hồng</th>
+                              <th scope="col">Trạng thái</th>
                             </tr>
                           </thead>
                           <tbody>
                             {affiliateData.recent_commissions.map((comm) => (
                               <tr key={comm.id}>
-                                <td style={{ color: 'var(--color-fog)' }}>{new Date(comm.created_at).toLocaleString('vi-VN')}</td>
-                                <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{comm.referred_user_email || 'Khách giới thiệu'}</td>
-                                <td>{money.format(comm.order_amount_vnd)}</td>
-                                <td>{comm.commission_rate_percent}%</td>
-                                <td style={{ fontWeight: 600, color: 'var(--color-mint-text)' }}>+{money.format(comm.commission_amount_vnd)}</td>
-                                <td>
+                                <td data-label="Thời gian" style={{ color: 'var(--color-fog)' }}>{new Date(comm.created_at).toLocaleString('vi-VN')}</td>
+                                <td data-label="Khách hàng" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{comm.referred_user_email || 'Khách giới thiệu'}</td>
+                                <td data-label="Giá trị đơn">{money.format(comm.order_amount_vnd)}</td>
+                                <td data-label="Tỷ lệ">{comm.commission_rate_percent}%</td>
+                                <td data-label="Tiền hoa hồng" style={{ fontWeight: 600, color: 'var(--color-mint-text)' }}>+{money.format(comm.commission_amount_vnd)}</td>
+                                <td data-label="Trạng thái">
                                   <span className="feature-pill mint" style={{ padding: '2px 6px', fontSize: 11 }}>
                                     Đã cộng vào ví
                                   </span>
@@ -729,7 +705,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                       </div>
                     ) : (
                       <div style={{ textAlign: 'center', padding: 24, color: 'var(--color-fog)', border: '1px dashed var(--color-ash)', borderRadius: 8 }}>
-                        Chưa phát sinh hoa hồng nào. Hãy chia sẻ link giới thiệu của bạn ngay hôm nay!
+                        Chưa có giao dịch hoa hồng.
                       </div>
                     )}
                   </>
@@ -744,16 +720,16 @@ function AccountView({ admin = false }: { admin?: boolean }) {
           </>
         ) : (
           <>
-            <div style={{ display: 'flex', gap: 6, borderBottom: '1px solid var(--color-ash)', paddingBottom: 12, marginBottom: 20 }}>
+            <div className="member-auth-tabs">
               <button
                 className={`category-pill ${!register ? 'active' : ''}`}
-                onClick={() => { setRegister(false); setMessage('') }}
+                aria-pressed={!register} onClick={() => { setRegister(false); setMessage('') }}
               >
                 Đăng nhập
               </button>
               <button
                 className={`category-pill ${register ? 'active' : ''}`}
-                onClick={() => { setRegister(true); setMessage('') }}
+                aria-pressed={register} onClick={() => { setRegister(true); setMessage('') }}
               >
                 Đăng ký tài khoản
               </button>
@@ -767,7 +743,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 </label>
               )}
               <label>
-                Địa chỉ Email
+                Địa chỉ email
                 <input name="email" type="email" autoComplete="email" maxLength={254} required placeholder="name@example.com" />
               </label>
               <label>
@@ -775,7 +751,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 <input name="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 10 : 1} maxLength={128} required placeholder="••••••••" />
               </label>
 
-              <div ref={challengeBox} style={{ margin: '8px 0' }} />
+              <div className="auth-challenge" ref={challengeBox} style={{ margin: '8px 0' }} />
               {register && <label className="registration-referral">
                 Mã giới thiệu (không bắt buộc)
                 <input name="referral_code" value={referralCode} onChange={event => setReferralCode(event.target.value.toUpperCase())} maxLength={32} autoComplete="off" placeholder="Nhập mã của người giới thiệu" aria-describedby="referral-hint" />
@@ -789,12 +765,12 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
             {!register && <p><a href="/quen-mat-khau">Quên mật khẩu?</a></p>}
 
-            <div style={{ textAlign: 'center', margin: '20px 0', position: 'relative' }}>
+            {import.meta.env.VITE_GOOGLE_CLIENT_ID && <div style={{ textAlign: 'center', margin: '20px 0', position: 'relative' }}>
               <span style={{ background: 'var(--color-canvas-white)', padding: '0 12px', color: 'var(--color-fog)', fontSize: 12, position: 'relative', zIndex: 1 }}>
                 hoặc tiếp tục với
               </span>
               <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 1, background: 'var(--color-ash)' }} />
-            </div>
+            </div>}
 
             <div ref={googleButton} style={{ display: 'flex', justifyContent: 'center' }} />
           </>
