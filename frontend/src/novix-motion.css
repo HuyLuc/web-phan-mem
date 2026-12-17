@@ -124,3 +124,70 @@
   [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }
   .nav-wrapper { transition: none; }
 }
+
+/* Echo the emblem's orbit at the newsletter. */
+.nv-signup { position: relative; isolation: isolate; }
+.nv-signal {
+  position: absolute; z-index: -1; pointer-events: none;
+  right: 0; top: 0; width: min(68%, 440px); border-top-right-radius: inherit;
+  fill: none; stroke: var(--color-electric-blue); opacity: .23;
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+.nv-signup:focus-within { border-color: var(--color-electric-blue); }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="on"]::view-transition-old(root),
+  :root[data-motion="on"]::view-transition-new(root) {
+    animation: none; mix-blend-mode: normal;
+  }
+  :root[data-motion="on"]::view-transition-new(root) {
+    animation: nv-daybreak .55s cubic-bezier(.3,0,.15,1) both;
+  }
+  .novix-hero-stage:not([data-still]) h1 > span {
+    background: linear-gradient(110deg, var(--color-electric-blue) 38%, var(--scene-particle) 47%,
+      var(--scene-sun) 50%, var(--scene-particle) 53%, var(--color-electric-blue) 62%) 100% 0 / 300% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: nv-glint 1.45s .48s ease-in-out both;
+  }
+  .nv-signup[data-reveal="visible"] .nv-signal path {
+    stroke-dasharray: 1;
+    animation: nv-trace 1s var(--trace-delay, .16s) var(--motion-ease) backwards;
+  }
+  .nv-signal path:nth-child(2) { --trace-delay: .28s; }
+  .nv-signal path:nth-child(3) { --trace-delay: .4s; }
+  .nv-page > h1, .nv-stories > a, .nv-propose, .novix-back-top {
+    animation: nv-rise .48s var(--motion-ease) backwards;
+  }
+  .nv-stories > a:nth-child(2), .nv-propose { animation-delay: .08s; }
+  .nv-stories > a:nth-child(3) { animation-delay: .16s; }
+  .header-help[open] .header-help-panel, .header-nav-links.is-open {
+    animation: nv-drop .26s var(--motion-ease);
+  }
+  .header-nav-links .nav-link > span {
+    background: linear-gradient(currentColor,currentColor) left bottom / 0 1px no-repeat;
+    transition: background-size .28s var(--motion-ease);
+  }
+  .header-nav-links .nav-link:is(:hover,:focus-visible) > span { background-size: 100% 1px; }
+  .theme-toggle svg, .nv-stories > a > span, .nv-form button svg {
+    transition: translate .3s var(--motion-ease), rotate .36s var(--motion-ease);
+  }
+  .theme-toggle:is(:hover,:focus-visible) svg { rotate: 32deg; }
+  .nv-stories > a:is(:hover,:focus-visible) > span,
+  .nv-form button:enabled:is(:hover,:focus-visible) svg { translate: 4px; }
+}
+@keyframes nv-daybreak {
+  from { clip-path: circle(0 at var(--theme-x) var(--theme-y)); }
+  to { clip-path: circle(145vmax at var(--theme-x) var(--theme-y)); }
+}
+@keyframes nv-glint { to { background-position: 0 0; } }
+@keyframes nv-trace { from { stroke-dashoffset: 1; } }
+@keyframes nv-rise { from { opacity: .25; translate: 0 14px; } }
+@keyframes nv-drop { from { opacity: .25; translate: 0 -8px; } }
+@media print, (forced-colors: active) {
+  .novix-hero-stage:not([data-still]) h1 > span {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    animation: none;
+  }
+}

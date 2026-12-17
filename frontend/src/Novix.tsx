@@ -33,12 +33,22 @@ export function Brand() {
 }
 export function ThemeToggle() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
-  return <button className="theme-toggle" type="button" aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} aria-pressed={dark} onClick={() => {
-    const next = !dark
+  function applyTheme(next: boolean) {
     document.documentElement.dataset.theme = next ? 'dark' : 'light'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next ? '#080f23' : '#F5F7FA')
     setDark(next)
     try { localStorage.setItem('novix-theme', next ? 'dark' : 'light') } catch {}
+  }
+  return <button className="theme-toggle" type="button" aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} aria-pressed={dark} onClick={event => {
+    const root = document.documentElement
+    if (!document.startViewTransition || root.dataset.motion !== 'on') {
+      applyTheme(!dark)
+      return
+    }
+    const box = event.currentTarget.getBoundingClientRect()
+    root.style.setProperty('--theme-x', `${box.left + box.width / 2}px`)
+    root.style.setProperty('--theme-y', `${box.top + box.height / 2}px`)
+    document.startViewTransition(() => applyTheme(!dark))
   }}><Icon name={dark ? 'sun' : 'moon'} /></button>
 }
 export function Hero({ upcoming = false }: { upcoming?: boolean }) {

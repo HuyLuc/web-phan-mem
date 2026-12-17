@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { loadScript } from './Account'
 import { useMember } from './customerApi'
 import { Icon } from './Novix'
+import { useReveal } from './NovixMotion'
 
 const sitekey = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
@@ -71,7 +72,12 @@ function GuestForm({ idea = false }: { idea?: boolean }) {
 }
 
 export function Newsletter() {
-  return <section className="nv-signup" id="nhan-tin">
+  const reveal = useReveal<HTMLElement>()
+  return <section className="nv-signup" id="nhan-tin" ref={reveal}>
+    <svg className="nv-signal" viewBox="0 0 400 160" aria-hidden="true">
+      {[0, 1, 2].map(i => <path key={i} pathLength="1" transform={`translate(${i * 36} 0)`}
+        d="M0 165Q60 36 348 -8" />)}
+    </svg>
     <div><div className="novix-eyebrow">BẢN TIN NOVIX</div><h2>Biết ngay khi có<br />phần mềm mới<span>.</span></h2>
       <p>Nhận giới thiệu ngắn và đường dẫn đến trang sản phẩm khi NOVIX phát hành ứng dụng mới.</p>
       <a className="nv-link" href="/y-tuong">Xem bảng bình chọn →</a>
