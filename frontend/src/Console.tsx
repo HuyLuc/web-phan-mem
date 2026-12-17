@@ -1,3 +1,4 @@
+import { confirmAdmin } from './AdminDialog'
 import { useEffect, useRef, useState } from 'react'
 import type { MemberRequest } from './customerApi'
 import './console.css'
@@ -132,7 +133,7 @@ export function Waitlist({ api }: Props) {
   const [notice, setNotice] = useState('')
   const { data, message, refresh } = useReport<{ total: number; items: Subscriber[] }>(api, 'subscribers/search', query)
   async function remove(row: Subscriber) {
-    if (!window.confirm('Xóa đăng ký nhận tin của ' + row.email + '? Địa chỉ này sẽ phải đăng ký lại.')) return
+    if (!await confirmAdmin('Xóa đăng ký', row.email + ' sẽ phải đăng ký lại để nhận tin.', true)) return
     setBusy(true)
     try {
       await api('subscribers/' + row.id, 'DELETE')

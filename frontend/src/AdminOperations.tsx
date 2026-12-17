@@ -1,3 +1,4 @@
+import { confirmAdmin } from './AdminDialog'
 import { useState, type FormEvent } from 'react'
 
 type Row = Record<string, any>
@@ -10,7 +11,7 @@ const query = (form: FormData) => {
   return params
 }
 function DataRows({ rows }: { rows: Row[] }) {
-  return rows.length ? <div className="tx-table-wrap"><table className="tx-table"><thead><tr>{Object.keys(rows[0]).map(key => <th key={key}>{key}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={row.id || index}>{Object.keys(rows[0]).map(key => <td key={key}>{row[key] === null ? '—' : typeof row[key] === 'object' ? JSON.stringify(row[key]) : String(row[key])}</td>)}</tr>)}</tbody></table></div> : <p>Không có kết quả.</p>
+  return rows.length ? <div className="tx-table-wrap"><table className="tx-table"><thead><tr>{Object.keys(rows[0]).map(key => <th key={key}>{key}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={row.id || index}>{Object.keys(rows[0]).map(key => <td key={key} data-label={key}>{row[key] === null ? '—' : typeof row[key] === 'object' ? JSON.stringify(row[key]) : String(row[key])}</td>)}</tr>)}</tbody></table></div> : <p>Không có kết quả.</p>
 }
 
 export default function AdminOperations({ api, token, renew, products }: { api: Api; token: string; renew: () => Promise<string>; products: Row[] }) {
@@ -100,15 +101,15 @@ export default function AdminOperations({ api, token, renew, products }: { api: 
         </form></details>
         {selected && <section><h3>Quản lý {selected.license_key}</h3>
           <form onSubmit={e => submit(e, async form => { const updated=await api('licenses/'+selected.id+'/extend','POST',{days:Number(field(form,'days')),admin_note:field(form,'admin_note')}); setSelected(updated); await loadPage(offset) },true)}><label>Số ngày gia hạn<input type="number" name="days" required min={1} max={36500} /></label>{noteField}<button disabled={selected.status === 'revoked' || selected.expires_at === null}>Gia hạn thủ công</button></form>
-          <form onSubmit={e => submit(e, async form => { if(!window.confirm('Thu hồi giấy phép và tất cả thiết bị đang sử dụng?')) return false; setSelected(await api('licenses/'+selected.id+'/revoke','POST',{admin_note:field(form,'admin_note')})); setDevices(await api('licenses/'+selected.id+'/activations')); await loadPage(offset) },true)}>{noteField}<button disabled={selected.status === 'revoked'}>Thu hồi license</button></form>
-          {devices?.map(device => <div key={device.id}><p>{device.device_name} · {device.hwid_masked} · Online cuối: {device.last_seen_at || '—'} · {device.revoked_at ? 'Đã gỡ' : 'Đang dùng'}</p>{!device.revoked_at && <form onSubmit={e => submit(e, async form => { if(!window.confirm('Gỡ kích hoạt thiết bị này?')) return false; await api(`licenses/${selected.id}/activations/${device.id}/revoke`,'POST',{admin_note:field(form,'admin_note')}); setDevices(await api('licenses/'+selected.id+'/activations')) },true)}>{noteField}<button>Gỡ thiết bị</button></form>}</div>)}
+          <form onSubmit={e => submit(e, async form => { if(!await confirmAdmin('Thu hồi giấy phép', 'Giấy phép ' + selected.license_key + ' và mọi thiết bị đang sử dụng sẽ bị vô hiệu hóa.', true)) return false; setSelected(await api('licenses/'+selected.id+'/revoke','POST',{admin_note:field(form,'admin_note')})); setDevices(await api('licenses/'+selected.id+'/activations')); await loadPage(offset) },true)}>{noteField}<button disabled={selected.status === 'revoked'}>Thu hồi license</button></form>
+          {devices?.map(device => <div key={device.id}><p>{device.device_name} · {device.hwid_masked} · Online cuối: {device.last_seen_at || '—'} · {device.revoked_at ? 'Đã gỡ' : 'Đang dùng'}</p>{!device.revoked_at && <form onSubmit={e => submit(e, async form => { if(!await confirmAdmin('Gỡ thiết bị', device.device_name + ' · ' + device.hwid_masked + ' sẽ mất kích hoạt.', true)) return false; await api(`licenses/${selected.id}/activations/${device.id}/revoke`,'POST',{admin_note:field(form,'admin_note')}); setDevices(await api('licenses/'+selected.id+'/activations')) },true)}>{noteField}<button>Gỡ thiết bị</button></form>}</div>)}
           {devices?.length === 0 && <p>Chưa có thiết bị.</p>}
         </section>}
       </>}
       {tab === 'reports' && <details><summary>Điều chỉnh ví thủ công</summary><form onSubmit={e => submit(e, async form => {
         const amount=Number(field(form,'amount_vnd'))
         if(!Number.isSafeInteger(amount) || amount === 0) throw Error('Nhập số tiền nguyên khác 0; số âm để khấu trừ.')
-        if(!window.confirm('Xác nhận điều chỉnh ví ' + amount.toLocaleString('vi-VN') + 'đ cho ' + field(form,'user_email') + '?')) return false
+        if(!await confirmAdmin('Điều chỉnh ví', 'Thay đổi số dư ' + field(form,'user_email') + ' một khoản ' + amount.toLocaleString('vi-VN', { signDisplay: 'always' }) + ' ₫.', true)) return false
         const value=await api('wallets/adjust','POST',{user_email:field(form,'user_email'),amount_vnd:amount,admin_note:field(form,'admin_note')})
         setResult(value)
       },true)}><label>Email khách<input name="user_email" type="email" required /></label><label>Số tiền cộng/trừ (VNĐ)<input name="amount_vnd" type="number" step={1} min={-1000000000} max={1000000000} required /></label>{noteField}<button>Điều chỉnh ví và ghi sổ cái</button></form>{result?.balance_vnd !== undefined && <p>Số dư sau điều chỉnh: {Number(result.balance_vnd).toLocaleString('vi-VN')}đ</p>}</details>}

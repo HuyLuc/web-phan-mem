@@ -1,0 +1,109 @@
+﻿.console-content .tx-table-wrap {
+  container-type: inline-size;
+  background: var(--color-canvas-white);
+  border-radius: 16px;
+  box-shadow: var(--panel-shadow);
+  max-height: 68dvh;
+  scrollbar-width: thin;
+}
+.console-content .tx-table {
+  border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums;
+  line-height: 1.55; min-width: 0;
+}
+.console-content .tx-table th {
+  position: sticky; top: 0; z-index: 1; padding: 14px;
+  color: var(--color-steel); background: var(--input-surface);
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.console-content .tx-table td { padding: 16px 14px; overflow-wrap: anywhere; color: var(--color-midnight-ink); min-width: 85px; }
+.console-content .tx-table td:first-child { font-weight: 650; min-width: 104px; }
+.console-content .tx-table td[colspan] { padding-block: 40px !important; font-weight: 500; }
+.console-content .tx-table tr:is(:hover,:focus-within) td:not([colspan]) { background: var(--input-surface); }
+.console-content .tx-table .feature-pill { white-space: nowrap; border-radius: 20px; font-weight: 650; }
+.console-content .tx-table button.btn-secondary {
+  padding: 7px 10px !important; min-height: 34px; font-size: 12px !important;
+  border-radius: 9px; white-space: nowrap;
+}
+.console-content .tx-table button:is([aria-label^="Xóa"],.refund-trigger) {
+  color: var(--color-error-text) !important; background: var(--color-error-bg); border-color: transparent;
+}
+.console-content .tx-table button:hover { border-color: currentColor; }
+.orders-heading, .order-search, .dialog-actions, .refund-summary {
+  display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap;
+}
+.orders-heading h2 { font-size: 21px; font-weight: 750; margin: 0; letter-spacing: -.025em; }
+.orders-heading h2 span { font-size: 13px; color: var(--color-blue-text); }
+.order-search {
+  flex-wrap: nowrap; padding: 10px 14px; margin-top: 16px; background: var(--color-canvas-white);
+  border-radius: 12px; border: 1px solid var(--color-ash); color: var(--color-steel);
+}
+.order-search svg { width: 18px; }
+.order-search input { flex: 1; min-width: 0; color: var(--color-midnight-ink); background: transparent; outline: none; border: 0; font-size: 14px; }
+.order-search:focus-within { border-color: var(--color-electric-blue); box-shadow: 0 0 0 3px var(--input-ring); }
+.order-search span { font-size: 12px; font-weight: 650; }
+.console-content .coupon-scroll-hint { display: none; }
+@container (max-width: 740px) {
+  .console-content .tx-table, .console-content .tx-table tbody { display: block; width: 100%; }
+  .console-content .tx-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .console-content .tx-table tbody tr { display: grid; grid-template-columns: minmax(0,1fr); padding: 12px 16px; }
+  .console-content .tx-table tbody tr + tr { border-top: 6px solid var(--color-paper-mist); }
+  .console-content .tx-table tbody td { display: block; border: 0; padding: 5px 0; min-width: 0; }
+  .console-content .tx-table td[data-label] { display: flow-root; padding-left: 40%; text-align: right; }
+  .console-content .tx-table td[data-label]::before {
+    content: attr(data-label); float: left; margin-left: -66.66%; width: 62%; text-align: left;
+    font-size: 12px; font-weight: 500; line-height: 1.45; color: var(--color-steel);
+  }
+  .console-content .tx-table td[data-label] > div { justify-content: flex-end; flex-wrap: wrap; }
+  .console-content .tx-table td[data-label]:first-child { padding: 4px 0 10px; margin-bottom: 5px; border-bottom: 1px solid var(--color-ash); color: var(--color-blue-text); font-size: 14px; text-align: left; }
+  .console-content .tx-table td:first-child::before { display: none; }
+  .console-content .tx-table td[data-label]:last-child:has(button) { padding-left: 0; margin-top: 4px; }
+  .console-content .tx-table td:last-child:has(button)::before { display: none; }
+  .console-content .tx-table td[data-label]:not(:first-child,:has(button)) { min-height: 32px; }
+  .console-content .tx-table button.btn-secondary { min-height: 40px; }
+}
+body:has(.admin-dialog[open]) { overflow: hidden; }
+.admin-dialog {
+  position: fixed; inset: 0; margin: auto; width: min(440px,calc(100% - 28px)); max-width: none;
+  max-height: 90dvh; padding: clamp(20px,3vw,30px); border-radius: 22px;
+  background: var(--color-canvas-white); color: var(--color-midnight-ink);
+  border: 1px solid var(--color-ash); box-shadow: 0 28px 90px #030f3240;
+  overflow-wrap: anywhere; font-size: 14px; line-height: 1.6;
+}
+.admin-dialog::backdrop { background: #030d26a3; backdrop-filter: blur(5px); }
+.admin-dialog h2 { margin: 0 0 10px; font-size: 21px; font-weight: 750; letter-spacing: -.035em; }
+.admin-dialog h2::before {
+  content: '?'; display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 16px;
+  border-radius: 14px; color: var(--color-blue-text); background: var(--color-soft-blue);
+}
+.admin-dialog:has(.confirm-danger) h2::before { content: '!'; color: var(--color-error-text); background: var(--color-error-bg); }
+.admin-dialog p { margin: 0; color: var(--color-steel); }
+.dialog-actions { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--color-ash); justify-content: flex-end; gap: 10px; }
+.dialog-actions button { min-height: 44px; justify-content: center; }
+.admin-dialog .confirm-danger { color: white; background: #bc293d; box-shadow: none; border: none; }
+.admin-dialog .confirm-danger:hover { background: #991c31; }
+.admin-dialog button:focus-visible { outline: 3px solid var(--color-electric-blue); outline-offset: 2px; }
+.refund-dialog { width: min(510px,calc(100% - 28px)); }
+.refund-dialog form { display: grid; gap: 15px; }
+.refund-dialog label { display: grid; gap: 6px; }
+.refund-dialog .dialog-actions { margin: 0; }
+.refund-summary { padding: 14px; background: var(--color-paper-mist); border-radius: 12px; margin: 15px 0; gap: 5px; }
+.refund-summary span { width: 100%; color: var(--color-steel); font-size: 12px; }
+.refund-dialog :is(.refund-warning,[role=alert]) { background: var(--color-error-bg); color: var(--color-error-text); padding: 12px; border-radius: 10px; font-size: 13px; }
+@media (max-width: 480px) {
+  .dialog-actions button { width: 100%; }
+  .order-search input { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-dialog[open] { animation: admin-dialog-in .24s var(--motion-ease); }
+  .console-content .tx-table td { transition: background-color .16s; }
+}
+@keyframes admin-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+
+.console-content .admin-grid.order-summary { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+.order-summary .admin-stat-card { padding: 16px; border-radius: 14px; background: var(--color-canvas-white); overflow-wrap: anywhere; }
+.order-summary .admin-stat-value { font-variant-numeric: tabular-nums; }
+@media (max-width: 1199px) {
+  .console-content .admin-grid.order-summary { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  .order-summary .admin-stat-card { padding: 12px; }
+  .order-summary .admin-stat-value { font-size: 16px; }
+}

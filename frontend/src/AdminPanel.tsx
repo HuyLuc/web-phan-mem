@@ -1,3 +1,4 @@
+import { confirmAdmin, RefundDialog } from './AdminDialog'
 import { Icon } from './Novix'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Overview, Activity, Waitlist } from './Console'
@@ -12,7 +13,9 @@ import ProductDiscovery from './ProductDiscovery'
 import { AdminReviews } from './ProductReviews'
 import './admin-workspace.css'
 import './admin-forms.css'
+import './admin-tables.css'
 import './admin-forms.css'
+import './admin-tables.css'
 
 type Product = { id: string; slug: string; name: string; short_description: string; content_md: string; status: 'draft' | 'published' | 'archived'; is_free: boolean }
 type Settings = Record<string, unknown>
@@ -133,10 +136,15 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   const [webhookFilter, setWebhookFilter] = useState('')
   const [webhookOffset, setWebhookOffset] = useState(0)
   const [webhooks, setWebhooks] = useState<WebhookItem[]>([])
+  const [orderSearch, setOrderSearch] = useState('')
   const [orders, setOrders] = useState<OrderItem[]>([])
+  const search = orderSearch.trim().toLocaleLowerCase('vi')
+  const shownOrders = orders.filter(order => [order.order_code, order.user_email, order.product_name, order.plan_name]
+    .some(value => value?.toLocaleLowerCase('vi').includes(search)))
   const [revenue, setRevenue] = useState<RevenueReport | null>(null)
   const [manualLogId, setManualLogId] = useState('')
-  const [refundOrderId, setRefundOrderId] = useState<string | null>(null)
+  const [refund, setRefund] = useState<OrderItem | null>(null)
+  const [refundError, setRefundError] = useState('')
   const [releases, setReleases] = useState<ReleaseItem[]>([])
   const [selectedRelId, setSelectedRelId] = useState<string>('')
   const [coupons, setCoupons] = useState<CouponItem[]>([])
@@ -216,7 +224,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   async function handleRefund(e: FormEvent<HTMLFormElement>, orderId: string) {
     e.preventDefault()
     if (busy) return
-    setBusy(true); setMessage('')
+    setBusy(true); setMessage(''); setRefundError('')
     try {
       const form = new FormData(e.currentTarget)
       await api('orders/' + orderId + '/refund', 'POST', {
@@ -225,10 +233,10 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         admin_note: form.get('admin_note'),
       })
       setMessage('Hoàn tiền đơn hàng thành công và đã tự động thu hồi License Key.')
-      setRefundOrderId(null)
+      setRefund(null)
       loadOrders()
     } catch (err) {
-      setMessage((err as Error).message)
+      setRefundError((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -304,7 +312,8 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
     }
   }
 
-  async function toggleCoupon(id: string, currentStatus: boolean) {
+  async function toggleCoupon(id: string, currentStatus: boolean, code: string) {
+    if (!await confirmAdmin(currentStatus ? 'Khóa mã' : 'Bật mã', 'Mã “' + code + '” sẽ được ' + (currentStatus ? 'khóa.' : 'bật lại.'), currentStatus)) return
     try {
       const res = await fetch(`/api/v1/admin/coupons/${id}`, {
         method: 'PATCH',
@@ -319,7 +328,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
   }
 
   async function deleteCoupon(id: string, code: string) {
-    if (!confirm(`Xóa mã giảm giá ${code}?`)) return
+    if (!await confirmAdmin("Xóa mã giảm giá", `Mã “${code}” sẽ bị xóa khỏi danh sách ưu đãi.`, true)) return
     try {
       const res = await fetch(`/api/v1/admin/coupons/${id}`, {
         method: 'DELETE',
@@ -432,23 +441,23 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               <table className="tx-table">
                 <thead>
                   <tr>
-                    <th>Tên ứng dụng</th>
-                    <th>Loại</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
+                    <th scope="col">Tên ứng dụng</th>
+                    <th scope="col">Loại</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody>
                   {products.map(p => (
                     <tr key={p.id}>
-                      <td style={{ fontWeight: 500 }}>{p.name}</td>
-                      <td>
+                      <td data-label="Tên ứng dụng" style={{ fontWeight: 500 }}>{p.name}</td>
+                      <td data-label="Loại">
                         <span className={`feature-pill ${p.is_free ? 'mint' : 'blue'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
                           {p.is_free ? 'Miễn phí' : 'Bản quyền'}
                         </span>
                       </td>
-                      <td style={{ color: 'var(--color-fog)' }}>{p.status}</td>
-                      <td>
+                      <td data-label="Trạng thái" style={{ color: 'var(--color-fog)' }}>{p.status}</td>
+                      <td data-label="Thao tác">
                         <button className="btn-secondary" disabled={busy} style={{ fontSize: 11, padding: '3px 8px' }} onClick={() => { setCurrent(p.id); setCatalogSelection(version => version + 1) }}>
                           Sửa
                         </button>
@@ -464,7 +473,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
         <div>
           {/* Revenue Summary Widget */}
           {revenue && (
-            <div className="admin-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
+            <div className="admin-grid order-summary" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
               <div className="admin-stat-card">
                 <div className="admin-stat-label">Doanh thu thuần</div>
                 <div className="admin-stat-value" style={{ color: 'var(--color-mint-text)' }}>{money.format(revenue.net_revenue_vnd)}</div>
@@ -484,8 +493,8 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: 0 }}>Danh sách đơn hàng toàn hệ thống</h2>
+          <div className="orders-heading">
+            <h2>Đơn hàng <span>{orders.length}</span></h2>
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn-secondary" disabled={busy} onClick={async () => {
                 setBusy(true); setMessage('')
@@ -501,47 +510,50 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                   setMessage('Đã tải báo cáo CSV.')
                 } catch (e) { setMessage((e as Error).message) }
                 finally { setBusy(false) }
-              }}>📥 Xuất báo cáo CSV</button>
+              }}><Icon name="download" width="15" height="15" /> Xuất CSV</button>
               <button className="btn-secondary" onClick={loadOrders}>Làm mới ↻</button>
             </div>
           </div>
 
+          <label className="order-search"><Icon name="search" />
+            <input type="search" aria-label="Tìm đơn hàng" placeholder="Mã đơn, email, sản phẩm…" value={orderSearch} onChange={e => setOrderSearch(e.target.value)} />
+            <span role="status">{shownOrders.length} đơn</span>
+          </label>
           <div className="tx-table-wrap">
             <table className="tx-table">
               <thead>
                 <tr>
-                  <th>Mã đơn</th>
-                  <th>Khách hàng</th>
-                  <th>Sản phẩm / Gói</th>
-                  <th>Số tiền</th>
-                  <th>Trạng thái</th>
-                  <th>Ngày đặt</th>
-                  <th>Thao tác</th>
+                  <th scope="col">Mã đơn</th>
+                  <th scope="col">Khách hàng</th>
+                  <th scope="col">Sản phẩm / Gói</th>
+                  <th scope="col">Số tiền</th>
+                  <th scope="col">Trạng thái</th>
+                  <th scope="col">Ngày đặt</th>
+                  <th scope="col">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
-                {orders.length > 0 ? (
-                  orders.map(o => (
+                {shownOrders.length > 0 ? (
+                  shownOrders.map(o => (
                     <tr key={o.id}>
-                      <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{o.order_code}</td>
-                      <td style={{ fontSize: 12 }}>{o.user_email}</td>
-                      <td>
+                      <td data-label="Mã đơn" style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{o.order_code}</td>
+                      <td data-label="Khách hàng" style={{ fontSize: 12 }}>{o.user_email}</td>
+                      <td data-label="Sản phẩm / Gói">
                         <strong>{o.product_name}</strong>
                         <div style={{ fontSize: 11, color: 'var(--color-fog)' }}>{o.plan_name}</div>
                       </td>
-                      <td style={{ fontWeight: 600 }}>{money.format(o.amount_vnd)}</td>
-                      <td>
+                      <td data-label="Số tiền" style={{ fontWeight: 600 }}>{money.format(o.amount_vnd)}</td>
+                      <td data-label="Trạng thái">
                         <span className={`feature-pill ${o.status === 'COMPLETED' ? 'mint' : 'tangerine'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
                           {o.status === 'COMPLETED' ? 'Hoàn tất' : 'Đã hoàn tiền'}
                         </span>
                       </td>
-                      <td style={{ color: 'var(--color-fog)', fontSize: 12 }}>{new Date(o.created_at).toLocaleDateString('vi-VN')}</td>
-                      <td>
+                      <td data-label="Ngày đặt" style={{ color: 'var(--color-fog)', fontSize: 12 }}>{new Date(o.created_at).toLocaleDateString('vi-VN')}</td>
+                      <td data-label="Thao tác">
                         {o.status === 'COMPLETED' ? (
                           <button
-                            className="btn-secondary"
-                            style={{ fontSize: 11, padding: '3px 8px', color: '#dc2626' }}
-                            onClick={() => setRefundOrderId(o.id)}
+                            className="btn-secondary refund-trigger"
+                            onClick={() => { setRefundError(''); setRefund(o) }}
                           >
                             Hoàn tiền
                           </button>
@@ -554,7 +566,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                 ) : (
                   <tr>
                     <td colSpan={7} style={{ textAlign: 'center', padding: 24, color: 'var(--color-fog)' }}>
-                      Chưa có đơn hàng nào được ghi nhận.
+                      {search ? 'Không tìm thấy đơn hàng phù hợp.' : 'Chưa có đơn hàng nào được ghi nhận.'}
                     </td>
                   </tr>
                 )}
@@ -563,14 +575,12 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
           </div>
 
           {/* Refund Modal */}
-          {refundOrderId && (
-            <div className="qr-modal-backdrop">
-              <div className="qr-modal-container">
-                <div className="qr-modal-head">
-                  <h3 className="qr-modal-title">Xác nhận hoàn tiền đơn hàng</h3>
-                  <button className="btn-ghost" onClick={() => setRefundOrderId(null)}>✕</button>
-                </div>
-                <form onSubmit={e => handleRefund(e, refundOrderId)} style={{ display: 'grid', gap: 14 }}>
+          {refund && (
+            <RefundDialog busy={busy} cancel={() => setRefund(null)}>
+              <div className="refund-summary"><strong>{refund.order_code}</strong><b>{money.format(refund.amount_vnd)}</b>
+                <span>{refund.user_email} · {refund.product_name} · {refund.plan_name}</span>
+              </div>
+              <form onSubmit={e => handleRefund(e, refund.id)}>
                   <label>
                     Hình thức hoàn tiền
                     <select name="refund_method" style={{ padding: '8px 12px', border: '1px solid var(--color-ash)', borderRadius: 6, width: '100%' }}>
@@ -586,15 +596,14 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                     Ghi chú quản trị
                     <input name="admin_note" placeholder="Mã giao dịch đối soát ngân hàng..." />
                   </label>
-                  <div style={{ fontSize: 12, color: '#dc2626', background: 'var(--color-error-bg)', padding: 10, borderRadius: 6 }}>
-                    ⚠️ Khi xác nhận, License Key tương ứng sẽ bị THU HỒI (REVOKED) ngay lập tức và các thiết bị đang active sẽ bị hủy.
-                  </div>
-                  <button className="btn-primary" style={{ background: '#dc2626', justifyContent: 'center' }} disabled={busy}>
-                    Xác nhận hoàn tiền & Thu hồi Key
-                  </button>
-                </form>
-              </div>
-            </div>
+                <p className="refund-warning">Hoàn tiền sẽ thu hồi giấy phép và hủy kích hoạt ngay trên tất cả thiết bị liên quan.</p>
+                {refundError && <p role="alert">{refundError}</p>}
+                <div className="dialog-actions">
+                  <button type="button" className="btn-secondary" disabled={busy} onClick={() => setRefund(null)}>Hủy</button>
+                  <button className="btn-primary confirm-danger" disabled={busy}>{busy ? 'Đang xử lý…' : 'Hoàn tiền và thu hồi'}</button>
+                </div>
+              </form>
+            </RefundDialog>
           )}
         </div>
       ) : tab === 'coupons' ? (
@@ -699,20 +708,20 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
               <table className="tx-table">
                 <thead>
                   <tr>
-                    <th>Mã code</th>
-                    <th>Ưu đãi</th>
-                    <th>Áp dụng</th>
-                    <th>Lượt dùng</th>
-                    <th>Hạn dùng</th>
-                    <th>Trạng thái</th>
-                    <th>Hành động</th>
+                    <th scope="col">Mã ưu đãi</th>
+                    <th scope="col">Ưu đãi</th>
+                    <th scope="col">Áp dụng</th>
+                    <th scope="col">Lượt dùng</th>
+                    <th scope="col">Hạn dùng</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Hành động</th>
                   </tr>
                 </thead>
                 <tbody>
                   {coupons.length === 0 ? (
                     <tr>
                       <td colSpan={7} style={{ textAlign: 'center', color: 'var(--color-fog)', padding: 32 }}>
-                        Chưa có mã giảm giá nào. Hãy tạo mã đầu tiên ở cột bên trái!
+                        Chưa có mã giảm giá. Tạo mã đầu tiên để bắt đầu.
                       </td>
                     </tr>
                   ) : (
@@ -720,12 +729,12 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                       const isExpired = c.expires_at && new Date(c.expires_at) < new Date()
                       return (
                         <tr key={c.id}>
-                          <td>
+                          <td data-label="Mã ưu đãi">
                             <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-electric-blue)' }}>
                               {c.code}
                             </strong>
                           </td>
-                          <td>
+                          <td data-label="Ưu đãi">
                             <span style={{ fontWeight: 600 }}>
                               {c.discount_type === 'PERCENT' ? `${c.discount_value}%` : money.format(c.discount_value)}
                             </span>
@@ -735,19 +744,19 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                               </div>
                             )}
                           </td>
-                          <td style={{ fontSize: 12, color: 'var(--color-fog)' }}>
+                          <td data-label="Áp dụng" style={{ fontSize: 12, color: 'var(--color-fog)' }}>
                             {c.min_order_amount_vnd > 0 ? `Đơn từ ${money.format(c.min_order_amount_vnd)}` : 'Mọi đơn'}
                           </td>
-                          <td>
+                          <td data-label="Lượt dùng">
                             <span style={{ fontWeight: 500 }}>
                               {c.used_count}/{c.max_uses === 0 ? '∞' : c.max_uses}
                             </span>
                           </td>
-                          <td style={{ fontSize: 12, color: isExpired ? '#dc2626' : 'var(--color-fog)' }}>
+                          <td data-label="Hạn dùng" style={{ fontSize: 12, color: isExpired ? '#dc2626' : 'var(--color-fog)' }}>
                             {c.expires_at ? new Date(c.expires_at).toLocaleDateString('vi-VN') : 'Vĩnh viễn'}
                             {isExpired && <span style={{ display: 'block', fontSize: 10, color: '#dc2626' }}>Hết hạn</span>}
                           </td>
-                          <td>
+                          <td data-label="Trạng thái">
                             <span
                               className={`feature-pill ${c.is_active && !isExpired ? 'mint' : 'tangerine'}`}
                               style={{ fontSize: 11, padding: '2px 8px' }}
@@ -755,13 +764,13 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                               {c.is_active && !isExpired ? 'Đang bật' : 'Tạm khóa'}
                             </span>
                           </td>
-                          <td>
+                          <td data-label="Hành động">
                             <div style={{ display: 'flex', gap: 6 }}>
                               <button
                                 type="button"
                                 className="btn-secondary"
                                 style={{ fontSize: 11, padding: '2px 8px' }}
-                                onClick={() => toggleCoupon(c.id, c.is_active)}
+                                onClick={() => toggleCoupon(c.id, c.is_active, c.code)}
                               >
                                 {c.is_active ? 'Khóa' : 'Bật'}
                               </button>
@@ -769,9 +778,9 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                                 type="button"
                                 className="btn-secondary"
                                 style={{ fontSize: 11, padding: '2px 6px', color: '#dc2626' }}
-                                onClick={() => deleteCoupon(c.id, c.code)}
+                                aria-label={'Xóa mã ' + c.code} onClick={() => deleteCoupon(c.id, c.code)}
                               >
-                                ✕
+                                Xóa
                               </button>
                             </div>
                           </td>
@@ -823,26 +832,26 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
             <table className="tx-table">
               <thead>
                 <tr>
-                  <th>Thời gian</th>
-                  <th>Cổng TT</th>
-                  <th>Mã GD Đối tác</th>
-                  <th>Trạng thái đối soát</th>
-                  <th>Ghi chú / Thao tác</th>
+                  <th scope="col">Thời gian</th>
+                  <th scope="col">Cổng TT</th>
+                  <th scope="col">Mã GD Đối tác</th>
+                  <th scope="col">Trạng thái đối soát</th>
+                  <th scope="col">Ghi chú / Thao tác</th>
                 </tr>
               </thead>
               <tbody>
                 {webhooks.length > 0 ? (
                   webhooks.map(wh => (
                     <tr key={wh.id}>
-                      <td style={{ color: 'var(--color-fog)' }}>{new Date(wh.processed_at).toLocaleString('vi-VN')}</td>
-                      <td><span className="os-pill">{wh.provider}</span></td>
-                      <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{wh.external_tx_ref}</td>
-                      <td>
+                      <td data-label="Thời gian" style={{ color: 'var(--color-fog)' }}>{new Date(wh.processed_at).toLocaleString('vi-VN')}</td>
+                      <td data-label="Cổng TT"><span className="os-pill">{wh.provider}</span></td>
+                      <td data-label="Mã GD Đối tác" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{wh.external_tx_ref}</td>
+                      <td data-label="Trạng thái đối soát">
                         <span className={`feature-pill ${wh.match_status === 'MATCHED' ? 'mint' : wh.match_status === 'PENDING' ? 'tangerine' : 'blue'}`} style={{ padding: '2px 8px', fontSize: 11 }}>
                           {wh.match_status}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Ghi chú / Thao tác">
                         {wh.match_status === 'UNMATCHED' ? (
                           <button
                             className="btn-primary"
@@ -918,7 +927,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                         </span>
                       </button>
                       <button type="button" className="btn-secondary" disabled={busy || (!rel.is_published && (!rel.assets.some(asset => asset.file_type === 'installer') || rel.assets.some(asset => asset.file_type === 'updater_bundle' && !asset.tauri_signature)))} onClick={async () => {
-                        if (!window.confirm(rel.is_published ? 'Ẩn phiên bản này khỏi kênh tải/cập nhật?' : 'Đã kiểm tra bộ cài, hash và chữ ký? Phát hành công khai phiên bản này?')) return
+                        if (!await confirmAdmin(rel.is_published ? 'Ẩn phiên bản' : 'Phát hành', (product?.name || '') + ' · v' + rel.version + (rel.is_published ? ' sẽ bị ẩn khỏi kênh tải và cập nhật.' : ' sẽ được công khai. Hãy kiểm tra bộ cài, mã băm và chữ ký trước khi tiếp tục.'), rel.is_published)) return
                         setBusy(true); setMessage('')
                         try { await api('releases/'+rel.id,'PATCH',{is_published:!rel.is_published}); await loadReleases(current); setMessage(rel.is_published ? 'Đã ẩn phiên bản.' : 'Đã phát hành phiên bản.') }
                         catch(err) { setMessage((err as Error).message) }
@@ -1066,28 +1075,28 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
                 <table className="tx-table">
                   <thead>
                     <tr>
-                      <th>Thời gian</th>
-                      <th>Người giới thiệu (CTV)</th>
-                      <th>Khách hàng mua</th>
-                      <th>Giá trị đơn hàng</th>
-                      <th>Tỷ lệ</th>
-                      <th>Hoa hồng trích</th>
-                      <th>Trạng thái</th>
+                      <th scope="col">Thời gian</th>
+                      <th scope="col">Người giới thiệu (CTV)</th>
+                      <th scope="col">Khách hàng mua</th>
+                      <th scope="col">Giá trị đơn hàng</th>
+                      <th scope="col">Tỷ lệ</th>
+                      <th scope="col">Hoa hồng trích</th>
+                      <th scope="col">Trạng thái</th>
                     </tr>
                   </thead>
                   <tbody>
                     {affiliateCommissions.map(comm => (
                       <tr key={comm.id}>
-                        <td style={{ color: 'var(--color-fog)' }}>{new Date(comm.created_at).toLocaleString('vi-VN')}</td>
-                        <td>
+                        <td data-label="Thời gian" style={{ color: 'var(--color-fog)' }}>{new Date(comm.created_at).toLocaleString('vi-VN')}</td>
+                        <td data-label="Người giới thiệu (CTV)">
                           <strong>{comm.referrer_name}</strong>
                           <div style={{ fontSize: 11, color: 'var(--color-fog)', fontFamily: 'var(--font-mono)' }}>{comm.referrer_email}</div>
                         </td>
-                        <td style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{comm.referred_user_email}</td>
-                        <td>{money.format(comm.order_amount_vnd)}</td>
-                        <td>{comm.commission_rate_percent}%</td>
-                        <td style={{ fontWeight: 600, color: 'var(--color-mint-text)' }}>+{money.format(comm.commission_amount_vnd)}</td>
-                        <td>
+                        <td data-label="Khách hàng mua" style={{ fontFamily: 'var(--font-mono)', fontSize: 12 }}>{comm.referred_user_email}</td>
+                        <td data-label="Giá trị đơn hàng">{money.format(comm.order_amount_vnd)}</td>
+                        <td data-label="Tỷ lệ">{comm.commission_rate_percent}%</td>
+                        <td data-label="Hoa hồng trích" style={{ fontWeight: 600, color: 'var(--color-mint-text)' }}>+{money.format(comm.commission_amount_vnd)}</td>
+                        <td data-label="Trạng thái">
                           <span className="feature-pill mint" style={{ padding: '2px 6px', fontSize: 11 }}>
                             Đã cộng ví CTV
                           </span>

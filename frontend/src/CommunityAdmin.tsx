@@ -1,3 +1,4 @@
+import { confirmAdmin } from './AdminDialog'
 import { useEffect, useState } from 'react'
 import type { MemberRequest } from './customerApi'
 import type { Board } from './Community'
@@ -21,7 +22,7 @@ export default function CommunityAdmin({ api, products }: { api: MemberRequest; 
     return () => { active = false }
   }, [status, attempt, offset, sort])
   async function change(id: string, next: string) {
-    if (next === 'public' && !window.confirm('Đã rà soát thông tin cá nhân và đồng ý công khai ý tưởng này?')) return
+    if (next === 'public' && !await confirmAdmin('Công khai ý tưởng', 'Hãy kiểm tra thông tin cá nhân trước khi cho phép mọi người xem ý tưởng này.')) return
     setBusy(true)
     try {
       await api('community/' + id, 'PATCH', { status: next })
@@ -38,7 +39,7 @@ export default function CommunityAdmin({ api, products }: { api: MemberRequest; 
       const { eligible } = await api(path)
       if (!eligible) { setFeedback('Chưa có người nhận mới cho sản phẩm này.'); return }
       const name = products.find(p => p.slug === slug)?.name
-      if (!window.confirm('Gửi email giới thiệu “' + name + '” đến tối đa ' + eligible + ' người đã xác nhận?')) return
+      if (!await confirmAdmin('Gửi email', 'Giới thiệu “' + name + '” đến tối đa ' + eligible + ' người đã xác nhận. Thư đã gửi không thể thu hồi.')) return
       const result = await api(path, 'POST')
       setFeedback('Đã gửi ' + result.sent + ' thư. Số lỗi: ' + result.failed + '.')
     } catch (e) { setFeedback((e as Error).message) }

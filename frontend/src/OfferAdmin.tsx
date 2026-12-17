@@ -1,3 +1,4 @@
+import { confirmAdmin } from './AdminDialog'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { MemberRequest } from './customerApi'
 import { money } from './catalog'
@@ -45,7 +46,7 @@ export default function OfferAdmin({ api }: { api: MemberRequest }) {
 
   async function toggle(offer: Offer) {
     const verb = offer.enabled ? 'Tắt' : 'Bật'
-    if (!window.confirm(verb + ' chương trình “' + offer.title + '”?')) return
+    if (!await confirmAdmin(verb + ' chương trình', 'Ưu đãi “' + offer.title + '” sẽ được ' + verb.toLowerCase() + '.', offer.enabled)) return
     setBusy(true)
     try {
       await api('offers/' + offer.id, 'PATCH', { enabled: !offer.enabled })
