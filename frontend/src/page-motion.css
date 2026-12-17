@@ -1,0 +1,42 @@
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  :root[data-route-motion] {
+    --page-step: clamp(14px, 2vw, 32px);
+    --page-time: 390ms;
+  }
+  :root[data-route-motion="back"] { --page-step: clamp(-32px, -2vw, -14px); }
+  :root[data-route-motion] .site-header { view-transition-name: novix-header; }
+  :root[data-route-motion]::view-transition { background: var(--color-canvas-white); }
+  :root[data-route-motion]::view-transition-group(novix-header) {
+    z-index: 1;
+    animation-duration: 180ms;
+  }
+  :root[data-route-motion]::view-transition-group(root) {
+    animation-duration: var(--page-time);
+  }
+  :root[data-route-motion]::view-transition-old(root),
+  :root[data-route-motion]::view-transition-new(root) {
+    mix-blend-mode: normal;
+  }
+  :root[data-route-motion]::view-transition-old(root) {
+    animation: nv-page-out 210ms ease-in both;
+  }
+  :root[data-route-motion]::view-transition-new(root) {
+    animation: nv-page-in var(--page-time) var(--motion-ease) both;
+  }
+  /* Let the incoming page move as one surface. */
+  :root[data-route-entered] :is(.nv-page > h1, .nv-stories > a, .nv-propose) {
+    animation: none;
+  }
+  @supports not (view-transition-name: none) {
+    .shell > main { animation: nv-page-fade 240ms ease-out; }
+  }
+}
+@keyframes nv-page-out {
+  to { opacity: 0; transform: translateX(calc(-.45 * var(--page-step))) scale(.995); }
+}
+@keyframes nv-page-in {
+  from { opacity: 0; transform: translateX(var(--page-step)); }
+}
+@keyframes nv-page-fade { from { opacity: .45; } }

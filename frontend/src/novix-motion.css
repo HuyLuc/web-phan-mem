@@ -136,11 +136,11 @@
 .nv-signup:focus-within { border-color: var(--color-electric-blue); }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-motion="on"]::view-transition-old(root),
-  :root[data-motion="on"]::view-transition-new(root) {
+  :root[data-motion="on"]:not([data-route-motion])::view-transition-old(root),
+  :root[data-motion="on"]:not([data-route-motion])::view-transition-new(root) {
     animation: none; mix-blend-mode: normal;
   }
-  :root[data-motion="on"]::view-transition-new(root) {
+  :root[data-motion="on"]:not([data-route-motion])::view-transition-new(root) {
     animation: nv-daybreak .6s cubic-bezier(.32,.04,.22,1) both;
   }
   .novix-hero-stage:not([data-still]) h1 > span {

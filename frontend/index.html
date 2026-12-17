@@ -10,6 +10,34 @@
     <meta name="theme-color" content="#F5F7FA" />
     <link rel="icon" type="image/svg+xml" href="/novix-mark-v2.svg" />
     <title>NOVIX — Software. Simplified.</title>
+    <script>
+      // Register before the first paint, including restores from the back/forward cache.
+      let activePageTransition
+      function markNavigation(event) {
+        const root = document.documentElement
+        // A cached document can return before its outgoing cleanup runs.
+        delete root.dataset.routeMotion
+        const transition = event.viewTransition
+        activePageTransition = transition
+        if (!transition) return
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          transition.skipTransition()
+          return
+        }
+        const activation = event.activation || window.navigation?.activation
+        const back = activation?.navigationType === 'traverse' &&
+          activation.from?.index > activation.entry.index
+        if (event.type === 'pagereveal') root.dataset.routeEntered = ''
+        root.dataset.routeMotion = back ? 'back' : 'forward'
+        transition.finished.finally(() => {
+          if (activePageTransition !== transition) return
+          delete root.dataset.routeMotion
+          activePageTransition = null
+        })
+      }
+      addEventListener('pageswap', markNavigation)
+      addEventListener('pagereveal', markNavigation)
+    </script>
     <script>try{const t=localStorage.getItem('novix-theme')==='dark'?'dark':'light';document.documentElement.dataset.theme=t;document.querySelector('meta[name="theme-color"]').content=t==='dark'?'#080f23':'#F5F7FA'}catch{document.documentElement.dataset.theme='light'}</script>
   </head>
   <body>

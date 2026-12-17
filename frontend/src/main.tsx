@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import Markdown from 'react-markdown'
 import { money, platformName, useApi, type Product, type ProductDetail, type PublicConfig } from './catalog'
 import Account, { Admin } from './Account'
@@ -21,6 +22,7 @@ import ProductShare from './ProductShare'
 import './style.css'
 import './novix.css'
 import './novix-motion.css'
+import './page-motion.css'
 import './account-refinement.css'
 import './account-layout.css'
 import './launch.css'
@@ -638,5 +640,7 @@ function App() {
 
 const rootEl = document.getElementById('root')
 if (rootEl) {
-  createRoot(rootEl).render(<App />)
+  const root = createRoot(rootEl)
+  // Include the shell in the incoming navigation snapshot.
+  flushSync(() => root.render(<App />))
 }
