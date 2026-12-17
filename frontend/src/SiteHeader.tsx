@@ -4,6 +4,7 @@ import AccountMenu, { useMenuDismiss } from './AccountMenu'
 import { NotificationLink } from './Notifications'
 import { getSessionAccessToken, getSessionUser, subscribeSession } from './session'
 import './site-header.css'
+import NavigationLoader from './NavigationLoader'
 
 export default function SiteHeader() {
   const user = useSyncExternalStore(subscribeSession, getSessionUser)
@@ -62,5 +63,6 @@ export default function SiteHeader() {
         <AccountMenu />
       </div>
     </nav>
+    <NavigationLoader />
   </div>
 }

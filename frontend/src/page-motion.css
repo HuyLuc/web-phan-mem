@@ -40,3 +40,66 @@
   from { opacity: 0; transform: translateX(var(--page-step)); }
 }
 @keyframes nv-page-fade { from { opacity: .45; } }
+
+/* Loading follows the bottom edge of the header, separate from scroll progress. */
+.nv-loading {
+  position: absolute;
+  inset: 100% 0 auto;
+  pointer-events: none;
+  color: var(--color-electric-blue);
+  --loading-glow: color-mix(in srgb, currentColor 22%, transparent);
+}
+.nv-loading:not([data-phase="idle"])::before {
+  content: "";
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, currentColor 42%, var(--scene-particle) 60%, transparent) center / 65% 100% no-repeat;
+  filter: drop-shadow(0 2px 4px var(--loading-glow));
+}
+.nv-loading > span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  margin: 14px auto 0;
+  padding: 9px 16px;
+  background: color-mix(in srgb, var(--color-canvas-white) 94%, currentColor);
+  border: 1px solid var(--loading-glow);
+  border-radius: 32px;
+  box-shadow: 0 8px 26px -8px var(--loading-glow), inset 0 1px var(--color-canvas-white);
+  font-size: 12px;
+  font-weight: 700;
+}
+.nv-loading i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  margin-inline: 3px 7px;
+  background: currentColor;
+  box-shadow: -7px 0 var(--scene-particle), 7px 0 var(--scene-particle);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nv-loading:not([data-phase="idle"]) {
+    overflow: clip;
+  }
+  .nv-loading:not([data-phase="idle"])::before {
+    animation: nv-loading-beam 1.6s cubic-bezier(.35,0,.25,1) infinite;
+  }
+  .nv-loading > span {
+    animation: nv-loading-enter .32s var(--motion-ease) backwards;
+    margin-bottom: 24px;
+  }
+  .nv-loading i { animation: nv-loading-dots .8s ease-in-out infinite alternate; }
+}
+@keyframes nv-loading-beam {
+  from { transform: translateX(-50%); }
+  80% { opacity: 1; }
+  to { transform: translateX(75%); opacity: 0; }
+}
+@keyframes nv-loading-enter {
+  from { opacity: 0; transform: translateY(-6px) scale(.97); }
+}
+@keyframes nv-loading-dots {
+  from { opacity: .45; transform: translateY(1px); }
+  to { opacity: 1; transform: translateY(-1px); }
+}
