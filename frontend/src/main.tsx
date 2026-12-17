@@ -27,6 +27,7 @@ import './account-refinement.css'
 import './account-layout.css'
 import './record-tables.css'
 import './launch.css'
+import './product-page.css'
 
 const path = window.location.pathname.replace(/\/+$/, '') || '/'
 const refParam = new URLSearchParams(window.location.search).get('ref')
@@ -318,46 +319,46 @@ function ProductDetailView({ slug }: { slug: string }) {
 
 
   return (
-    <div className="detail-view">
-
-
+    <div className="detail-view product-page" id="danh-muc">
+      <a className="catalog-return" href="/#danh-muc"><Icon name="arrow" />Danh mục phần mềm</a>
       <div className="detail-layout">
         <div className="detail-main">
           <div className="detail-header-card">
             <div className="detail-title-row">
-              <div className="detail-icon">{p.is_free ? '🎁' : '💎'}</div>
+              <div className="detail-icon"><Icon name="grid" /></div>
               <div>
+                <div className="product-kind">{p.is_free ? 'Phần mềm miễn phí' : 'Phần mềm bản quyền'}</div>
                 <h1 className="detail-title">{p.name}</h1>
-                <p className="detail-desc">{p.short_description}</p>
-                <Heart product={p} />
               </div>
             </div>
+            <p className="detail-desc">{p.short_description}</p>
             <div className="detail-platforms">
               {installers.map(item => <span key={item.platform} className="os-pill">{platformName(item.platform)}</span>)}
               {!installers.length && <span className="os-pill">Chưa có bộ cài</span>}
+              <Heart product={p} />
             </div>
             <ProductShare slug={p.slug} />
           </div>
 
           {p.content_md.trim() && <div className="detail-section-card">
-            <h2 className="detail-section-title">Giới thiệu và tính năng</h2>
-            <div style={{ color: 'var(--color-charcoal)', lineHeight: 1.7 }}>
+            <h2 className="detail-section-title"><Icon name="note" />Giới thiệu và tính năng</h2>
+            <div className="product-copy">
               <Markdown>{p.content_md}</Markdown>
             </div>
           </div>}
 
           <div className="detail-section-card">
-            <h2 className="detail-section-title">Hướng dẫn cài đặt & Kích hoạt</h2>
-            <ol style={{ paddingLeft: 20, color: 'var(--color-steel)', lineHeight: 1.8 }}>
+            <h2 className="detail-section-title"><Icon name="download" />Cài đặt và kích hoạt</h2>
+            <ol className="setup-steps">
               <li>Chọn bộ cài đúng hệ điều hành và kiến trúc máy. Kiểm tra mã SHA-256 trước khi chạy tệp.</li>
               {!p.is_free && <li>Sau khi mua, lấy mã tại <a href="/tai-khoan?tab=licenses">Bản quyền của tôi</a>.</li>}
-              {!p.is_free && <li>Nhập chuỗi License Key được cấp phát từ tài khoản của bạn để mở khóa toàn bộ tính năng.</li>}
+              {!p.is_free && <li>Nhập mã bản quyền trong phần mềm để mở khóa các tính năng của gói.</li>}
             </ol>
           </div>
 
           {p.releases && p.releases.length > 0 && (
             <div className="detail-section-card">
-              <h2 className="detail-section-title">Nhật ký thay đổi (Changelog)</h2>
+              <h2 className="detail-section-title"><Icon name="history" />Lịch sử cập nhật</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {p.releases.map(rel => (
                   <div key={rel.version} style={{ borderBottom: '1px solid var(--color-ash)', paddingBottom: 12 }}>
@@ -384,8 +385,9 @@ function ProductDetailView({ slug }: { slug: string }) {
             {paying ? <>
               <PaymentStatus id={purchaseId} initial={payment} />
               <p>Kiểm tra ví và đơn hàng trước khi <a href={detailLink(p.slug)}>chọn lại gói</a>.</p>
-            </> : <fieldset className="nv-selection" disabled={submitting}>
-            <h2 style={{ fontSize: 16, fontWeight: 600, margin: '0 0 16px 0', color: 'var(--color-midnight-ink)' }}>
+            </> : <fieldset className="nv-selection" aria-labelledby="purchase-title" disabled={submitting}>
+            <h2 className="detail-section-title" id="purchase-title">
+              <Icon name={p.is_free ? 'download' : 'shield'} />
               {!installers.length ? 'Đang chuẩn bị phát hành' : p.is_free ? 'Tải phần mềm miễn phí' : 'Chọn gói bản quyền'}
             </h2>
 
@@ -403,7 +405,7 @@ function ProductDetailView({ slug }: { slug: string }) {
                     >
                       <span>
                         <span className="plan-name">{plan.name}</span>
-                        <span style={{ display: 'block', fontSize: 11, color: 'var(--color-fog)' }}>{plan.duration_days === null ? 'Vĩnh viễn' : plan.duration_days + ' ngày'} · {plan.max_devices} thiết bị</span>
+                        <span className="plan-meta">{plan.duration_days === null ? 'Vĩnh viễn' : plan.duration_days + ' ngày'} · {plan.max_devices} thiết bị</span>
                       </span>
                       <span className="plan-price">
                         {plan.price_vnd === 0 ? 'Miễn phí' : money.format(plan.price_vnd)}
@@ -420,31 +422,24 @@ function ProductDetailView({ slug }: { slug: string }) {
             {canBuy && programs.error && <p role="alert">{programs.error}</p>}
             {offerGone && <p role="alert">Ưu đãi không còn hiệu lực. Vui lòng chọn lại gói.</p>}
             {canBuy && !selected && !offerGone && (
-              <div style={{ marginTop: 16, marginBottom: 16, borderTop: '1px solid var(--color-ash)', paddingTop: 14 }}>
-                <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-midnight-ink)', marginBottom: 6 }}>
-                  Mã ưu đãi / Giảm giá (Coupon):
-                </div>
+              <div className="coupon-box">
+                <label htmlFor="coupon-code">Mã giảm giá</label>
                 <div className="coupon-entry">
                   <input
                     type="text"
-                    placeholder="VD: GIAM20, TRIAN..."
+                    id="coupon-code"
+                    placeholder="Nhập mã ưu đãi"
+                    aria-invalid={couponMsg?.error}
+                    aria-describedby={couponMsg ? 'coupon-note' : undefined}
+                    onKeyDown={e => { if (e.key === 'Enter') void handleApplyCoupon() }}
                     value={couponCode}
-                    onChange={e => setCouponCode(e.target.value.toUpperCase())}
+                    onChange={e => { setCouponCode(e.target.value.toUpperCase()); setCouponMsg(null) }}
                     disabled={!!appliedCoupon || checkingCoupon}
-                    style={{
-                      flex: 1,
-                      padding: '6px 10px',
-                      border: '1px solid var(--color-ash)',
-                      borderRadius: 6,
-                      textTransform: 'uppercase',
-                      fontFamily: 'var(--font-mono)',
-                    }}
                   />
                   {appliedCoupon ? (
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ fontSize: 12, padding: '6px 10px', color: 'var(--color-error-text)' }}
                       onClick={handleRemoveCoupon}
                     >
                       Bỏ mã
@@ -453,7 +448,6 @@ function ProductDetailView({ slug }: { slug: string }) {
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ fontSize: 12, padding: '6px 12px' }}
                       disabled={checkingCoupon || !couponCode.trim()}
                       onClick={handleApplyCoupon}
                     >
@@ -461,55 +455,24 @@ function ProductDetailView({ slug }: { slug: string }) {
                     </button>
                   )}
                 </div>
-                {couponMsg && (
-                  <div
-                    style={{
-                      fontSize: 12,
-                      marginTop: 6,
-                      color: couponMsg.error ? '#b91c1c' : '#15803d',
-                      background: couponMsg.error ? 'var(--color-error-bg)' : 'var(--color-success-bg)',
-                      padding: '4px 8px',
-                      borderRadius: 4,
-                    }}
-                  >
-                    {couponMsg.text}
-                  </div>
-                )}
+                {couponMsg && <div id="coupon-note" role={couponMsg.error ? 'alert' : 'status'}>{couponMsg.text}</div>}
               </div>
             )}
 
-            {selected && <div className="nv-total"><strong>{selected.title}</strong>
-              <p>{selected.kind === 'combo' ? 'Hai bản quyền riêng · ' : ''}Không cộng dồn mã giảm giá.</p>
-              Tổng thanh toán <strong>{money.format(offerPrice(selected))}</strong></div>}
-            {canBuy && !selected && !offerGone && <div style={{ borderTop: '1px solid var(--color-ash)', paddingTop: 12, marginBottom: 16 }}>
-              {couponDiscount > 0 && (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--color-fog)', marginBottom: 4 }}>
-                    <span>Giá niêm yết:</span>
-                    <span>{activePlan ? money.format(activePlan.price_vnd) : '0 đ'}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--color-success-text)', marginBottom: 6 }}>
-                    <span>Ưu đãi mã giảm giá:</span>
-                    <span>-{money.format(couponDiscount)}</span>
-                  </div>
-                </>
-              )}
-              <div className="checkout-total-row" style={{ marginTop: 0 }}>
+            {canBuy && activePlan && !offerGone && <div className="order-summary" aria-live="polite">
+              {selected && <><strong>{selected.title}</strong>
+                <p>{selected.kind === 'combo' ? 'Hai bản quyền riêng · ' : ''}Không cộng dồn mã giảm giá.</p></>}
+              {!selected && couponDiscount > 0 && <>
+                <div className="checkout-row">Giá niêm yết <span>{money.format(activePlan.price_vnd)}</span></div>
+                <div className="checkout-row savings">Giảm giá <span>−{money.format(couponDiscount)}</span></div>
+              </>}
+              <div className="checkout-total-row">
                 <span>Tổng thanh toán</span>
-                <span style={{ color: couponDiscount > 0 ? '#2563eb' : 'inherit' }}>
-                  {activePlan
-                    ? (activePlan.price_vnd === 0 ? '0 đ' : money.format(Math.max(0, activePlan.price_vnd - couponDiscount)))
-                    : '0 đ'}
-                </span>
+                <strong>{money.format(selected ? offerPrice(selected) : Math.max(0, activePlan.price_vnd - couponDiscount))}</strong>
               </div>
             </div>}
 
-            {errorMsg && (
-              <div style={{ color: 'var(--color-error-text)', fontSize: 12, marginBottom: 12, background: 'var(--color-error-bg)', padding: 8, borderRadius: 6 }}>
-                {errorMsg}
-              </div>
-            )}
-
+            {errorMsg && <div role="alert">{errorMsg}</div>}
             {canBuy && activePlan && !offerGone && !checkingCoupon && <Checkout
               key={[activePlan.id, appliedCoupon, offerId].join(':')} plan={activePlan} productName={p.name}
               onPayment={showPayment} lock={setSubmitting} offer={selected} qr={programs.qr} couponCode={selected ? undefined : appliedCoupon || undefined}
@@ -520,12 +483,12 @@ function ProductDetailView({ slug }: { slug: string }) {
             </fieldset> }
             {downloadInfo && <div role="status" style={{ marginTop: 18, overflowWrap: 'anywhere' }}><a className="btn-primary" href={downloadInfo.url} rel="noreferrer">Tải phiên bản {downloadInfo.version}</a><p>SHA-256: <code>{downloadInfo.sha}</code></p></div>}
             {installers.length ? <div className="installer-list">
-              <strong>Bộ cài chính thức</strong>
+              {!p.is_free && <strong>Bộ cài chính thức</strong>}
               {!p.is_free && <small>Đăng nhập bằng tài khoản có bản quyền để tải.</small>}
               {installers.map(item => (
                 <button key={item.platform} className="btn-secondary" type="button"
                   disabled={!!downloadingPlatform} onClick={() => handleDownload(item.platform)}>
-                  <span>{downloadingPlatform === item.platform ? 'Đang lấy liên kết…' : 'Tải cho ' + platformName(item.platform)}</span>
+                  <Icon name="download" /><span>{downloadingPlatform === item.platform ? 'Đang lấy liên kết…' : 'Tải cho ' + platformName(item.platform)}</span>
                   <small>v{item.version} · {(item.file_size_bytes / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB</small>
                 </button>
               ))}

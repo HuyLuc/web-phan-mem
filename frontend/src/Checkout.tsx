@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { offerPrice, shop, type Offer, type Receipt } from './Shopping'
+import { Icon } from './Novix'
 import { refresh } from './session'
 import { money, type Plan } from './catalog'
 
@@ -20,12 +21,12 @@ export default function Checkout({ plan, productName, couponCode, discount = 0, 
 
   useEffect(() => {
     let active = true
-    refresh().catch(e => { if (active) setNeedsLogin(true); throw e }).then(async session => {
+    refresh().then(async session => {
       const res = await fetch('/api/v1/wallet', { headers: { Authorization: 'Bearer ' + session.access_token } })
       if (!res.ok) throw Error('Chưa tải được số dư ví. Bạn có thể thử lại khi xác nhận.')
       const data = await res.json()
       if (active) setBalance(data.balance_vnd)
-    }).catch(() => { if (active) setError('Chưa tải được số dư. Vui lòng đăng nhập hoặc thử xác nhận lại.') })
+    }, () => { if (active) setNeedsLogin(true) }).catch(() => { if (active) setError('Chưa tải được số dư. Vui lòng thử xác nhận lại.') })
     return () => { active = false }
   }, [])
 
@@ -59,15 +60,17 @@ export default function Checkout({ plan, productName, couponCode, discount = 0, 
     finally { setBusy(false); lock?.(false) }
   }
 
+  if (!needsLogin && balance === null && !error && !busy) return <p role="status">Đang kiểm tra số dư ví…</p>
+
   return <div className="checkout-confirm">
     {offer ? <p>{offer.items.map(i => i.name + ' · ' + i.plan).join(' + ')}</p> : <p>{licenseId ? 'Gia hạn' : 'Mua'} {productName} · {plan.name} · {plan.duration_days === null ? 'Vĩnh viễn' : `${plan.duration_days} ngày`} · {plan.max_devices} máy</p>}
-    <p>Số dư ví: {balance === null ? 'Chưa xác định' : money.format(balance)}</p>
+    {!needsLogin && balance !== null && <div className="balance-line"><Icon name="wallet" />Số dư ví <strong>{money.format(balance)}</strong></div>}
     {error && <p role="alert">{error}</p>}
     {!needsLogin && qr && total > 0 && <button className="btn-primary nv-buy" disabled={busy}
       onClick={() => purchase('qr')}>Thanh toán QR · {money.format(total)}</button>}
     {needsLogin ? <a className="btn-primary" href={loginUrl}>Đăng nhập để thanh toán</a> : missing > 0 ?
-      <a className="btn-primary" href={topupUrl}>Nạp bù {money.format(missing)} qua VietQR</a> :
+      <a className={qr ? 'btn-secondary' : 'btn-primary'} href={topupUrl}>Nạp bù {money.format(missing)} qua VietQR</a> :
       <button className={qr && total > 0 ? 'btn-secondary nv-buy' : 'btn-primary'} disabled={busy} onClick={() => purchase('wallet')}>{busy ? 'Đang xử lý…' : `Xác nhận thanh toán ${money.format(total)} bằng ví`}</button>}
-    <p style={{ fontSize: 12 }}>Khi xác nhận, bạn đồng ý với <a href="/hoan-tien">Chính sách hoàn tiền</a>.</p>
+    <p className="refund-policy">Khi xác nhận, bạn đồng ý với <a href="/hoan-tien">Chính sách hoàn tiền</a>.</p>
   </div>
 }
