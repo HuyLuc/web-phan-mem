@@ -127,8 +127,8 @@ export default function HeroEmblem() {
             }}>
               <g className="nv-glass-tile" style={{
                 transformOrigin: `${x}px ${y}px`, '--drift-x': dx + 'px', '--drift-y': dy + 'px',
-                '--drift-angle': (dx > 0 ? -5 : 5) + 'deg', animationDuration: period + 's',
-                animationDelay: (-i * 1.23) + 's',
+                '--drift-angle': (dx > 0 ? -3 : 3) + 'deg', animationDuration: period + 's',
+                animationDelay: `${-i * 1.23}s, ${-i * 1.23 - period / 4}s`,
               } as CSSProperties}>
                 <ellipse cx={x} cy={y+18} rx="150" ry="136" opacity=".24" fill={paint('pool')} />
                 <use href={ref('art')} clipPath={paint('tile' + i)} />

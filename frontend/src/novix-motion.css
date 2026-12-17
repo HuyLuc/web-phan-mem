@@ -90,7 +90,7 @@
   :root[data-motion="on"] .novix-fireflies i { animation: novix-firefly 9s ease-in-out infinite; animation-play-state: paused; }
   :root[data-motion="on"] .is-scene-visible .novix-mist,:root[data-motion="on"] .is-scene-visible .novix-fireflies i { animation-play-state: running; }
   :root[data-motion="on"] [data-reveal] { transition: opacity .8s var(--motion-ease) var(--reveal-delay,0s),transform .8s var(--motion-ease) var(--reveal-delay,0s),border-color .2s,box-shadow .2s; }
-  :root[data-motion="on"] [data-reveal="waiting"] { opacity: 0; transform: translateY(36px); }
+  :root[data-motion="on"] [data-reveal="waiting"] { opacity: 0; transform: translateY(22px); }
   :root[data-motion="on"] [data-reveal="waiting"]:focus-within { opacity: 1; transform: none; }
   :root[data-motion="on"] .product-card:nth-child(3n+2) { --reveal-delay: .1s; }
   :root[data-motion="on"] .product-card:nth-child(3n+3) { --reveal-delay: .2s; }
@@ -99,7 +99,7 @@
 @keyframes novix-enter { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes novix-mist { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
 @keyframes novix-firefly { 0%,100% { transform: translate3d(0,0,0); opacity: .12; } 50% { transform: translate3d(12px,-22px,0); opacity: .8; } }
-@keyframes novix-shine { to { left: 130%; } }
+@keyframes novix-shine { to { transform: translateX(550%) rotate(25deg); } }
 @media (max-width: 768px) {
   .novix-hero-stage .novix-hero { min-height: 0; padding: 34px 24px 24px; }
   .novix-ridge-far { height: 36%; }
@@ -141,28 +141,28 @@
     animation: none; mix-blend-mode: normal;
   }
   :root[data-motion="on"]::view-transition-new(root) {
-    animation: nv-daybreak .55s cubic-bezier(.3,0,.15,1) both;
+    animation: nv-daybreak .6s cubic-bezier(.32,.04,.22,1) both;
   }
   .novix-hero-stage:not([data-still]) h1 > span {
     background: linear-gradient(110deg, var(--color-electric-blue) 38%, var(--scene-particle) 47%,
-      var(--scene-sun) 50%, var(--scene-particle) 53%, var(--color-electric-blue) 62%) 100% 0 / 300% 100%;
+      color-mix(in srgb, var(--color-electric-blue), var(--scene-sun) 54%) 50%, var(--scene-particle) 53%, var(--color-electric-blue) 62%) 100% 0 / 300% 100%;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: nv-glint 1.45s .48s ease-in-out both;
+    animation: nv-headline-glint 1.65s .32s ease-in-out both;
   }
   .nv-signup[data-reveal="visible"] .nv-signal path {
     stroke-dasharray: 1;
-    animation: nv-trace 1s var(--trace-delay, .16s) var(--motion-ease) backwards;
+    animation: nv-news-trace 1s var(--trace-delay, .16s) var(--motion-ease) backwards;
   }
   .nv-signal path:nth-child(2) { --trace-delay: .28s; }
   .nv-signal path:nth-child(3) { --trace-delay: .4s; }
   .nv-page > h1, .nv-stories > a, .nv-propose, .novix-back-top {
-    animation: nv-rise .48s var(--motion-ease) backwards;
+    animation: nv-rise .58s var(--motion-ease) backwards;
   }
   .nv-stories > a:nth-child(2), .nv-propose { animation-delay: .08s; }
   .nv-stories > a:nth-child(3) { animation-delay: .16s; }
   .header-help[open] .header-help-panel, .header-nav-links.is-open {
-    animation: nv-drop .26s var(--motion-ease);
+    animation: nv-drop .32s var(--motion-ease);
   }
   .header-nav-links .nav-link > span {
     background: linear-gradient(currentColor,currentColor) left bottom / 0 1px no-repeat;
@@ -178,12 +178,12 @@
 }
 @keyframes nv-daybreak {
   from { clip-path: circle(0 at var(--theme-x) var(--theme-y)); }
-  to { clip-path: circle(145vmax at var(--theme-x) var(--theme-y)); }
+  to { clip-path: circle(var(--theme-radius) at var(--theme-x) var(--theme-y)); }
 }
-@keyframes nv-glint { to { background-position: 0 0; } }
-@keyframes nv-trace { from { stroke-dashoffset: 1; } }
+@keyframes nv-headline-glint { to { background-position: 0 0; } }
+@keyframes nv-news-trace { from { stroke-dashoffset: 1; } }
 @keyframes nv-rise { from { opacity: .25; translate: 0 14px; } }
-@keyframes nv-drop { from { opacity: .25; translate: 0 -8px; } }
+@keyframes nv-drop { from { opacity: .25; translate: 0 -5px; } }
 @media print, (forced-colors: active) {
   .novix-hero-stage:not([data-still]) h1 > span {
     background: none;

@@ -54,20 +54,20 @@
   .nv-emblem { width: 100%; max-width: 420px; max-height: none; margin: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .nv-emblem-core { animation: nv-lift 4.8s ease-in-out infinite; }
-  .nv-reflection { animation: nv-pool 4.8s ease-in-out infinite; }
-  .nv-pulse-ring { transform-origin: 690px 760px; animation: nv-pulse 4.8s ease-out infinite; }
+  .nv-emblem-core { animation: nv-lift 5.6s ease-in-out infinite; }
+  .nv-reflection { animation: nv-pool 5.6s ease-in-out infinite; }
+  .nv-pulse-ring { transform-origin: 690px 760px; animation: nv-pulse 5.6s ease-out infinite; }
   .nv-stardust { animation: nv-sparkle 4s ease-in-out infinite; }
-  .nv-rim { animation: nv-trace 4.8s ease-in-out infinite; }
-  .nv-light-sweep { animation: nv-glint 4.8s ease-in-out infinite; }
-  .nv-glass-tile { animation: nv-drift ease-in-out infinite; }
-  .nv-tile-enter { animation: nv-assemble 1s cubic-bezier(.19,.89,.28,1.14) both; }
-  .nv-orbit-flare use { animation: nv-orbit 6s linear infinite; }
+  .nv-rim { animation: nv-trace 5.6s ease-in-out infinite; }
+  .nv-light-sweep { animation: nv-glint 5.6s ease-in-out infinite; }
+  .nv-glass-tile { animation: nv-drift ease-in-out infinite, nv-sway ease-in-out infinite; }
+  .nv-tile-enter { animation: nv-assemble .94s cubic-bezier(.18,.8,.24,1) backwards; }
+  .nv-orbit-flare use { animation: nv-orbit 7.6s linear infinite; }
   .nv-orbit-flare use:nth-child(2) { --offset: -5px; }
   .nv-orbit-flare use:nth-child(n+3) { --offset: -10px; }
   .nv-orbit-depth, .nv-tile-depth { transition: transform .75s var(--motion-ease); }
   .nv-orbit-depth { transform: translate(calc(-1.5 * var(--hero-pointer-x,0px)),calc(-2 * var(--hero-pointer-y,0px))); }
-  .nv-tile-depth { transform: translate(calc(2.7 * var(--hero-pointer-x,0px)),calc(3 * var(--hero-pointer-y,0px))); }
+  .nv-tile-depth { transform: translate(calc(1.8 * var(--hero-pointer-x,0px)),calc(2 * var(--hero-pointer-y,0px))); }
   .novix-hero-stage:not(.is-scene-visible) .nv-emblem *,
   .novix-hero-stage[data-still] :is(.nv-emblem *, .novix-mist, .novix-fireflies i) { animation-play-state: paused !important; }
   .novix-hero-stage[data-still] :is(.nv-orbit-depth, .nv-tile-depth, .novix-hero-art) { transform: none !important; }
@@ -77,12 +77,12 @@
 }
 
 @keyframes nv-assemble {
-  from { transform: scale(.65) rotate(-12deg); opacity: 0; }
+  from { transform: translateY(32px) scale(.86) rotate(-6deg); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 @keyframes nv-lift {
   0%,100% { transform: translateY(-21px); }
-  50% { transform: translateY(-69px); }
+  50% { transform: translateY(-61px); }
 }
 @keyframes nv-pool {
   0%,100% { transform: scale(1,.98); opacity: .9; }
@@ -111,8 +111,12 @@
   from { stroke-dashoffset: var(--offset,0px); }
   to { stroke-dashoffset: calc(var(--offset,0px) - 50px); }
 }
+/* A quarter-cycle offset keeps the tiles moving through each turn. */
 @keyframes nv-drift {
-  0%,100% { transform: translate(0,0); }
-  33% { transform: translate(var(--drift-x),var(--drift-y)) rotate(var(--drift-angle)); }
-  70% { transform: translate(calc(-.5 * var(--drift-x)),calc(.65 * var(--drift-y))) rotate(calc(-.5 * var(--drift-angle))); }
+  0%,100% { transform: translateY(0) rotate(calc(-.5 * var(--drift-angle))); }
+  50% { transform: translateY(var(--drift-y)) rotate(var(--drift-angle)); }
+}
+@keyframes nv-sway {
+  0%,100% { translate: calc(-.5 * var(--drift-x)) 0; }
+  50% { translate: calc(.8 * var(--drift-x)) 0; }
 }

@@ -46,8 +46,12 @@ export function ThemeToggle() {
       return
     }
     const box = event.currentTarget.getBoundingClientRect()
-    root.style.setProperty('--theme-x', `${box.left + box.width / 2}px`)
-    root.style.setProperty('--theme-y', `${box.top + box.height / 2}px`)
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+    root.style.setProperty('--theme-x', `${x}px`)
+    root.style.setProperty('--theme-y', `${y}px`)
+    root.style.setProperty('--theme-radius', `${Math.ceil(radius)}px`)
     document.startViewTransition(() => applyTheme(!dark))
   }}><Icon name={dark ? 'sun' : 'moon'} /></button>
 }
