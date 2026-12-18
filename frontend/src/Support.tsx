@@ -1,3 +1,4 @@
+import { notify, Skeleton } from './Feedback'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMember, type MemberRequest } from './customerApi'
 import { Icon } from './Novix'
@@ -46,6 +47,7 @@ export function SupportWorkspace({ request, admin = false }: { request: MemberRe
     setBusy(true); setError('')
     try {
       const item = await request('support/tickets', 'POST', { subject: data.get('subject'), body: data.get('body'), order_id: data.get('order_id') || null, license_id: data.get('license_id') || null })
+      notify('Đã gửi yêu cầu hỗ trợ.')
       form.reset(); setActive(item.id); setMessageOffset(0); setOffset(0); setAttempt(value => value + 1)
     } catch (error) { setError((error as Error).message) } finally { setBusy(false) }
   }
@@ -54,6 +56,7 @@ export function SupportWorkspace({ request, admin = false }: { request: MemberRe
     setBusy(true); setError('')
     try {
       await request(`support/tickets/${active}/messages`, 'POST', { body: new FormData(form).get('body') })
+      notify('Đã gửi câu trả lời.')
       form.reset(); setMessageOffset(Math.floor((thread?.total || 0) / 50) * 50); setAttempt(value => value + 1)
     } catch (error) { setError((error as Error).message) } finally { setBusy(false) }
   }
@@ -76,13 +79,13 @@ export function SupportWorkspace({ request, admin = false }: { request: MemberRe
       <small className="support-safety"><Icon name="shield" />Không gửi mật khẩu, mã kích hoạt hoặc thông tin ngân hàng trong yêu cầu.</small><button className="btn-primary" disabled={busy}>Gửi yêu cầu <Icon name="arrow" /></button>
     </form></section>}
     <div id={admin ? undefined : 'tickets'} className="customer-panel support-inbox"><div className="customer-row"><h2>{!admin && <Icon name="folder" />}{admin ? 'Hộp thư hỗ trợ khách hàng' : 'Yêu cầu của bạn'}</h2>{admin && <select aria-label="Lọc trạng thái hỗ trợ" value={status} onChange={e => { setStatus(e.target.value); setOffset(0) }}><option value="">Mọi trạng thái</option>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>}<button className="btn-secondary" onClick={() => setAttempt(value => value + 1)}>Làm mới</button></div>
-      {!items ? <p role="status">Đang tải…</p> : !items.total ? <p className="support-empty">Chưa có yêu cầu hỗ trợ.</p> : <><div className="customer-ticket-list">{items.items.map(item => <button aria-pressed={active === item.id} className={active === item.id ? 'customer-ticket selected' : 'customer-ticket'} key={item.id} onClick={() => { if (!admin && active === item.id) document.getElementById('support-thread')?.focus()
+      {!items ? <Skeleton label="Đang tải yêu cầu hỗ trợ…" count={2} /> : !items.total ? <p className="support-empty">Chưa có yêu cầu hỗ trợ.</p> : <><div className="customer-ticket-list">{items.items.map(item => <button aria-pressed={active === item.id} className={active === item.id ? 'customer-ticket selected' : 'customer-ticket'} key={item.id} onClick={() => { if (!admin && active === item.id) document.getElementById('support-thread')?.focus()
         setActive(item.id); setMessageOffset(0) }}><strong>{item.subject}</strong>{admin ? <span>{statuses[item.status]} · {date(item.created_at)}</span> : <>
           <span className="support-state" data-status={item.status}>{statuses[item.status]}</span>
           <time dateTime={item.created_at}>{date(item.created_at)}</time>
         </>}</button>)}</div>{(admin || items.total > 20) && <div className="customer-row"><button className="btn-secondary" disabled={!offset} onClick={() => setOffset(value => value - 20)}>Trang trước</button><span>{offset + 1}–{Math.min(offset + 20, items.total)} / {items.total}</span><button className="btn-secondary" disabled={offset + 20 >= items.total} onClick={() => setOffset(value => value + 20)}>Trang sau</button></div>}</>}
     </div>
-    {active && <section className="customer-panel" id={admin ? undefined : 'support-thread'} tabIndex={admin ? undefined : -1} aria-label="Hội thoại hỗ trợ">{!thread ? <p role="status">Đang tải hội thoại…</p> : <><div className="customer-row"><h2>{thread.ticket.subject}</h2><span className="support-state" data-status={thread.ticket.status}>{statuses[thread.ticket.status]}</span>{admin && <select aria-label="Cập nhật trạng thái yêu cầu" disabled={busy} value={thread.ticket.status} onChange={e => updateStatus(e.target.value)}>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>}</div>
+    {active && <section className="customer-panel" id={admin ? undefined : 'support-thread'} tabIndex={admin ? undefined : -1} aria-label="Hội thoại hỗ trợ">{!thread ? <Skeleton label="Đang tải hội thoại…" /> : <><div className="customer-row"><h2>{thread.ticket.subject}</h2><span className="support-state" data-status={thread.ticket.status}>{statuses[thread.ticket.status]}</span>{admin && <select aria-label="Cập nhật trạng thái yêu cầu" disabled={busy} value={thread.ticket.status} onChange={e => updateStatus(e.target.value)}>{Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>}</div>
       {thread.messages.map(item => <article className={item.is_staff ? 'customer-message staff' : 'customer-message'} key={item.id}><strong>{item.is_staff ? 'Đội ngũ NOVIX' : admin ? 'Khách hàng' : 'Bạn'}</strong><time>{date(item.created_at)}</time><p>{item.body}</p></article>)}
       {(admin || thread.total > 50) && <div className="customer-row"><button className="btn-secondary" disabled={!messageOffset} onClick={() => setMessageOffset(value => value - 50)}>Tin trước</button><span>{messageOffset + 1}–{Math.min(messageOffset + 50, thread.total)} / {thread.total}</span><button className="btn-secondary" disabled={messageOffset + 50 >= thread.total} onClick={() => setMessageOffset(value => value + 50)}>Tin tiếp</button></div>}
       <form onSubmit={reply} className="customer-form"><label>Trả lời<textarea name="body" required maxLength={5000} rows={3} /></label><button className="btn-primary" disabled={busy}>Gửi trả lời</button></form>

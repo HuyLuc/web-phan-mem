@@ -36,7 +36,7 @@
   .site-header .nav-actions { margin-left: auto; }
   .site-header .header-nav-links { order: 2; flex-basis: 100%; justify-content: center; gap: 4px; }
 }
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .site-header.nav-wrapper { padding-block: 10px; min-height: 64px; }
   .site-header .navigation { padding-inline: 16px; }
   .site-header .header-tool.header-navigation-toggle { display: inline-flex; }

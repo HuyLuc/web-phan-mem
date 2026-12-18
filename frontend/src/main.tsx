@@ -28,6 +28,8 @@ import './record-tables.css'
 import './launch.css'
 import './product-page.css'
 import './public-pages.css'
+import { Skeleton, ToastHost } from './Feedback'
+import './interactions.css'
 
 const Markdown = lazy(() => import('react-markdown'))
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
@@ -185,9 +187,7 @@ function Catalog() {
         {result.state === 'error' ? (
           <Failure retry={retry} />
         ) : result.state === 'loading' ? (
-          <div style={{ textAlign: 'center', padding: 48, color: 'var(--color-fog)' }}>
-            Đang tải dữ liệu sản phẩm…
-          </div>
+          <Skeleton label="Đang tải dữ liệu sản phẩm…" />
         ) : (
           <>
             {!result.value.length && <p role="status">Không tìm thấy phần mềm phù hợp. Hãy thử từ khóa hoặc bộ lọc khác.</p>}
@@ -269,9 +269,7 @@ function ProductDetailView({ slug }: { slug: string }) {
 
   if (result.state === 'loading') {
     return (
-      <div className="detail-view" style={{ textAlign: 'center', padding: 60, color: 'var(--color-fog)' }}>
-        Đang tải thông tin ứng dụng…
-      </div>
+      <div className="detail-view"><Skeleton label="Đang tải thông tin ứng dụng…" /></div>
     )
   }
 
@@ -636,6 +634,7 @@ function App() {
         Chuyển đến nội dung chính
       </a>
       <SiteHeader />
+      <ToastHost />
       <main>{path === '/' || path.startsWith('/san-pham/') ? <Favorites>{content}</Favorites> : content}</main>
       <Footer />
     </div>

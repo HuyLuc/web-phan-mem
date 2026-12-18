@@ -1,3 +1,4 @@
+import { notify, Skeleton } from './Feedback'
 import { useCallback, useEffect, useState } from 'react'
 import { useMember, type MemberRequest } from './customerApi'
 import { useMenuDismiss } from './AccountMenu'
@@ -48,6 +49,7 @@ function useInbox(request?: MemberRequest, offset = 0, unread = false) {
       if (!item?.read_at) {
         await request(item ? `notifications/${item.id}/read` : 'notifications/read-all', 'POST')
         refreshInboxes()
+        if (!open) notify(item ? 'Đã đánh dấu đã đọc.' : 'Đã đánh dấu tất cả thông báo là đã đọc.')
       }
       if (open && item?.href.startsWith('/') && new URL(item.href, location.origin).origin === location.origin) {
         location.assign(item.href)
@@ -66,7 +68,7 @@ function NoticeList({ feed, preview = false, unread = false }: { feed: Feed; pre
     {error && <div role="alert" className="notice-error">{error}
       <button className="notice-action" onClick={feed.reload}>Thử lại</button>
     </div>}
-    {!data && loading && <p role="status" className="notice-empty">Đang tải thông báo…</p>}
+    {!data && loading && <Skeleton label="Đang tải thông báo…" count={preview ? 2 : 4} />}
     {data && !data.total && <div className="notice-empty" role="status">
       <Icon name="bell" />
       <strong>{unread ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo'}</strong>

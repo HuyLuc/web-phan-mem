@@ -1,3 +1,5 @@
+import { notify } from './Feedback'
+import { confirmAdmin as confirmAction } from './AdminDialog'
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { getSessionAccessToken, getSessionUser, refresh, subscribeSession } from './session'
 import { money, type Plan } from './catalog'
@@ -55,6 +57,7 @@ export function Heart({ product }: { product: Favorite }) {
     try {
       await shop('favorites/' + product.id, active ? 'DELETE' : 'PUT')
       saved.update(await shop('favorites'))
+      notify(active ? 'Đã bỏ khỏi danh sách yêu thích.' : 'Đã lưu vào danh sách yêu thích.')
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }
   }
@@ -120,7 +123,7 @@ export function Programs({ offers, selected, choose }: { offers: Offer[]; select
     if (!getSessionUser()) {
       location.assign('/tai-khoan?return_url=' + encodeURIComponent(location.pathname)); return
     }
-    if (!window.confirm('Bắt đầu dùng thử ngay? Mỗi tài khoản chỉ được thử một lần cho phần mềm này.')) return
+    if (!await confirmAction('Bắt đầu dùng thử', 'Mỗi tài khoản chỉ được dùng thử phần mềm này một lần. Thời gian dùng thử bắt đầu ngay khi xác nhận.')) return
     setBusy(true); setError('')
     try {
       await shop('trials/' + id, 'POST')

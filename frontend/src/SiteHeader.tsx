@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { QuickSearch } from './QuickSearch'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Brand, Icon, ThemeToggle } from './Novix'
 import AccountMenu, { useMenuDismiss } from './AccountMenu'
 import { NotificationLink } from './Notifications'
@@ -10,6 +11,7 @@ export default function SiteHeader() {
   const user = useSyncExternalStore(subscribeSession, getSessionUser)
   const help = useMenuDismiss()
   const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
   const menu = useRef<HTMLDivElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -57,6 +59,11 @@ export default function SiteHeader() {
             <a href="/tai-lieu" aria-current={path === '/tai-lieu' ? 'page' : undefined}><Icon name="note" /><span><strong>Hướng dẫn sử dụng</strong><small>Cài đặt, kích hoạt và tải phần mềm</small></span></a>
           </nav>
         </details>
+        <button className="nav-link quick-trigger" type="button" aria-label="Tìm kiếm nhanh"
+          aria-keyshortcuts="Control+k Meta+k" title="Tìm kiếm nhanh (Ctrl + K / ⌘ K)"
+          onClick={() => window.dispatchEvent(new Event('novix-search'))}>
+          <Icon name="search" /><span>Tìm kiếm</span><kbd>Ctrl K</kbd>
+        </button>
       </div>
       <div className="nav-actions">
         <button className="header-navigation-toggle header-tool" type="button" ref={toggle} aria-label={menuOpen ? 'Đóng điều hướng' : 'Mở điều hướng'} aria-expanded={menuOpen} aria-controls="header-navigation" onClick={() => setMenuOpen(value => !value)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d={menuOpen ? 'm6 6 12 12M6 18 18 6' : 'M4 6h16M4 12h16M4 18h16'} /></svg></button>
@@ -65,6 +72,7 @@ export default function SiteHeader() {
         <AccountMenu />
       </div>
     </nav>
+    <QuickSearch closeMenu={closeMenu} />
     <NavigationLoader />
   </div>
 }

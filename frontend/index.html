@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
     <meta name="theme-color" content="#F5F7FA" />
     <link rel="icon" type="image/svg+xml" href="/novix-mark-v2.svg" />
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
     <title>NOVIX — Software. Simplified.</title>
     <script>
       // Register before the first paint, including restores from the back/forward cache.
@@ -20,6 +21,10 @@
         const transition = event.viewTransition
         activePageTransition = transition
         if (!transition) return
+        // A destination can opt out after pageswap, e.g. before its stylesheet loads.
+        transition.ready.catch(() => {
+          if (activePageTransition === transition) delete root.dataset.routeMotion
+        })
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
           transition.skipTransition()
           return

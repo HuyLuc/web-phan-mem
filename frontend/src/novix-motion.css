@@ -141,7 +141,7 @@
     animation: none; mix-blend-mode: normal;
   }
   :root[data-motion="on"]:not([data-route-motion])::view-transition-new(root) {
-    animation: nv-daybreak .6s cubic-bezier(.32,.04,.22,1) both;
+    animation: nv-daybreak .46s cubic-bezier(.24,.05,.2,1) both;
   }
   .novix-hero-stage:not([data-still]) h1 > span {
     background: linear-gradient(110deg, var(--color-electric-blue) 38%, var(--scene-particle) 47%,

@@ -1,3 +1,4 @@
+import { Skeleton } from './Feedback'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { loadScript } from './Account'
 import { useMember } from './customerApi'
@@ -167,7 +168,7 @@ export function Ideas() {
         <p>Mỗi tài khoản có một phiếu cho mỗi ý tưởng. Bạn có thể rút phiếu bất cứ lúc nào.</p>
         {!session && !loading && <a href="/tai-khoan?return_url=%2Fy-tuong">Đăng nhập để bình chọn →</a>}
         {error && <p role="alert">{error} <button className="btn-secondary" onClick={() => setAttempt(x => x + 1)}>Thử lại</button></p>}
-        {!board && !error && <p role="status">Đang tải…</p>}
+        {!board && !error && <Skeleton label="Đang tải…" />}
         {board?.items.length === 0 && <p>Chưa có ý tưởng công khai.</p>}
         {board?.items.map(item => <article className="nv-vote" key={item.id}>
           <div><small>{item.editorial ? 'Gợi ý từ NOVIX' : 'Từ cộng đồng'}</small><h3>{item.title}</h3><p>{item.body}</p></div>

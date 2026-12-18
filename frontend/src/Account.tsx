@@ -1,3 +1,5 @@
+import { notify, Skeleton } from './Feedback'
+import { confirmAdmin as confirmAction } from './AdminDialog'
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import WalletView from './Wallet'
 import { Favorites, SavedList, PaymentStatus } from './Shopping'
@@ -239,8 +241,10 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     } finally { setBusy(false) }
   }
 
-  function copy(text: string, key: string) {
-    navigator.clipboard.writeText(text)
+  async function copy(text: string, key: string) {
+    try { await navigator.clipboard.writeText(text) }
+    catch { notify('Không thể sao chép. Hãy chọn và sao chép thủ công.', 'error'); return }
+    notify(key === 'ref_link' ? 'Đã sao chép liên kết giới thiệu.' : 'Đã sao chép mã.')
     setCopiedKey(key)
     setTimeout(() => setCopiedKey(''), 2000)
   }
@@ -272,7 +276,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
   async function deactivateDevice(licId: string, deviceId: string) {
     if (!session) return
-    if (!window.confirm('Bạn có chắc chắn muốn gỡ thiết bị này? Ứng dụng trên máy này sẽ không thể tiếp tục hoạt động trừ khi được kích hoạt lại.')) return
+    if (!await confirmAction('Gỡ thiết bị', 'Ứng dụng trên thiết bị này sẽ ngừng hoạt động cho đến khi bạn kích hoạt lại.', true)) return
 
     setDeactivatingId(deviceId)
     setDeviceMsg(null)
@@ -329,7 +333,9 @@ function AccountView({ admin = false }: { admin?: boolean }) {
 
   async function handleExecuteUpgrade(licId: string, targetPlanId: string) {
     if (!session) return
-    if (!window.confirm('Xác nhận thanh toán số dư ví để nâng cấp lên gói này?')) return
+    const option = upgradeOptions[licId]?.find(item => item.target_plan_id === targetPlanId)
+    if (!option || !await confirmAction('Nâng cấp bản quyền',
+      `Thanh toán ${money.format(option.amount_to_pay_vnd)} từ ví để chuyển sang gói ${option.target_plan_name}?`)) return
     setUpgradeBusy(true)
     setUpgradeMsg(null)
     try {
@@ -367,7 +373,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
     return (
       <section className="account-wrap">
         <div className="account-card" style={{ textAlign: 'center', padding: '48px 24px', color: 'var(--color-fog)' }}>
-          Đang kết nối tài khoản…
+          <Skeleton label="Đang kết nối tài khoản…" count={2} />
         </div>
       </section>
     )
@@ -409,7 +415,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                 {new URLSearchParams(location.search).get('purchase') &&
                   <PaymentStatus id={new URLSearchParams(location.search).get('purchase')!} />}
                 <Favorites><SavedList /></Favorites>
-                {listLoading ? <p role="status">Đang tải thư viện…</p> : listError ? <p role="alert">{listError} <button className="btn-secondary" onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : licenses.length > 0 ? (
+                {listLoading ? <Skeleton label="Đang tải thư viện…" /> : listError ? <p role="alert">{listError} <button className="btn-secondary" onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : licenses.length > 0 ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     {licenses.map(lic => (
                       <div key={lic.id} className="member-license">
@@ -574,7 +580,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
               </div>
             ) : activeTab === 'orders' ? (
               <div className="member-records">
-                {listLoading ? <p role="status">Đang tải đơn hàng…</p> : listError ? <p role="alert">{listError} <button className="btn-secondary" onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : orders.length > 0 ? (
+                {listLoading ? <Skeleton label="Đang tải đơn hàng…" /> : listError ? <p role="alert">{listError} <button className="btn-secondary" onClick={() => setListAttempt(x => x + 1)}>Thử lại</button></p> : orders.length > 0 ? (
                   <div className="tx-table-wrap">
                     <table className="tx-table">
                       <thead>
@@ -706,7 +712,7 @@ function AccountView({ admin = false }: { admin?: boolean }) {
                   </>
                 ) : (
                   <div style={{ textAlign: 'center', padding: 32, color: 'var(--color-fog)' }}>
-                    Đang tải dữ liệu tiếp thị liên kết…
+                    <Skeleton label="Đang tải dữ liệu tiếp thị liên kết…" />
                   </div>
                 )}
               </div>

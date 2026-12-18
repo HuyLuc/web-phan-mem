@@ -44,7 +44,7 @@ export function ThemeToggle() {
   }
   return <button className="theme-toggle" type="button" aria-label={dark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} aria-pressed={dark} onClick={event => {
     const root = document.documentElement
-    if (!document.startViewTransition || root.dataset.motion !== 'on') {
+    if (!document.startViewTransition || root.dataset.motion !== 'on' || root.hasAttribute('data-route-motion')) {
       applyTheme(!dark)
       return
     }
@@ -55,7 +55,9 @@ export function ThemeToggle() {
     root.style.setProperty('--theme-x', `${x}px`)
     root.style.setProperty('--theme-y', `${y}px`)
     root.style.setProperty('--theme-radius', `${Math.ceil(radius)}px`)
-    document.startViewTransition(() => applyTheme(!dark))
+    const transition = document.startViewTransition(() => applyTheme(!dark))
+    // Rapid toggles can skip a snapshot. The update callback still applies the theme.
+    transition.ready.catch(() => {})
   }}><Icon name={dark ? 'sun' : 'moon'} /></button>
 }
 export function Hero({ upcoming = false }: { upcoming?: boolean }) {

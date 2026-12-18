@@ -1,3 +1,4 @@
+import { notify, Skeleton } from './Feedback'
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from './Novix'
 
@@ -182,6 +183,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
   async function copy(text: string, key: string) {
     try {
       await navigator.clipboard.writeText(text)
+      notify('Đã sao chép thông tin chuyển khoản.')
       setCopiedKey(key)
       setTimeout(() => setCopiedKey(''), 2000)
     } catch { setError('Không thể sao chép. Vui lòng chọn và chép nội dung thủ công.') }
@@ -230,7 +232,7 @@ export default function WalletView({ token, renew }: { token: string; renew: () 
             <div><h2 id="wallet-history-title">Lịch sử giao dịch</h2><p>Theo dõi các khoản nạp và thanh toán của bạn.</p></div>
             {wallet && <span className="wallet-history-count">{wallet.transactions.length} giao dịch gần đây</span>}
           </div>
-          {loading ? <p role="status">Đang tải giao dịch…</p> : !wallet ? <button className="btn-secondary" onClick={loadWallet}>Thử tải lại ví</button> : wallet.transactions.length > 0 ? (
+          {loading ? <Skeleton label="Đang tải giao dịch…" /> : !wallet ? <button className="btn-secondary" onClick={loadWallet}>Thử tải lại ví</button> : wallet.transactions.length > 0 ? (
             <div className="tx-table-wrap">
               <table className="tx-table">
                 <thead>

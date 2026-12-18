@@ -1,3 +1,4 @@
+import { confirmAdmin as confirmAction } from './AdminDialog'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMember, type MemberRequest } from './customerApi'
 import './customer.css'
@@ -40,7 +41,7 @@ export default function ProductReviews({ slug }: { slug: string }) {
     } catch (error) { setError((error as Error).message) } finally { setBusy(false) }
   }
   async function remove() {
-    if (!confirm('Xóa đánh giá của bạn về phần mềm này?')) return
+    if (!await confirmAction('Xóa đánh giá', 'Đánh giá của bạn về phần mềm này sẽ bị xóa.', true)) return
     setBusy(true); setError('')
     try { await member.request(`products/${encodeURIComponent(slug)}/my-review`, 'DELETE'); setMessage('Đã xóa đánh giá.'); setAttempt(value => value + 1) }
     catch (error) { setError((error as Error).message) } finally { setBusy(false) }

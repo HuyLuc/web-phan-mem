@@ -1,5 +1,4 @@
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
 
   :root[data-route-motion] {
     --page-step: clamp(14px, 2vw, 32px);

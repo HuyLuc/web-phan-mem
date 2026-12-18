@@ -6,7 +6,7 @@
   color: var(--color-error-text) !important; background: var(--color-error-bg); border-color: transparent;
 }
 .console-content .tx-table button:hover { border-color: currentColor; }
-.orders-heading, .order-search, .dialog-actions, .refund-summary {
+.orders-heading, .order-search, .refund-summary {
   display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap;
 }
 .orders-heading h2 { font-size: 21px; font-weight: 750; margin: 0; letter-spacing: -.025em; }
@@ -20,27 +20,6 @@
 .order-search:focus-within { border-color: var(--color-electric-blue); box-shadow: 0 0 0 3px var(--input-ring); }
 .order-search span { font-size: 12px; font-weight: 650; }
 .console-content .coupon-scroll-hint { display: none; }
-body:has(.admin-dialog[open]) { overflow: hidden; }
-.admin-dialog {
-  position: fixed; inset: 0; margin: auto; width: min(440px,calc(100% - 28px)); max-width: none;
-  max-height: 90dvh; padding: clamp(20px,3vw,30px); border-radius: 22px;
-  background: var(--color-canvas-white); color: var(--color-midnight-ink);
-  border: 1px solid var(--color-ash); box-shadow: 0 28px 90px #030f3240;
-  overflow-wrap: anywhere; font-size: 14px; line-height: 1.6;
-}
-.admin-dialog::backdrop { background: #030d26a3; backdrop-filter: blur(5px); }
-.admin-dialog h2 { margin: 0 0 10px; font-size: 21px; font-weight: 750; letter-spacing: -.035em; }
-.admin-dialog h2::before {
-  content: '?'; display: grid; place-items: center; width: 42px; height: 42px; margin-bottom: 16px;
-  border-radius: 14px; color: var(--color-blue-text); background: var(--color-soft-blue);
-}
-.admin-dialog:has(.confirm-danger) h2::before { content: '!'; color: var(--color-error-text); background: var(--color-error-bg); }
-.admin-dialog p { margin: 0; color: var(--color-steel); }
-.dialog-actions { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--color-ash); justify-content: flex-end; gap: 10px; }
-.dialog-actions button { min-height: 44px; justify-content: center; }
-.admin-dialog .confirm-danger { color: white; background: #bc293d; box-shadow: none; border: none; }
-.admin-dialog .confirm-danger:hover { background: #991c31; }
-.admin-dialog button:focus-visible { outline: 3px solid var(--color-electric-blue); outline-offset: 2px; }
 .refund-dialog { width: min(510px,calc(100% - 28px)); }
 .refund-dialog form { display: grid; gap: 15px; }
 .refund-dialog label { display: grid; gap: 6px; }
@@ -49,14 +28,12 @@ body:has(.admin-dialog[open]) { overflow: hidden; }
 .refund-summary span { width: 100%; color: var(--color-steel); font-size: 12px; }
 .refund-dialog :is(.refund-warning,[role=alert]) { background: var(--color-error-bg); color: var(--color-error-text); padding: 12px; border-radius: 10px; font-size: 13px; }
 @media (max-width: 480px) {
-  .dialog-actions button { width: 100%; }
   .order-search input { font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .admin-dialog[open] { animation: admin-dialog-in .24s var(--motion-ease); }
   .console-content .tx-table td { transition: background-color .16s; }
 }
-@keyframes admin-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+
 
 .console-content .admin-grid.order-summary { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
 .order-summary .admin-stat-card { padding: 16px; border-radius: 14px; background: var(--color-canvas-white); overflow-wrap: anywhere; }
