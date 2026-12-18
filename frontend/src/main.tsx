@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import Markdown from 'react-markdown'
 import { money, platformName, useApi, type Product, type ProductDetail, type PublicConfig } from './catalog'
 import Account, { Admin } from './Account'
 import { refresh } from './session'
@@ -28,8 +27,12 @@ import './account-layout.css'
 import './record-tables.css'
 import './launch.css'
 import './product-page.css'
+import './public-pages.css'
 
-const path = window.location.pathname.replace(/\/+$/, '') || '/'
+const Markdown = lazy(() => import('react-markdown'))
+const pathname = window.location.pathname.replace(/\/+$/, '') || '/'
+const publicHtml = [...editorialPaths, '/y-tuong', '/nhan-tin', '/tai-lieu', '/dieu-khoan', '/bao-mat', '/hoan-tien']
+const path = pathname === '/index.html' ? '/' : publicHtml.find(route => pathname === route + '.html') ?? pathname
 const refParam = new URLSearchParams(window.location.search).get('ref')
 if (refParam) {
   try { localStorage.setItem('affiliate_ref', refParam.trim().toUpperCase()) } catch {}
@@ -256,6 +259,7 @@ function ProductDetailView({ slug }: { slug: string }) {
   }
 
   if (result.state === 'error') {
+    if (result.code === 404) return <NotFound />
     return (
       <div className="detail-view">
         <Failure retry={retry} />
@@ -343,7 +347,9 @@ function ProductDetailView({ slug }: { slug: string }) {
           {p.content_md.trim() && <div className="detail-section-card">
             <h2 className="detail-section-title"><Icon name="note" />Giới thiệu và tính năng</h2>
             <div className="product-copy">
-              <Markdown>{p.content_md}</Markdown>
+              <Suspense fallback={<p role="status">Đang tải mô tả…</p>}>
+                <Markdown>{p.content_md}</Markdown>
+              </Suspense>
             </div>
           </div>}
 
@@ -502,14 +508,17 @@ function ProductDetailView({ slug }: { slug: string }) {
 
 function LegalPage({ item }: { item: readonly [string, string, string] }) {
   const [title, lead, body] = item
-  return (
-    <article className="nv-page nv-article nv-reference">
-      <div className="novix-eyebrow">CHÍNH SÁCH NOVIX</div>
-      <h1>{title}</h1>
-      <p className="nv-lead">{lead}</p>
-      <div className="customer-panel"><p>{body}</p></div>
-    </article>
-  )
+  return <article className="public-page reading-layout" id="danh-muc">
+    <nav className="public-panel reading-nav" aria-label="Chính sách NOVIX">
+      {Object.entries(legal).map(([href, entry]) => <a key={href} href={href} aria-current={path === href ? 'page' : undefined}>{entry[0]}</a>)}
+      <a href="/ho-tro">Trung tâm hỗ trợ →</a>
+    </nav>
+    <div className="public-panel reading-body">
+      <small>Chính sách NOVIX</small><h1>{title}</h1><h2>{lead}</h2>
+      {body.split(/(?<=\.) (?=Email đăng ký|Đề xuất|NOVIX thống kê)/).map(part => <p key={part}>{part}</p>)}
+      <aside className="reading-more"><a href="/ho-tro">Gửi câu hỏi về chính sách →</a></aside>
+    </div>
+  </article>
 }
 
 function DocumentationPage() {
@@ -521,47 +530,80 @@ function DocumentationPage() {
     ['Tải và kích hoạt', 'Vào Tài khoản → Bản quyền của tôi để lấy mã và mở trang tải. Chọn bộ cài phù hợp, kiểm tra SHA-256 rồi cài đặt theo hướng dẫn của sản phẩm. Giữ kín mã bản quyền.'],
     ['Đổi máy hoặc gia hạn', 'Trong Bản quyền của tôi, gỡ thiết bị cũ khi đã đạt giới hạn. Với gói có thời hạn, chọn Gia hạn và kiểm tra gói mới trước khi xác nhận.'],
   ]
-  return <article className="nv-page nv-article nv-reference">
-    <div className="novix-eyebrow">TÀI LIỆU NOVIX</div>
-    <h1>Hướng dẫn sử dụng NOVIX</h1>
-    <ol className="nv-steps customer-panel">
-      {steps.map(([title, body]) => <li key={title}>
-        <h2>{title}</h2>
-        <p>{body}</p>
-      </li>)}
-    </ol>
-    <a className="btn-secondary" href="/ho-tro">Xem câu hỏi thường gặp</a>
+  return <article className="public-page reading-layout" id="danh-muc">
+    <nav className="public-panel reading-nav" aria-label="Các bước sử dụng">
+      <small>Mục lục</small>
+      {steps.map(([title], i) => <a key={title} href={'#buoc-' + (i + 1)}>{i + 1}. {title}</a>)}
+    </nav>
+    <div className="public-panel reading-body">
+      <small>Tài liệu NOVIX</small><h1>Hướng dẫn sử dụng NOVIX</h1>
+      <ol className="nv-steps">
+        {steps.map(([title, body], i) => <li key={title} id={'buoc-' + (i + 1)}>
+          <h2>{title}</h2><p>{body}</p>
+        </li>)}
+      </ol>
+      <a className="btn-secondary" href="/ho-tro">Xem câu hỏi thường gặp</a>
+    </div>
   </article>
 }
 
+const footerGroups = [
+  ['Khám phá', [['Giới thiệu', '/gioi-thieu'], ['Blog', '/blog'], ['Ý tưởng', '/y-tuong'], ['Nhận tin', '/nhan-tin']]],
+  ['Trợ giúp', [['Hướng dẫn sử dụng', '/tai-lieu'], ['Hỗ trợ & FAQ', '/ho-tro'], ['Tài khoản', '/tai-khoan']]],
+  ['Chính sách', [['Điều khoản', '/dieu-khoan'], ['Bảo mật', '/bao-mat'], ['Hoàn tiền', '/hoan-tien']]],
+] as const
+
 function Footer() {
   const reveal = useReveal<HTMLDivElement>()
-  return (
-    <footer className="footer">
-      <div className="footer-inner" ref={reveal}>
-        <div>
-          <Brand />
-          <p className="novix-footer-tagline">SOFTWARE. <span>SIMPLIFIED.</span></p>
-          <p>Phần mềm phù hợp. Trải nghiệm trọn vẹn.</p>
-        </div>
-        <div className="footer-links">
-          <a className="footer-link" href="/gioi-thieu">Giới thiệu</a>
-          <a className="footer-link" href="/blog">Blog</a>
-          <a className="footer-link" href="/y-tuong">Ý tưởng</a>
-          <a className="footer-link" href="/nhan-tin">Nhận tin</a>
-          <a className="footer-link" href="/dieu-khoan">Điều khoản</a>
-          <a className="footer-link" href="/bao-mat">Bảo mật</a>
-          <a className="footer-link" href="/hoan-tien">Hoàn tiền</a>
-          <a className="footer-link" href="/ho-tro">Hỗ trợ & FAQ</a>
-          <a className="footer-link" href="/quan-tri">Quản trị</a>
-        </div>
+  return <footer className="footer public-footer">
+    <div className="footer-inner" ref={reveal}>
+      <div className="footer-brand">
+        <Brand />
+        <p className="novix-footer-tagline">SOFTWARE. <span>SIMPLIFIED.</span></p>
+        <p>Phần mềm phù hợp. Trải nghiệm trọn vẹn.</p>
       </div>
-    </footer>
-  )
+      {footerGroups.map(([title, links]) => <nav key={title} aria-label={title}>
+        <strong>{title}</strong>
+        {links.map(([label, href]) => <a key={href} href={href} aria-current={href === path ? 'page' : undefined}>{label}</a>)}
+      </nav>)}
+      <div className="footer-base">
+        <span>© {new Date().getFullYear()} NOVIX</span>
+        <a href="/quan-tri">Quản trị</a>
+        <a href="#dau-trang">Đầu trang <Icon name="arrow" /></a>
+      </div>
+    </div>
+  </footer>
+}
+
+function NotFound() {
+  useEffect(() => {
+    document.title = '404 · Không tìm thấy trang | NOVIX'
+    const meta = document.createElement('meta')
+    meta.name = 'robots'
+    meta.content = 'noindex'
+    document.head.append(meta)
+    return () => meta.remove()
+  }, [])
+  return <div className="public-page" id="danh-muc">
+    <section className="public-panel missing-page">
+      <strong>404</strong>
+      <h1>Không tìm thấy trang</h1>
+      <p>Đường dẫn có thể đã thay đổi hoặc trang này không còn tồn tại.</p>
+      <div className="public-actions"><a href="/" className="btn-primary">Về trang chủ</a><a href="/ho-tro" className="btn-secondary">Trung tâm hỗ trợ</a></div>
+    </section>
+  </div>
+}
+
+function productRoute(segment: string) {
+  try {
+    const slug = decodeURIComponent(segment)
+    if (slug && !slug.includes('/')) return <ProductDetailView slug={slug} />
+  } catch { /* Invalid URL encoding. */ }
+  return <NotFound />
 }
 
 function App() {
-  let content = <Catalog />
+  let content = path === '/' ? <Catalog /> : <NotFound />
 
   if (path === '/y-tuong' || (path === '/ho-tro' && new URLSearchParams(location.search).get('gop-y') === 'phan-mem')) {
     content = <Ideas />
@@ -582,14 +624,13 @@ function App() {
   } else if (path === '/tai-lieu') {
     content = <DocumentationPage />
   } else if (path.startsWith('/san-pham/')) {
-    const slug = decodeURIComponent(path.slice('/san-pham/'.length))
-    content = <ProductDetailView slug={slug} />
+    content = productRoute(path.slice('/san-pham/'.length))
   } else if (path in legal) {
     content = <LegalPage item={legal[path as keyof typeof legal]} />
   }
 
   return (
-    <div className="shell">
+    <div className="shell" id="dau-trang">
       <ScrollEffects />
       <a className="skip" href={path === '/quan-tri' ? '#console-content' : '#danh-muc'}>
         Chuyển đến nội dung chính

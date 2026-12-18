@@ -12,6 +12,10 @@ const { Editorial, editorialPaths, stories } = await import('data:text/javascrip
 const html = await readFile('dist/index.html', 'utf8')
 const base = 'https://thieuhuyluc.cv'
 const titles = {
+  '/tai-lieu': ['Hướng dẫn sử dụng NOVIX', 'Hướng dẫn chọn phần mềm, kiểm tra thanh toán, tải bộ cài, kích hoạt và gia hạn bản quyền.'],
+  '/dieu-khoan': ['Điều khoản dịch vụ | NOVIX', 'Quy định về thời hạn sử dụng và số thiết bị được kích hoạt theo gói bản quyền.'],
+  '/bao-mat': ['Chính sách bảo mật | NOVIX', 'Tìm hiểu cách NOVIX sử dụng thông tin tài khoản, giao dịch và thiết bị.'],
+  '/hoan-tien': ['Chính sách hoàn tiền | NOVIX', 'Điều kiện và thời hạn yêu cầu hoàn tiền cho phần mềm mua tại NOVIX.'],
   '/gioi-thieu': ['Giới thiệu NOVIX', 'Tìm hiểu cửa hàng phần mềm NOVIX, cách đề xuất công cụ mới và nơi liên hệ hỗ trợ.'],
   '/blog': ['Blog NOVIX – Góc thực hành', 'Hướng dẫn tổ chức tệp, xử lý ảnh và chọn gói bản quyền phần mềm máy tính.'],
   '/y-tuong': ['Đề xuất và bình chọn phần mềm | NOVIX', 'Gửi ý tưởng công cụ máy tính không cần tài khoản và bình chọn cho những phần mềm bạn muốn NOVIX phát triển.'],
@@ -19,7 +23,7 @@ const titles = {
 }
 const attr = s => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 await mkdir('dist/blog', { recursive: true })
-for (const path of [...editorialPaths, '/y-tuong', '/nhan-tin']) {
+for (const path of new Set([...editorialPaths, ...Object.keys(titles)])) {
   const story = stories.find(s => '/blog/' + s.slug === path)
   const [title, description] = story ? [story.title + ' | NOVIX', story.description] : titles[path]
   const url = base + path
@@ -44,7 +48,7 @@ for (const path of [...editorialPaths, '/y-tuong', '/nhan-tin']) {
   if (!result.includes(tags) || (body && !result.includes('<h1'))) throw Error('Unexpected HTML template')
   await writeFile('dist' + path + '.html', result)
 }
-const urls = ['/', ...editorialPaths, '/y-tuong', '/nhan-tin', '/tai-lieu', '/ho-tro']
+const urls = [...new Set(['/', ...editorialPaths, ...Object.keys(titles), '/ho-tro'])]
 await writeFile('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
   urls.map(path => '<url><loc>' + base + path + '</loc></url>').join('\n') + '</urlset>\n')
 await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /quan-tri\nDisallow: /tai-khoan\nSitemap: ' + base + '/sitemap.xml\n')

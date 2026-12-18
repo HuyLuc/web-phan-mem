@@ -92,7 +92,18 @@ export function Subscription() {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
-  if (!token) return <div className="nv-page"><Newsletter /></div>
+  if (!token) return <div className="public-page" id="danh-muc">
+    <section className="public-panel subscription-layout">
+      <div className="subscription-copy">
+        <span className="member-icon"><Icon name="bell" /></span>
+        <small>Bản tin NOVIX</small>
+        <h1>Nhận tin khi có phần mềm mới</h1>
+        <p>Đăng ký bằng email rồi mở thư xác nhận để hoàn tất. Bạn có thể hủy đăng ký ngay trong mỗi email.</p>
+        <a href="/y-tuong">Xem bảng bình chọn →</a>
+      </div>
+      <GuestForm />
+    </section>
+  </div>
   const cancel = action === 'unsubscribe'
   async function send() {
     setBusy(true)
@@ -103,10 +114,11 @@ export function Subscription() {
     } catch (e) { setMessage((e as Error).message) }
     finally { setBusy(false) }
   }
-  return <div className="nv-page"><h1>{cancel ? 'Hủy nhận tin' : 'Xác nhận đăng ký'}</h1>
+  return <div className="public-page" id="danh-muc"><section className="public-panel subscription-status">
+    <span className="member-icon"><Icon name="bell" /></span><h1>{cancel ? 'Hủy nhận tin' : 'Xác nhận đăng ký'}</h1>
     <p role="status">{message || (cancel ? 'Bạn muốn ngừng nhận email giới thiệu phần mềm mới?' : 'Xác nhận để nhận thông báo khi NOVIX ra mắt ứng dụng.')}</p>
     {!done && <button className="btn-primary" disabled={busy} onClick={send}>{cancel ? 'Hủy nhận tin' : 'Xác nhận đăng ký'}</button>}
-    <p><a className="nv-link" href="/">Về trang chủ</a></p></div>
+    <p><a className="nv-link" href="/">Về trang chủ</a></p></section></div>
 }
 
 export type Idea = { id: string; title: string; body: string; votes: number; voted: boolean; editorial: boolean }
@@ -143,14 +155,17 @@ export function Ideas() {
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }
   }
-  return <div className="nv-page">
-    <div className="novix-eyebrow">CỘNG ĐỒNG NOVIX</div>
-    <h1>Bạn cần công cụ gì<span>?</span></h1>
-    <p>Mỗi tài khoản có một phiếu cho mỗi ý tưởng. Bạn có thể rút phiếu bất cứ lúc nào.</p>
-    <a href="#gui" className="btn-secondary nv-jump">Gửi ý tưởng không cần đăng nhập ↓</a>
-    <div className="nv-columns">
-      <section><h2>Bảng bình chọn</h2>
-        {!session && !loading && <small>Đăng nhập để bình chọn. Bạn có thể gửi đề xuất mà không cần tài khoản.</small>}
+  return <div className="public-page ideas-page" id="danh-muc">
+    <header className="member-heading">
+      <span className="member-icon"><Icon name="zap" /></span>
+      <div><small>Cộng đồng NOVIX</small><h1>Ý tưởng phần mềm</h1></div>
+      <a href="#gui" className="btn-secondary nv-jump">Gửi ý tưởng</a>
+    </header>
+    <div className="ideas-layout">
+      <section className="public-panel">
+        <h2>Bảng bình chọn</h2>
+        <p>Mỗi tài khoản có một phiếu cho mỗi ý tưởng. Bạn có thể rút phiếu bất cứ lúc nào.</p>
+        {!session && !loading && <a href="/tai-khoan?return_url=%2Fy-tuong">Đăng nhập để bình chọn →</a>}
         {error && <p role="alert">{error} <button className="btn-secondary" onClick={() => setAttempt(x => x + 1)}>Thử lại</button></p>}
         {!board && !error && <p role="status">Đang tải…</p>}
         {board?.items.length === 0 && <p>Chưa có ý tưởng công khai.</p>}
@@ -163,7 +178,7 @@ export function Ideas() {
         {offset > 0 && <button className="btn-secondary" onClick={() => setOffset(offset - 20)}>Trang trước</button>}
         {board?.more && <button className="btn-secondary" onClick={() => setOffset(offset + 20)}>Trang sau</button>}
       </section>
-      <section className="nv-propose" id="gui"><h2>Đề xuất phần mềm</h2><GuestForm idea /></section>
+      <section className="public-panel" id="gui"><h2>Đề xuất phần mềm</h2><p>Bạn có thể gửi ý tưởng mà không cần đăng nhập.</p><GuestForm idea /></section>
     </div>
   </div>
 }
