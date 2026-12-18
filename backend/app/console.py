@@ -16,7 +16,7 @@ from .auth import admin_user
 from .config import frontend_origins, get_settings
 from .db import get_session
 from .email_service import email_service
-from .models import AuditLog, CommunityIdea, DailyPageView, DepositOrder, Order, Subscriber, User
+from .models import AuditLog, CommunityIdea, DailyPageView, DepositOrder, IdeaVote, Order, Subscriber, User
 
 router = APIRouter(prefix="/api/v1", tags=["console"])
 DB = Annotated[AsyncSession, Depends(get_session)]
@@ -89,6 +89,45 @@ def snapshot(name, schema):
         return None
 
 
+def report_day(session, column):
+    # PostgreSQL stores timestamptz, the SQLite test database stores naive UTC.
+    if session.get_bind().dialect.name == "sqlite":
+        return func.date(func.substr(column, 1, 19), "+7 hours")
+    return func.date(func.timezone("Asia/Ho_Chi_Minh", column))
+
+
+async def operations_snapshot(session: AsyncSession, now: datetime):
+    settings = get_settings()
+    host = snapshot("ops-status.json", HostStatus)
+    mail = snapshot("mail-status.json", MailStatus)
+    return dict(
+        host=host, stale=not host or now - utc(host.checked_at) > timedelta(minutes=6),
+        payment=settings.payment_provider,
+        mismatches=await session.scalar(select(func.count(DepositOrder.id)).where(DepositOrder.status == "PAID_MISMATCH")),
+        mail_provider=settings.email_provider, mail_configured=email_service.is_configured(),
+        last_mail=mail if mail and mail.provider == settings.email_provider else None,
+    )
+
+
+@router.get("/admin/monitor")
+async def monitor(session: DB, user: Admin):
+    now = datetime.now(VN)
+    return dict(as_of=now, **await operations_snapshot(session, now))
+
+
+async def demand_summary(session: AsyncSession):
+    votes = func.count(IdeaVote.user_id)
+    public = CommunityIdea.status == "public"
+    totals = (await session.execute(select(
+        func.count(func.distinct(CommunityIdea.id)), votes, func.count(func.distinct(IdeaVote.user_id))
+    ).select_from(CommunityIdea).outerjoin(IdeaVote).where(public))).one()
+    ranking = await session.execute(select(CommunityIdea.title, votes)
+        .outerjoin(IdeaVote).where(public).group_by(CommunityIdea.id, CommunityIdea.title)
+        .having(votes > 0).order_by(votes.desc(), CommunityIdea.id).limit(5))
+    return dict(ideas=totals[0], votes=totals[1], voters=totals[2],
+                top=[dict(title=title, votes=count) for title, count in ranking])
+
+
 @router.get("/admin/overview")
 async def overview(session: DB, user: Admin, days: int = Query(7)):
     if days not in (7, 30):
@@ -96,32 +135,51 @@ async def overview(session: DB, user: Admin, days: int = Query(7)):
     now = datetime.now(VN)
     first = now.date() - timedelta(days=days - 1)
     start = datetime.combine(first, datetime.min.time(), tzinfo=VN).astimezone(timezone.utc)
-    daily = {first + timedelta(days=i): 0 for i in range(days)}
+    previous_start = start - timedelta(days=days)
+    daily = {(first + timedelta(days=i)).isoformat(): 0 for i in range(days)}
+    revenue, sales, customers = daily.copy(), daily.copy(), daily.copy()
+    previous = dict(views=0, revenue_vnd=0, sales=0, new=0)
     pages = {}
-    rows = await session.scalars(select(DailyPageView).where(DailyPageView.day.between(first, now.date())))
+    rows = await session.scalars(select(DailyPageView).where(
+        DailyPageView.day.between(previous_start.astimezone(VN).date(), now.date())))
     for row in rows:
-        daily[row.day] += row.views
-        pages[row.page] = pages.get(row.page, 0) + row.views
-    total, new, active = (await session.execute(select(
-        func.count(), func.count().filter(User.created_at >= start),
-        func.count().filter(User.last_session_at >= start, User.is_active.is_(True)),
+        if row.day < first:
+            previous["views"] += row.views
+        else:
+            daily[row.day.isoformat()] += row.views
+            pages[row.page] = pages.get(row.page, 0) + row.views
+    total, active = (await session.execute(select(
+        func.count(), func.count().filter(User.last_session_at >= start, User.is_active.is_(True)),
     ).select_from(User).where(User.role == "customer"))).one()
-    sales, revenue = (await session.execute(select(func.count(), func.coalesce(func.sum(Order.amount_vnd), 0))
-        .select_from(Order).where(Order.created_at >= start, Order.status == "COMPLETED"))).one()
-    settings = get_settings()
-    host = snapshot("ops-status.json", HostStatus)
-    mail = snapshot("mail-status.json", MailStatus)
+    day = report_day(session, User.created_at)
+    new_rows = await session.execute(select(day, func.count()).where(
+        User.role == "customer", User.created_at.between(previous_start, now.astimezone(timezone.utc))
+    ).group_by(day))
+    for key, count in new_rows:
+        if str(key) in daily:
+            customers[str(key)] = count
+        else:
+            previous["new"] += count
+    day = report_day(session, Order.created_at)
+    order_rows = await session.execute(select(day, func.count(), func.sum(Order.amount_vnd)).where(
+        Order.created_at.between(previous_start, now.astimezone(timezone.utc)), Order.status == "COMPLETED"
+    ).group_by(day))
+    for key, count, amount in order_rows:
+        if str(key) in daily:
+            sales[str(key)] = count
+            revenue[str(key)] = int(amount)
+        else:
+            previous["sales"] += count
+            previous["revenue_vnd"] += int(amount)
     return dict(
         as_of=now, first_view_at=utc(await session.scalar(select(func.min(DailyPageView.first_at)))),
-        daily=daily, pages=pages, views=sum(daily.values()), customers=total, new=new, active=active,
-        sales=sales, revenue_vnd=int(revenue),
+        daily=daily, pages=pages, views=sum(daily.values()), customers=total, new=sum(customers.values()), active=active,
+        sales=sum(sales.values()), revenue_vnd=sum(revenue.values()), previous=previous,
+        series=dict(revenue_vnd=revenue, sales=sales, new=customers),
+        demand=await demand_summary(session),
         pending=await session.scalar(select(func.count(CommunityIdea.id)).where(CommunityIdea.status == "pending")),
         confirmed=await session.scalar(select(func.count(Subscriber.id)).where(Subscriber.confirmed_at.is_not(None))),
-        host=host, stale=not host or now - utc(host.checked_at) > timedelta(minutes=6),
-        payment=settings.payment_provider,
-        mismatches=await session.scalar(select(func.count(DepositOrder.id)).where(DepositOrder.status == "PAID_MISMATCH")),
-        mail_provider=settings.email_provider, mail_configured=email_service.is_configured(),
-        last_mail=mail if mail and mail.provider == settings.email_provider else None,
+        **await operations_snapshot(session, now),
     )
 
 
@@ -140,15 +198,20 @@ async def subscribers(body: SubscriberSearch, session: DB, user: Admin):
     query = select(Subscriber)
     if body.email:
         query = query.where(func.lower(Subscriber.email).contains(body.email.lower(), autoescape=True))
+    counts = (await session.execute(query.with_only_columns(
+        func.count(Subscriber.id).filter(Subscriber.confirmed_at.is_not(None)).label("confirmed"),
+        func.count(Subscriber.id).filter(Subscriber.confirmed_at.is_(None), Subscriber.requested_at >= cutoff).label("waiting"),
+        func.count(Subscriber.id).filter(Subscriber.confirmed_at.is_(None), Subscriber.requested_at < cutoff).label("expired"),
+    ))).mappings().one()
     if body.status == "confirmed":
         query = query.where(Subscriber.confirmed_at.is_not(None))
     elif body.status != "all":
         query = query.where(Subscriber.confirmed_at.is_(None),
                             Subscriber.requested_at < cutoff if body.status == "expired" else Subscriber.requested_at >= cutoff)
-    count = await session.scalar(select(func.count()).select_from(query.subquery()))
+    count = sum(counts.values()) if body.status == "all" else counts[body.status]
     rows = await session.scalars(query.order_by(Subscriber.requested_at.desc(), Subscriber.id)
                                  .offset(body.offset).limit(PAGE_SIZE))
-    return dict(total=count, items=[dict(id=row.id, email=row.email, requested=utc(row.requested_at),
+    return dict(total=count, counts=dict(counts), items=[dict(id=row.id, email=row.email, requested=utc(row.requested_at),
         confirmed=utc(row.confirmed_at), expired=not row.confirmed_at and utc(row.requested_at) < cutoff)
         for row in rows])
 
@@ -164,9 +227,14 @@ async def remove_subscriber(subscriber_id: UUID, session: DB, user: Admin):
 
 
 @router.get("/admin/audit")
-async def audit_feed(session: DB, user: Admin, action: str = Query("", max_length=64),
+async def audit_feed(session: DB, user: Admin, days: int = Query(0, ge=0, le=365),
+                     action: str = Query("", max_length=64),
                      offset: int = Query(0, ge=0, le=10_000_000)):
     query = select(AuditLog, User.email).join(User, User.id == AuditLog.actor_id)
+    if days:
+        since = datetime.now(VN).date() - timedelta(days=days - 1)
+        query = query.where(AuditLog.created_at >= datetime.combine(
+            since, datetime.min.time(), tzinfo=VN).astimezone(timezone.utc))
     if action:
         query = query.where(AuditLog.action == action)
     rows = (await session.execute(query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())

@@ -1,7 +1,7 @@
 import { confirmAdmin, RefundDialog } from './AdminDialog'
 import { Icon } from './Novix'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Overview, Activity, Waitlist } from './Console'
+import { Overview, Activity, Waitlist, Monitor } from './Console'
 import OfferAdmin from './OfferAdmin'
 import CommunityAdmin from './CommunityAdmin'
 import ProductLaunch from './ProductLaunch'
@@ -117,7 +117,7 @@ const sections = [
   ['Điều hành', [['overview', 'Tổng quan', 'grid'], ['orders', 'Đơn hàng & hoàn tiền', 'orders'], ['webhooks', 'Đối soát VietQR', 'wallet']]],
   ['Cửa hàng', [['catalog', 'Sản phẩm', 'folder'], ['releases', 'Phiên bản & tệp cài', 'download'], ['offers', 'Ưu đãi & dùng thử', 'zap'], ['coupons', 'Mã giảm giá', 'note'], ['affiliate', 'Tiếp thị liên kết', 'affiliate']]],
   ['Khách hàng', [['waitlist', 'Danh sách chờ', 'user'], ['community', 'Cộng đồng', 'library'], ['reviews', 'Đánh giá', 'star'], ['support', 'Yêu cầu hỗ trợ', 'support']]],
-  ['Hệ thống', [['operations', 'Giấy phép & báo cáo', 'shield'], ['activity', 'Nhật ký', 'history'], ['settings', 'Cấu hình', 'sliders']]],
+  ['Hệ thống', [['monitor', 'Giám sát hệ thống', 'sliders'], ['operations', 'Giấy phép & báo cáo', 'shield'], ['activity', 'Nhật ký', 'history'], ['settings', 'Cấu hình', 'sliders']]],
 ] as const
 type Tab = typeof sections[number][1][number][0]
 
@@ -397,6 +397,7 @@ export default function AdminPanel({ token, renew }: { token: string; renew: () 
 
       {tab === 'overview' ? <Overview api={api} open={selectTab} />
         : tab === 'offers' ? <OfferAdmin api={api} />
+        : tab === 'monitor' ? <Monitor api={api} open={selectTab} />
         : tab === 'activity' ? <Activity api={api} />
         : tab === 'waitlist' ? <Waitlist api={api} />
         : tab === 'community' ? <CommunityAdmin api={api} products={products.filter(p => p.status === 'published')} /> : tab === 'reviews' ? <AdminReviews api={api} /> : tab === 'support' ? <SupportWorkspace request={api} admin /> : tab === 'operations' ? <AdminOperations api={api} token={token} renew={renew} products={products} /> : tab === 'catalog' ? (

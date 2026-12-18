@@ -57,9 +57,12 @@ async function mount(t, products = [a, b], saveOverride) {
     else if (method === 'GET' && /\/(plans|installers)$/.test(url)) data = []
     else if (method === 'GET' && url.startsWith('/api/v1/admin/overview?days=')) {
       const days = Number(url.split('=').at(-1))
+      const daily = Object.fromEntries(Array.from({ length: days }, (_, i) => ['2026-11-' + String(i + 1).padStart(2, '0'), 0]))
       data = { as_of: '2026-12-16T00:00:00Z', pages: {}, views: 0, customers: 2, new: 1, active: 1, revenue_vnd: 0,
         sales: 0, confirmed: 0, pending: 0, payment: 'payos', mismatches: 0, stale: true, host: null,
-        daily: Object.fromEntries(Array.from({ length: days }, (_, i) => ['2026-11-' + String(i + 1).padStart(2, '0'), 0])) }
+        daily, series: { revenue_vnd: daily, sales: daily, new: daily },
+        previous: { revenue_vnd: 0, sales: 0, new: 0, views: 0 },
+        demand: { ideas: 1, voters: 5, votes: 5, top: [{ title: 'Công cụ thử', votes: 5 }] } }
     }
     else if (method === 'GET' && url.endsWith('/discovery')) data = { operating_systems: [] }
     else if (method === 'POST' && url.endsWith('/plans')) data = { ...body, id: 'price-qa' }
@@ -232,6 +235,10 @@ test('Tổng quan mặc định, đổi kỳ và cảnh báo thiếu dữ liệu
   const { container } = await mount(t)
   assert.equal(container.querySelectorAll('.nv-chart button').length, 7)
   assert.match(container.textContent, /Thiếu dữ liệu mới/)
+  assert.match(container.querySelector('.demand-row').textContent, /Công cụ thử5 phiếu/)
+  await act(async () => container.querySelectorAll('.metric-switch button')[1].click())
+  assert.match(container.textContent, /Kỳ trước bằng 0/)
+  assert.doesNotMatch(container.textContent, /Infinity|NaN/)
   const select = container.querySelector('select[aria-label="Kỳ báo cáo"]')
   await act(async () => {
     select.value = '30'
@@ -239,6 +246,7 @@ test('Tổng quan mặc định, đổi kỳ và cảnh báo thiếu dữ liệu
   })
   assert.equal(container.querySelectorAll('.nv-chart button').length, 30)
   assert.match(container.textContent, /Chưa có lượt xem/)
+  assert.equal(container.querySelector('.metric-heading h3').textContent, 'Doanh thu theo ngày')
 })
 
 test('Menu quản trị đồng bộ nút, danh sách di động và URL', async t => {

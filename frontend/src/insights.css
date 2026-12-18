@@ -1,0 +1,61 @@
+﻿.nv-report .metric-switch, .subscriber-counts {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px;
+  padding: 4px; margin-bottom: 20px; border-radius: 13px; background: var(--color-paper-mist);
+}
+.metric-switch button, .subscriber-counts button {
+  padding: 8px 4px; min-height: 42px; font: inherit; font-weight: 650; font-size: 12px;
+  color: var(--color-steel); background: transparent; border: 1px solid transparent;
+  border-radius: var(--radius-btn); cursor: pointer; white-space: normal; line-height: 1.5;
+}
+.metric-switch button:hover, .subscriber-counts button:hover { color: var(--color-blue-text); }
+.metric-switch [aria-pressed=true], .subscriber-counts [aria-pressed=true] {
+  color: var(--color-blue-text); background: var(--color-canvas-white); border-color: var(--color-ash); box-shadow: var(--novix-shadow);
+}
+.metric-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 10px 0; }
+.metric-summary strong { font-size: clamp(22px,2vw,30px); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.metric-heading strong { font-size: 13px; }
+.nv-report .metric-switch, .metric-summary, .nv-report .nv-chart { font-variant-numeric: tabular-nums; }
+.nv-report .nv-chart button:focus-visible { outline: 2px solid var(--color-blue-text); outline-offset: -2px; }
+.nv-report .nv-chart button:hover span { opacity: .8; }
+.nv-report .nv-chart button[aria-pressed=true] span { opacity: 1; }
+.nv-report .nv-link { font-size: 13px; line-height: 1.55; text-align: left; }
+.demand-report { margin-block: 18px; }
+.demand-report p { margin: 10px 0 16px; }
+.demand-row { display: grid; grid-template-columns: 32px minmax(0,1fr) auto; align-items: center; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--color-ash); }
+.demand-row b { grid-row: span 2; display: grid; place-items: center; height: 32px; background: var(--color-soft-blue); color: var(--color-blue-text); border-radius: 10px; }
+.demand-row span { color: var(--color-midnight-ink); font-weight: 600; overflow-wrap: anywhere; }
+.demand-row meter { grid-column: 2/-1; width: 100%; height: 12px; }
+.demand-row meter::-webkit-meter-optimum-value { background: var(--color-electric-blue); }
+.demand-report small { margin-top: 12px; }
+.subscriber-counts { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 18px 0; }
+.subscriber-counts strong { display: block; font-size: 22px; font-weight: 750; }
+.subscriber-badge { padding: 5px 10px; border-radius: 12px; background: var(--color-paper-mist); font-size: 12px; font-weight: 600; }
+.subscriber-badge[data-state=confirmed] { background: var(--color-success-bg); color: var(--color-success-text); }
+.subscriber-badge[data-state=expired] { background: var(--color-error-bg); color: var(--color-error-text); }
+.audit-row { padding-left: 20px; position: relative; }
+.audit-row::before { position: absolute; left: 0; top: 20px; content: ''; width: 8px; height: 8px; background: var(--color-electric-blue); border-radius: 50%; }
+.audit-row time { font-size: 12px; }
+.monitor-checks { align-self: start; }
+.monitor-checks p { border-bottom: 1px solid var(--color-ash); margin: 0; padding-block: 14px; font-size: 13px; }
+.monitor-checks .nv-link { display: block; margin-top: 16px; }
+@media(max-width: 680px) {
+  .nv-report .metric-switch { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .subscriber-counts button { font-size: 11px; }
+  .demand-row { gap: 6px; font-size: 12px; }
+  .nv-record > div { min-width: 0; flex-basis: 100%; }
+  .nv-report .nv-link { min-height: 40px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .nv-report .nv-chart button span { transition: height .28s var(--motion-ease), opacity .18s ease; }
+  .metric-switch button, .subscriber-counts button { transition: background .18s ease,color .18s ease; }
+}
+.monitor-resources { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 14px; margin-top: 18px; }
+.monitor-resources > div { display: grid; gap: 6px; padding: 18px; border: 1px solid var(--color-ash); border-radius: var(--radius-card); background: var(--color-canvas-white); box-shadow: var(--panel-shadow); }
+.monitor-resources span { font-size: 12px; font-weight: 600; }
+.monitor-resources strong { font-size: clamp(18px,1.6vw,24px); letter-spacing: -.03em; line-height: 1.4; }
+.monitor-resources .report-old { color: var(--color-error-text); }
+@media (max-width: 760px) {
+  .monitor-resources { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .monitor-resources > div { padding: 12px; }
+  .monitor-resources > div:last-child { grid-column: 1/-1; }
+}
